@@ -45,6 +45,20 @@ namespace Pokemon
     {
         const size_t languageIndex = Names::languageIndexFor(static_cast<Enums::LanguageID>(languageId));
         const std::u16string speciesName = Utils::utf8ToUtf16(std::string(Names::getSpeciesNameLocalized(speciesId, languageIndex)));
+        // Korean Gold/Silver spells two names its own way (PKHeX StringConverter2KOR.LocalizeKOR2).
+        if (gameGroup == Enums::GameVersion::GSC && languageId == static_cast<uint8_t>(Enums::LanguageID::Korean))
+        {
+            constexpr uint16_t poliwhirlSpecies = 61;
+            constexpr uint16_t tangelaSpecies = 114;
+            if (speciesId == poliwhirlSpecies)
+            {
+                return u"수륙챙이";
+            }
+            if (speciesId == tangelaSpecies)
+            {
+                return u"덩구리";
+            }
+        }
         if (!storesUpperCaseSpeciesNames(gameGroup, languageId))
         {
             return speciesName;

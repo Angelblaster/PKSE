@@ -8,7 +8,8 @@
 > (`GS_INTL`, `C_INTL`, `GS_JP`, `C_JP`) and `detect(bytes, Gen2Layout *)` rather than a
 > `Gen2Locale` plus a `crystal` flag; no `ItemG2`/`PouchItemG2` picker kinds were added; and
 > **Gen 2 does convert, one way** — out through the Poke Transporter rule into a PK7, never back
-> ([manual ch. 10](../manual/10-bank-and-conversion.md)). Korean Gen 2 is deliberately not claimed.
+> ([manual ch. 10](../manual/10-bank-and-conversion.md)). Korean Gold/Silver is claimed as a fifth
+> layout, `GS_KOR` (manual ch. 05).
 > The rules this generation follows are in [manual ch. 05](../manual/05-save-pipeline.md) and
 > [ch. 06](../manual/06-pokemon-entity.md).
 
@@ -300,10 +301,9 @@ EventFlag = CurrentBoxIndex - 0x105
 
 Korean also has **17-byte box names** (vs 9) and a **separate oddball checksum** (§6.3).
 
-> **Scope suggestion.** Ship International + Japanese first; add Korean when the other two
-> round-trip. It is a genuinely separate code path (double-width strings via
-> `StringConverter2KOR`, a second checksum) and it is the locale you are least likely to have a
-> save for.
+> **Done after the other two.** International and Japanese shipped first; Korean followed once
+> a real Korean Gold save was available to round-trip. It is a genuinely separate code path
+> (double-width strings via `StringConverter2KOR`, a second checksum).
 
 ### 4.4 ⚠ The current-box mirror trap — Gen 2 is the OPPOSITE of Gen 1
 

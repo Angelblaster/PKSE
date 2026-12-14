@@ -639,9 +639,9 @@ is a SAVE ENVELOPE, below. Three checks that went further than PKHeX all refused
 - **Gens 6 and 7** also required every BEEF-table entry to match the generated block table. PKHeX
   checks only the size and the BEEF magic.
 
-Where PKSE deliberately accepts LESS than PKHeX, it says so: Korean Gold/Silver (no Korean Gen 2
-codec), the Omega Ruby/Alpha Sapphire demo, and saves inside a `.zip` (refused with a message saying
-to extract them).
+Where PKSE deliberately accepts LESS than PKHeX, it says so: the Omega Ruby/Alpha Sapphire demo, and
+saves inside a `.zip` (refused with a message saying to extract them). Korean Gold/Silver, once on
+this list, opens since PKSE gained the Korean Gen 2 codec (`Utils::gen2KoreanDecode`).
 
 ### Probe order
 
@@ -883,9 +883,13 @@ Three Gen 2 facts are the opposite of Gen 1's:
 - **money is a 3-byte big-endian integer, not BCD** (Gen 1's is BCD, and reading Gen 2's that way
   gives a plausible wrong number).
 
-Gen 2's box stride is the list length **plus 2**. **Korean Gen 2 is deliberately not claimed** — it
-needs the double-width `StringConverter2KOR` table and a second, differently-shaped checksum — so
-`detect()` returns false rather than half-recognising a file.
+Gen 2's box stride is the list length **plus 2**. **Korean Gold/Silver is the fifth layout**
+(`Gen2Layout::GS_KOR`, probed last as in PKHeX): its own offsets, two-byte Hangul through the
+generated `StringConverter2KOR` tables, 17-byte box names, and a second checksum at
+`overallChecksumPosition2` that sums the backup copy's five ranges (`KOREAN_BACKUP_CHECKSUM_RANGES`,
+PKHeX `GetKoreanChecksum`). PKHeX refreshes no backup piece for it, so `mirrorRegions()` is empty
+there. Korean Gold/Silver pads text with 0x00 after one 0x50, so a trainer name is written only when
+it changed — rewriting an unchanged one with 0x50 padding broke the unedited round trip on a real save.
 
 **Gen 2's TM/HM pouch is positionally indexed and its id list has three gaps** — 191-194, 196-219,
 221-242, then HMs 243-249, so 190, 195 and **220** are absent (220 is "TM28 (Unused)"). An arithmetic

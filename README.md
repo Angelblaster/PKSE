@@ -79,7 +79,6 @@ Every main-series game before the Switch is implemented too — 28 titles. Their
 ### Known gaps
 - Transferring *into* Gen 3 rebuilds the Pokemon's PID. Gen 3 derives nature, gender, shininess and ability slot from the PID, so PKSE searches for a PID that reproduces all four — those traits are preserved (the original PID is kept in the rare case no match is found). The trade-off is that the PID itself changes, and the resulting PID/IV pair won't correspond to a real Gen 3 RNG frame; PKSE warns you before the conversion. A nickname Gen 3's character set can't spell falls back to the species name, and an original trainer name it can't spell is left blank rather than replaced.
 - Pokemon from Generations 4, 5 and 6 can be stored in the bank, but PKSE doesn't convert them into another game's format yet.
-- Korean Gold/Silver saves aren't supported. They use a different character table and checksum, so PKSE refuses them rather than half-opening one.
 - Red/Blue, Gold/Silver, Ruby/Sapphire, FireRed/LeafGreen (as a GBA save file), Diamond/Pearl and HeartGold/SoulSilver each write an identical save with no version byte, so PKSE can only name the pair.
 
 ---

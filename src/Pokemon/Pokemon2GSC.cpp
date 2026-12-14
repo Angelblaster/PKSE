@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstring>
+#include <vector>
 
 #include "Pokemon/Pokemon2GSC.h"
 #include "Pokemon/Experience.h"
@@ -8,6 +9,7 @@
 #include "Utils/Gen2Text.h"
 #include "Utils/StringHelpers.h" // normalizeGameBoyName / utf8ToUtf16 -- shared with Gen 1
 #include "Names/NameLanguage.h"  // the name table of each language
+#include "Pokemon/Evolution.h"    // speciesNameAsStored -- a Korean record's un-nicknamed name
 
 namespace Names
 {
@@ -289,6 +291,10 @@ namespace Pokemon
     {
         if (japanese())
             return static_cast<uint8_t>(Enums::LanguageID::Japanese);
+        if (korean())
+        {
+            return static_cast<uint8_t>(Enums::LanguageID::Korean);
+        }
         for (const char16_t character : otName())
         {
             if (character == u'\u00C4' || character == u'\u00D6' || character == u'\u00DC' || character == u'\u00E4' || character == u'\u00F6' || character == u'\u00FC')
@@ -314,6 +320,13 @@ namespace Pokemon
         // nicknamed" DESTROYS it on transfer, while keeping a redundant one is reversible.
         if (japanese())
             return true;
+        // Korean names have no case and no Game Boy punctuation to normalise; the species name is
+        // the one Korean Gold/Silver itself prints (speciesNameAsStored applies its two spellings).
+        if (korean())
+        {
+            const std::u16string storedName = nickname();
+            return !storedName.empty() && storedName != speciesNameAsStored(speciesID(), getGameGroup(), language());
+        }
         const std::u16string stored = Utils::normalizeGameBoyName(nickname());
         if (stored.empty())
             return false;
@@ -328,10 +341,29 @@ namespace Pokemon
         return true;
     }
 
+    bool Pokemon2GSC::readsKorean(size_t offset) const noexcept
+    {
+        return !japanese() && (korean() || rd8(offset) <= Utils::GEN2_KO_PAGE_LAST);
+    }
+
+    bool Pokemon2GSC::writesKorean(const std::u16string &value) const noexcept
+    {
+        return !japanese() && (korean() || Utils::gen2IsHangulText(value));
+    }
+
     std::u16string Pokemon2GSC::readName(size_t offset) const
     {
         std::u16string out;
         const size_t byteCount = nameLen();
+        if (readsKorean(offset))
+        {
+            std::vector<uint8_t> fieldBytes(byteCount);
+            for (size_t index = 0; index < byteCount; ++index)
+            {
+                fieldBytes[index] = rd8(offset + index);
+            }
+            return Utils::gen2KoreanDecode(fieldBytes.data(), fieldBytes.size());
+        }
         for (size_t index = 0; index < byteCount; ++index)
         {
             const uint8_t byteVal = rd8(offset + index);
@@ -362,12 +394,28 @@ namespace Pokemon
         }
         const uint8_t pad = zeroed ? 0x00 : Utils::GEN2_TERMINATOR;
         size_t writeIndex = 0;
-        for (; writeIndex + 1 < byteCount && writeIndex < value.size(); ++writeIndex)
+        if (writesKorean(value))
         {
-            const uint8_t encodedByte = Utils::charToGen2(value[writeIndex], japanese());
-            if (encodedByte == 0)
-                break;
-            wr8(offset + writeIndex, encodedByte);
+            // Whole two-byte syllables only, leaving room for the terminator: five Hangul
+            // characters in the eleven-byte field, as Korean Gold/Silver allows.
+            std::vector<uint8_t> encodedBytes(byteCount - 1);
+            writeIndex = Utils::gen2KoreanEncode(value, encodedBytes.data(), encodedBytes.size());
+            for (size_t index = 0; index < writeIndex; ++index)
+            {
+                wr8(offset + index, encodedBytes[index]);
+            }
+        }
+        else
+        {
+            for (; writeIndex + 1 < byteCount && writeIndex < value.size(); ++writeIndex)
+            {
+                const uint8_t encodedByte = Utils::charToGen2(value[writeIndex], japanese());
+                if (encodedByte == 0)
+                {
+                    break;
+                }
+                wr8(offset + writeIndex, encodedByte);
+            }
         }
         // One 0x50 always ends the text, even in a zero-padded field: the Game Boy's text printer
         // does not stop at 0x00 (PKHeX StringConverter2.SetString writes the terminator after the
@@ -388,6 +436,10 @@ namespace Pokemon
 
     bool Pokemon2GSC::canStoreNickname(const std::u16string &value) const noexcept
     {
+        if (writesKorean(value))
+        {
+            return Utils::gen2KoreanCanEncode(value) && Utils::gen2KoreanEncodedLength(value) <= nameLen() - 1;
+        }
         return Utils::gen2CanEncode(value, japanese());
     }
 }

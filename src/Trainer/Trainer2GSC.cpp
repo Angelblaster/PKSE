@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstring>
 #include <iterator>
+#include <vector>
 
 #include "Trainer/Trainer2GSC.h"
 #include "Names/ItemPouches.h"
@@ -15,18 +16,17 @@ namespace Trainer
     {
         // PKHeX SAV2Offsets.cs. Four layouts, one row each; a wrong number here is invisible
         // until a save is written back, which is why they are a table and not scattered literals.
-        constexpr Gen2Offsets OFFSETS[4] = {
+        constexpr Gen2Offsets OFFSETS[5] = {
             // GS international
             {false, false, 0x2009, 0x23DB, 0x2053, 0x2021, 0x0000, 0x2724, 0x2727, 0x288A, 0x2D6C, 0x284C, 0x2D68, 0x2D69, 0x7E6D, 0x23E6, 0x241F, 0x2449, 0x2464, 0x247E},
             // Crystal international
-            {false, true, 0x2009, 0x23DC, 0x2052, 0x2021, 0x3E3D, 0x2700, 0x2703, 0x2865,
-             0x2D10, 0x284C, 0x2B82, 0x2D0D, 0x1F0D, 0x23E7, 0x2420, 0x244A, 0x2465, 0x247F},
+            {false, true, 0x2009, 0x23DC, 0x2052, 0x2021, 0x3E3D, 0x2700, 0x2703, 0x2865, 0x2D10, 0x284C, 0x2B82, 0x2D0D, 0x1F0D, 0x23E7, 0x2420, 0x244A, 0x2465, 0x247F},
             // GS Japanese
-            {true, false, 0x2009, 0x23BC, 0x2034, 0x2017, 0x0000, 0x2705, 0x2708, 0x283E,
-             0x2D10, 0x2842, 0x2C8B, 0x2D0D, 0x7F0D, 0x23C7, 0x2400, 0x242A, 0x2445, 0x245F},
+            {true, false, 0x2009, 0x23BC, 0x2034, 0x2017, 0x0000, 0x2705, 0x2708, 0x283E, 0x2D10, 0x2842, 0x2C8B, 0x2D0D, 0x7F0D, 0x23C7, 0x2400, 0x242A, 0x2445, 0x245F},
             // Crystal Japanese
-            {true, true, 0x2009, 0x23BE, 0x2034, 0x2017, 0x8000, 0x26E2, 0x26E5, 0x281A,
-             0x2D10, 0x2842, 0x2AE2, 0x2D0D, 0x7F0D, 0x23C9, 0x2402, 0x242C, 0x2447, 0x2461},
+            {true, true, 0x2009, 0x23BE, 0x2034, 0x2017, 0x8000, 0x26E2, 0x26E5, 0x281A, 0x2D10, 0x2842, 0x2AE2, 0x2D0D, 0x7F0D, 0x23C9, 0x2402, 0x242C, 0x2447, 0x2461},
+            // GS Korean (SAV2Offsets.LoadOffsetsKorean)
+            {false, false, 0x2009, 0x23D3, 0x204D, 0x2021, 0x0000, 0x26FC, 0x26FF, 0x28CC, 0x2DAE, 0x284C, 0x2DAA, 0x2DAB, 0x7E6B, 0x23DE, 0x2417, 0x2441, 0x245C, 0x2476, true},
         };
 
         // Pouch capacities, PKHeX PlayerBag2.cs. Order matches the items[] vector below and the
@@ -116,8 +116,13 @@ namespace Trainer
 
         /// A Gen 2 text field: one byte per glyph, 0x50 terminates. A glyphless byte terminates
         /// too, as in Gen 1 -- there is nothing sensible to render and continuing invents text.
-        std::string readText(const uint8_t *bytes, size_t length, bool isJapanese)
+        /// A Korean save's every field is Hangul text (PKHeX SAV2.GetString with Language Korean).
+        std::string readText(const uint8_t *bytes, size_t length, bool isJapanese, bool isKorean)
         {
+            if (isKorean)
+            {
+                return Utils::utf16ToUtf8(Utils::gen2KoreanDecode(bytes, length));
+            }
             std::u16string out;
             for (size_t index = 0; index < length; ++index)
             {
@@ -134,10 +139,26 @@ namespace Trainer
         /// PKHeX StringConverterOption.Clear50: fill the WHOLE field with 0x50, then write the
         /// characters over it. There is no separate terminator -- the fill is the terminator, and
         /// a name that exactly fills the field correctly has none.
-        void writeText(const std::string &text, uint8_t *bytes, size_t length, bool isJapanese)
+        void writeText(const std::string &text, uint8_t *bytes, size_t length, bool isJapanese, bool isKorean)
         {
-            std::memset(bytes, 0x50, length);
             const std::u16string utf16Text = Utils::utf8ToUtf16(text);
+            if (isKorean)
+            {
+                // Korean Gold/Silver ends its text with one 0x50 and pads the rest with 0x00, so a
+                // field that already holds a 0x00 keeps that padding (Pokemon2GSC::writeName
+                // follows the same rule for the entity's names).
+                const bool zeroPadded = std::find(bytes, bytes + length, 0x00) != bytes + length;
+                std::vector<uint8_t> encodedBytes(length);
+                const size_t encodedLength = Utils::gen2KoreanEncode(utf16Text, encodedBytes.data(), length);
+                std::memset(bytes, zeroPadded ? 0x00 : 0x50, length);
+                std::memcpy(bytes, encodedBytes.data(), encodedLength);
+                if (encodedLength < length)
+                {
+                    bytes[encodedLength] = 0x50;
+                }
+                return;
+            }
+            std::memset(bytes, 0x50, length);
             for (size_t uIndex = 0; uIndex < length && uIndex < utf16Text.size(); ++uIndex)
             {
                 const uint8_t packedByte = Utils::charToGen2(utf16Text[uIndex], isJapanese);
@@ -164,8 +185,7 @@ namespace Trainer
         // (Crystal's trainer gender) is bounds-checked where it is read and written.
         if (bytes.size() != GEN2_SAVE_SIZE && bytes.size() != GEN2_SAVE_SIZE_DOUBLED)
             return false;
-        // PKHeX's order: international before Japanese. Korean GS (0x2DAE / 0x28CC) is
-        // deliberately not probed -- see the scope note in the header.
+        // PKHeX's order: international, then Japanese, then Korean.
         if (hasListAt(bytes, 0x2D6C, 0x288A, 20))
             return layoutMatches(Gen2Layout::GS_INTL);
         if (hasListAt(bytes, 0x2D10, 0x2865, 20))
@@ -176,6 +196,11 @@ namespace Trainer
             return layoutMatches(Gen2Layout::GS_JP);
         if (hasListAt(bytes, 0x2D10, 0x281A, 30))
             return layoutMatches(Gen2Layout::C_JP);
+        // Korean last, as in PKHeX (SaveUtil.IsG2GSKOR): there is no Korean Crystal.
+        if (hasListAt(bytes, 0x2DAE, 0x28CC, 20))
+        {
+            return layoutMatches(Gen2Layout::GS_KOR);
+        }
         return false;
     }
 
@@ -325,7 +350,7 @@ namespace Trainer
     void Trainer2GSC::parseTrainer()
     {
         const Gen2Offsets &offset = *offsets;
-        trainerName = readText(&saveData[offset.trainer1 + 2], getMaxTrainerNameLength(), offset.japanese);
+        trainerName = readText(&saveData[offset.trainer1 + 2], trainerNameByteLength(), offset.japanese, offset.korean);
         TID16 = rd16be(&saveData[offset.trainer1]);
         SID16 = 0; // Gen 2 has no secret ID
         ID32 = TID16;
@@ -370,7 +395,7 @@ namespace Trainer
             const size_t nameOffset = offset.boxNames + boxIndex * boxNameWidth();
             if (nameOffset + boxNameWidth() > saveData.size())
                 break;
-            std::string name = readText(&saveData[nameOffset], boxNameWidth(), offset.japanese);
+            std::string name = readText(&saveData[nameOffset], boxNameWidth(), offset.japanese, offset.korean);
             boxNames[boxIndex] = name.empty() ? ("박스 " + std::to_string(boxIndex + 1)) : name;
         }
     }
@@ -537,7 +562,13 @@ namespace Trainer
     void Trainer2GSC::updateTrainerInfoBlock()
     {
         const Gen2Offsets &offset = *offsets;
-        writeText(trainerName, &saveData[offset.trainer1 + 2], getMaxTrainerNameLength(), offset.japanese);
+        // Only a name that changed is written: the game's own padding after the terminator (0x00 in
+        // Korean saves) is not what a rewrite would produce, and an unedited save must come back
+        // byte for byte.
+        if (readText(&saveData[offset.trainer1 + 2], trainerNameByteLength(), offset.japanese, offset.korean) != trainerName)
+        {
+            writeText(trainerName, &saveData[offset.trainer1 + 2], trainerNameByteLength(), offset.japanese, offset.korean);
+        }
         wr16be(&saveData[offset.trainer1], TID16);
         // Preserve money+3: the field is three bytes and the fourth is somebody else's.
         const uint32_t clamped = money > getMaxMoney() ? getMaxMoney() : money;
@@ -556,7 +587,7 @@ namespace Trainer
             const size_t nameOffset = offset.boxNames + boxIndex * boxNameWidth();
             if (nameOffset + boxNameWidth() > saveData.size())
                 break;
-            writeText(boxNames[boxIndex], &saveData[nameOffset], boxNameWidth(), offset.japanese);
+            writeText(boxNames[boxIndex], &saveData[nameOffset], boxNameWidth(), offset.japanese, offset.korean);
         }
     }
 
@@ -628,7 +659,22 @@ namespace Trainer
             sum = static_cast<uint16_t>(sum + saveData[rawIndex]);
         // LITTLE endian, in a format whose every entity field is big endian. Both copies.
         Utils::writeUInt16LittleEndian(&saveData[offset.overallChecksumPosition], sum);
-        Utils::writeUInt16LittleEndian(&saveData[offset.overallChecksumPosition2], sum);
+        if (!offset.korean)
+        {
+            Utils::writeUInt16LittleEndian(&saveData[offset.overallChecksumPosition2], sum);
+            return;
+        }
+        // Korean: the second slot is the backup copy's own sum (PKHeX writes the primary sum there
+        // first and then overwrites it with this, which comes to the same bytes).
+        uint16_t backupSum = 0;
+        for (const Gen2ChecksumRange &range : KOREAN_BACKUP_CHECKSUM_RANGES)
+        {
+            for (size_t rawIndex = range.startOffset; rawIndex < range.endOffset && rawIndex < saveData.size(); ++rawIndex)
+            {
+                backupSum = static_cast<uint16_t>(backupSum + saveData[rawIndex]);
+            }
+        }
+        Utils::writeUInt16LittleEndian(&saveData[offset.overallChecksumPosition2], backupSum);
     }
 
     std::vector<Gen2Mirror> Trainer2GSC::mirrorRegions() const
@@ -636,6 +682,10 @@ namespace Trainer
         // PKHeX SAV2.GetFinalData. Japanese saves keep one copy, Crystal one, and Gold/Silver five
         // pieces because their backup is not contiguous with the primary.
         const Gen2Offsets &offset = *offsets;
+        if (offset.korean)
+        {
+            return {}; // PKHeX refreshes no backup piece for Korean; see the header
+        }
         if (offset.japanese)
             return {{offset.trainer1, offset.crystal ? 0xADAu : 0xC83u, 0x7209}};
         if (offset.crystal)
@@ -664,7 +714,17 @@ namespace Trainer
 
     bool Trainer2GSC::canStoreBoxName(const std::string &name) const
     {
+        if (offsets && offsets->korean)
+        {
+            const std::u16string utf16Name = Utils::utf8ToUtf16(name);
+            return Utils::gen2KoreanCanEncode(utf16Name) && Utils::gen2KoreanEncodedLength(utf16Name) <= boxNameWidth() - 1;
+        }
         return Utils::gen2CanEncode(Utils::utf8ToUtf16(name), offsets && offsets->japanese);
+    }
+
+    uint8_t Trainer2GSC::language() const noexcept
+    {
+        return offsets && offsets->korean ? static_cast<uint8_t>(Enums::LanguageID::Korean) : Trainer::language();
     }
 
     std::unique_ptr<::Pokemon::Pokemon> Trainer2GSC::createBlankPokemon() const

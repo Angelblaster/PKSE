@@ -119,6 +119,10 @@ namespace Pokemon
         Enums::GameVersion getGameGroup() const noexcept override { return Enums::GameVersion::GSC; }
 
         bool japanese() const noexcept { return dataSize == SIZE_2JLIST; }
+        /// A Korean Gold/Silver record: international-sized, with an OT name in Hangul (PKHeX
+        /// PK2.Korean -- the OT's first byte is a Hangul page byte). Its names are two bytes per
+        /// syllable (Utils::gen2KoreanDecode).
+        bool korean() const noexcept { return !japanese() && rd8(ofsOT()) <= Utils::GEN2_KO_PAGE_LAST; }
         size_t nameLen() const noexcept { return japanese() ? 6u : 11u; }
         static constexpr size_t ofsBody() noexcept { return 3; }
         size_t ofsOT() const noexcept { return ofsBody() + SIZE_2PARTY; } // 51
@@ -287,7 +291,7 @@ namespace Pokemon
         void setNickname(const std::u16string &value) noexcept override;
         std::u16string otName() const override;
         void setOTName(const std::u16string &value) noexcept override;
-        int getMaxNicknameLength() const noexcept override { return japanese() ? 5 : 10; }
+        int getMaxNicknameLength() const noexcept override { return japanese() || korean() ? 5 : 10; }
         bool canStoreNickname(const std::u16string &value) const noexcept override;
         bool isNicknamed() const noexcept override;
         /// True when the OT field holds the in-game-trade marker rather than a name -- the same
@@ -363,6 +367,11 @@ namespace Pokemon
         static size_t statExpOffsetRel(int statIndex) noexcept;
         std::u16string readName(size_t offset) const;
         void writeName(size_t offset, const std::u16string &value) noexcept;
+        /// Is this text field, or the text about to be written to one, Korean? PKHeX
+        /// StringConverter2.GetString / SetString: a Korean record always; otherwise a field whose
+        /// data, or a value whose first character, is Hangul.
+        bool readsKorean(size_t offset) const noexcept;
+        bool writesKorean(const std::u16string &value) const noexcept;
     };
 }
 

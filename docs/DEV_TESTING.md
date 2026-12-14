@@ -294,8 +294,8 @@ today's bugs; assert the rule.
 ```
 
 Every `.pkX` / `.pbX` / `.paX` file in PKHeX's test tree (200 of them). PKHeX wrote them, so they are
-the reference: each must open (except the files in `KNOWN_REFUSALS`, each with its reason -- the
-Korean Gold/Silver one), open as the species its file name starts with, be PKHeX's bytes again when
+the reference: each must open (except the files in `KNOWN_REFUSALS`, each with its reason -- none at
+present; the Korean Gold/Silver one opens now), open as the species its file name starts with, be PKHeX's bytes again when
 written back, open as the same Pokemon when encrypted under PKHeX's encrypted name (`.ek3` ...
 `.ea9`), and be refused when renamed to another format of a different size. The one allowance:
 PKSE fills a party record's battle-stat tail where PKHeX's file left it all zero, because PKSE opens

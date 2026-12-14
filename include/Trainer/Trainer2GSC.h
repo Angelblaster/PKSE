@@ -18,10 +18,18 @@
  * candidate layout, exactly as PKHeX does, and the ORDER matters -- Japanese GS and Japanese
  * Crystal share one of their two probe offsets and are separated only by the other.
  *
- * SCOPE: International and Japanese. Korean GS is deliberately not claimed -- it needs the
- * double-width StringConverter2KOR table and a second, differently-shaped checksum, and it is the
- * one locale with no test save available. detect() returns false for it rather than mis-parsing a
- * file it half-recognises.
+ * KOREAN GOLD/SILVER (there was never a Korean Crystal) is the fifth layout, probed after the
+ * other four as PKHeX does. It differs in four places, all from PKHeX SAV2 / SAV2Offsets:
+ *
+ *  - ITS OWN OFFSETS, shifted from the international Gold/Silver ones.
+ *  - TWO-BYTE HANGUL. Text goes through Utils::gen2KoreanDecode/Encode (StringConverter2KOR): a
+ *    syllable takes two bytes, so a trainer name is ten bytes for five characters and a box name
+ *    seventeen bytes for eight.
+ *  - A SECOND, DIFFERENTLY-SHAPED CHECKSUM. The primary is the usual sum, stored at
+ *    overallChecksumPosition; overallChecksumPosition2 holds PKHeX's GetKoreanChecksum, a sum over
+ *    the backup copy's five ranges (koreanBackupChecksumRanges).
+ *  - NO MIRROR WRITES. PKHeX refreshes no backup copy for a Korean save -- its pieces are not
+ *    mapped -- and only recomputes the backup checksum above, so PKSE does exactly that.
  */
 #ifndef TRAINER_TRAINER2GSC_H
 #define TRAINER_TRAINER2GSC_H
@@ -48,7 +56,8 @@ namespace Trainer
         GS_INTL,
         C_INTL,
         GS_JP,
-        C_JP
+        C_JP,
+        GS_KOR
     };
 
     /// Every offset SAV2Offsets.cs carries, for one layout. Grouped in one struct so a layout is
@@ -72,6 +81,22 @@ namespace Trainer
         uint16_t overallChecksumPosition;
         uint16_t overallChecksumPosition2;
         uint16_t pouchTMHM, pouchItem, pouchKey, pouchBall, pouchPC;
+        bool korean = false; // Korean Gold/Silver: Hangul text, its own backup checksum, no mirrors
+    };
+
+    /// The backup copy's ranges a Korean save's second checksum sums, start inclusive and end
+    /// exclusive (PKHeX SAV2.GetKoreanChecksum).
+    struct Gen2ChecksumRange
+    {
+        uint16_t startOffset;
+        uint16_t endOffset;
+    };
+    inline constexpr Gen2ChecksumRange KOREAN_BACKUP_CHECKSUM_RANGES[] = {
+        {0x106B, 0x1533},
+        {0x1534, 0x1A12},
+        {0x1A13, 0x1C38},
+        {0x3DD8, 0x3F79},
+        {0x7E39, 0x7E6A},
     };
 
     const Gen2Offsets &gen2Offsets(Gen2Layout layout) noexcept;
@@ -108,6 +133,9 @@ namespace Trainer
         Gen2Layout layout() const noexcept { return saveLayout; }
         bool japanese() const noexcept { return offsets->japanese; }
         bool crystal() const noexcept { return offsets->crystal; }
+        bool korean() const noexcept { return offsets->korean; }
+        /// Korean for a Korean cartridge; the default otherwise.
+        uint8_t language() const noexcept override;
 
         void updatePartyBlock() override;
         void updateBoxBlock() override;
@@ -130,7 +158,7 @@ namespace Trainer
         size_t getSlotsPerBox() const noexcept override { return offsets->japanese ? 30 : 20; }
         size_t getPartySize() const noexcept override { return party.size(); }
         uint32_t getMaxMoney() const noexcept override { return 999999; }
-        size_t getMaxTrainerNameLength() const noexcept override { return offsets->japanese ? 5 : 7; }
+        size_t getMaxTrainerNameLength() const noexcept override { return offsets->japanese || offsets->korean ? 5 : 7; }
         int getMaxTrainerNameDigits() const noexcept override { return -1; } // no digit cap before generation 4 (PKHeX)
         bool supportsBoxNames() const noexcept override { return true; }
         size_t getMaxBoxNameLength() const noexcept override { return 8; }
@@ -172,7 +200,9 @@ namespace Trainer
         size_t partySize() const noexcept { return ::Pokemon::SIZE_2PARTY; }
         size_t boxListSize() const noexcept;
         size_t boxOffset(size_t box) const noexcept;
-        size_t boxNameWidth() const noexcept { return 9; } // international and Japanese alike
+        size_t boxNameWidth() const noexcept { return offsets->korean ? 17 : 9; } // eight characters, two bytes each in Korean
+        /// The trainer name's field: one byte per character, or two in Korean (PKHeX SAV2.OT).
+        size_t trainerNameByteLength() const noexcept { return offsets->korean ? getMaxTrainerNameLength() * 2 : getMaxTrainerNameLength(); }
 
         void init();
         void parse();

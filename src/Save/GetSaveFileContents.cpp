@@ -1096,7 +1096,7 @@ namespace Save
         if (gameVersion == GameVersion::GSC)
         {
             const auto &r = static_cast<const Trainer::Trainer2GSC &>(trainer);
-            return r.gameTitle() + std::string(r.japanese() ? " (일본판)" : "");
+            return r.gameTitle() + std::string(r.japanese() ? " (일본판)" : r.korean() ? " (한국어판)" : "");
         }
         if (gameVersion == GameVersion::RSE)
         {

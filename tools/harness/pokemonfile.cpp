@@ -87,14 +87,15 @@ namespace
         ++g_failureCount;
     }
 
-    /// Files PKSE refuses on purpose, each with why. Matched against the end of the path.
-    const struct
+    struct KnownRefusal
     {
         const char *fileName;
         const char *reason;
-    } KNOWN_REFUSALS[] = {
-        {"235 - \xEC\x95\x8C - 10DB.pk2", "Korean Gold/Silver, which PKSE does not support"},
     };
+    /// Files PKSE refuses on purpose, each with why. Matched against the end of the path. None at
+    /// present: the one there was, a Korean Gold/Silver Pokemon, opens now that PKSE reads Korean
+    /// Gen 2 text.
+    const std::vector<KnownRefusal> KNOWN_REFUSALS = {};
 
     const char *knownRefusal(const std::string &filePath)
     {

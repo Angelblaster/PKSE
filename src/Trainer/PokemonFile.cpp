@@ -179,9 +179,6 @@ namespace Trainer::PokemonFile
                 const uint8_t level = byteAt(record, 3 + 0x1F);
                 if (level < 1 || level > 100)
                     return false;
-                // Korean G/S uses a distinct charset which this editor cannot decode.
-                if (record.size() == Pokemon::SIZE_2ULIST && byteAt(record, 51) <= 0x0B)
-                    return false;
             }
             else
             {
