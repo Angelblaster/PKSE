@@ -19,9 +19,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Switch libraries and Python
+      - name: Prepare build environment
         run: |
-          dkp-pacman -Sy --noconfirm --needed switch-dev switch-sdl2 switch-glad switch-lz4
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # The image already carries switch-dev and the portlibs PKSE links (sdl2, glad, lz4), and
+          # pkg.devkitpro.org refuses CI runners -- so the update is best-effort, never required.
+          dkp-pacman -Sy --needed --noconfirm switch-dev switch-sdl2 switch-glad switch-lz4 || true
+          # Python is only for the romfs asset fetchers (Pillow downscales the HOME sprites).
           apt-get update
           apt-get install -y --no-install-recommends python3 python3-pil ca-certificates
 
