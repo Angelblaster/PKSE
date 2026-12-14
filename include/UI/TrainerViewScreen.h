@@ -291,7 +291,7 @@ namespace UI
         static constexpr int STORAGE_MENU_ROW_CANCEL = 5;
         static constexpr int STORAGE_MENU_ROW_COUNT = 6;
         static constexpr const char *STORAGE_MENU_LABELS[STORAGE_MENU_ROW_COUNT] = {
-            "Move", "Edit", "Clone", "Export", "Release", "Cancel"};
+            "이동", "편집", "복제", "내보내기", "놓아주기", "취소"};
         /// Rows a party-linked (Let's Go) slot cannot use: it can be edited, cloned and exported,
         /// but not released, and not moved in Storage. The Boxes view's Move is a swap inside the
         /// save, which carries the party pointer along with the Pokemon, so it stays available there.
@@ -307,7 +307,7 @@ namespace UI
         static constexpr int BOX_MENU_ROW_SEARCH = 1;
         static constexpr int BOX_MENU_ROW_CANCEL = 2;
         static constexpr int BOX_MENU_ROW_COUNT = 3;
-        static constexpr const char *BOX_MENU_LABELS[BOX_MENU_ROW_COUNT] = {"Sort", "Search\u2026", "Cancel"};
+        static constexpr const char *BOX_MENU_LABELS[BOX_MENU_ROW_COUNT] = {"정렬", "검색\u2026", "취소"};
         bool boxMenuActive = false;
         int boxMenuIndex = 0;
         int boxMenuPane = 0, boxMenuBox = 0; // the box Sort acts on

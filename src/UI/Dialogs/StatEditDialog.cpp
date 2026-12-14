@@ -33,15 +33,15 @@ namespace UI
         std::string getHyperTrainBlockedReason(const Pokemon::Pokemon &pokemon, int individualValue)
         {
             if (!pokemon.isHyperTrainingAvailable())
-                return "Not available";
+                return "사용할 수 없음";
             // A box record in the packed formats carries no level byte; EXP is the authority there.
             uint8_t levelValue = pokemon.level();
             if (levelValue == 0)
                 levelValue = Pokemon::getLevelFromExp(pokemon.exp(), Pokemon::getGrowthRate(pokemon.speciesID()));
             if (levelValue < pokemon.hyperTrainMinimumLevel())
-                return "Needs Lv. " + std::to_string(pokemon.hyperTrainMinimumLevel());
+                return "Lv. " + std::to_string(pokemon.hyperTrainMinimumLevel()) + " 이상 필요";
             if (individualValue >= pokemon.maxIV())
-                return "IV is already " + std::to_string(pokemon.maxIV());
+                return "개체값이 이미 " + std::to_string(pokemon.maxIV()) + "입니다";
             return std::string();
         }
 
@@ -61,10 +61,10 @@ namespace UI
             const int fmtMaxIV = pokemon->maxIV();
             const int fmtMaxEV = pokemon->maxEV();
             const bool gbStats = (fmtMaxEV > 255); // Stat Experience rather than EVs
-            const char *ivLabel = (fmtMaxIV < 31) ? "DV" : "IV";
-            const char *evLabel = usesAV ? "AV" : (gbStats ? "Exp" : "EV");
+            const char *ivLabel = (fmtMaxIV < 31) ? "개체값(DV)" : "개체값";
+            const char *evLabel = usesAV ? "각성치" : (gbStats ? "능력경험치" : "노력치");
 
-            const char *statNames[] = {"HP", "Atk", "Def", "SpA", "SpD", "Spe"};
+            const char *statNames[] = {"HP", "공격", "방어", "특공", "특방", "스피드"};
             const char *statName = statNames[screen.statEdit.selectedStat];
 
             const bool showsHyperTraining = pokemon->hasHyperTraining();
@@ -72,7 +72,7 @@ namespace UI
             const int dialogHeight = showsHyperTraining ? 426 : 384;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - dialogHeight) / 2;
-            int centerY = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, std::string("Edit ") + statName, Colors::Text);
+            int centerY = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, std::string(statName) + " 편집", Colors::Text);
 
             screen.touchButtons.clear();
 
@@ -94,10 +94,10 @@ namespace UI
             {
                 if (hyperTrainMode)
                     framebuffer.drawSelectionHighlight(dialogX + 16, centerY - 4, dialogWidth - 32, 34);
-                framebuffer.drawText(labelX, centerY + 2, "Hyper Trained", hyperTrainMode ? Colors::Text : Colors::TextDim);
-                framebuffer.drawText(valX, centerY + 2, screen.statEdit.currentHyperTrained ? "Yes" : "No", hyperTrainMode ? Colors::Accent : Colors::Text);
+                framebuffer.drawText(labelX, centerY + 2, "대단한 특훈", hyperTrainMode ? Colors::Text : Colors::TextDim);
+                framebuffer.drawText(valX, centerY + 2, screen.statEdit.currentHyperTrained ? "예" : "아니요", hyperTrainMode ? Colors::Accent : Colors::Text);
                 const std::string blockedReason = getHyperTrainBlockedReason(*pokemon, screen.statEdit.currentIV);
-                const std::string hyperTrainNote = (screen.statEdit.currentHyperTrained || blockedReason.empty()) ? "Plays as " + std::to_string(screen.statEdit.currentHyperTrained ? fmtMaxIV : screen.statEdit.currentIV) : blockedReason;
+                const std::string hyperTrainNote = (screen.statEdit.currentHyperTrained || blockedReason.empty()) ? "실제 적용: " + std::to_string(screen.statEdit.currentHyperTrained ? fmtMaxIV : screen.statEdit.currentIV) : blockedReason;
                 framebuffer.drawText(rangeX, centerY + 4, hyperTrainNote, Colors::TextDim, TextStyle::Caption);
                 screen.touchButtons.push_back({12, dialogX + 16, centerY - 4, dialogWidth - 32, 34});
                 centerY += 42;
@@ -118,7 +118,7 @@ namespace UI
 
             if (usesAV)
             {
-                framebuffer.drawText(labelX, centerY, "Awakening Values (each 0-200, no total cap)", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(labelX, centerY, "각성치 (각 0-200, 합계 제한 없음)", Colors::TextDim, TextStyle::Caption);
             }
             else if (gbStats)
             {
@@ -126,7 +126,7 @@ namespace UI
                 // once. Printing an "x / 510" bar here would invent a budget the games do not have.
                 // What IS worth saying is that the contribution is a square root, so the last few
                 // thousand points are worth almost nothing and the number is not a linear stat bonus.
-                framebuffer.drawText(labelX, centerY, "Stat Experience (each 0-65535, no total cap; adds via sqrt)", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(labelX, centerY, "능력경험치 (각 0-65535, 합계 제한 없음, 제곱근으로 반영)", Colors::TextDim, TextStyle::Caption);
             }
             else
             {
@@ -155,7 +155,7 @@ namespace UI
                 int totalEVs = pokemon->evHP() + pokemon->evATK() + pokemon->evDEF() + pokemon->evSPE() + pokemon->evSPA() + pokemon->evSPD();
                 int projectedTotal = totalEVs - currentEV + screen.statEdit.currentEV;
                 bool over = projectedTotal > 510;
-                framebuffer.drawText(labelX, centerY, "Total EVs: " + std::to_string(projectedTotal) + " / 510", over ? Colors::Red : Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(labelX, centerY, "노력치 합계: " + std::to_string(projectedTotal) + " / 510", over ? Colors::Red : Colors::TextDim, TextStyle::Caption);
             }
 
             // Step buttons (ZL -100 | L -10 | < -1 | > +1 | R +10 | ZR +100), then Cancel / Save labelled
@@ -164,8 +164,8 @@ namespace UI
             drawEditStepRow(screen, framebuffer, dialogX, dialogWidth, cby - 58 - 14, 58);
 
             const int choiceButtonWidth = 190;
-            drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, choiceButtonHeight, "B", "Cancel", 0);
-            drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, choiceButtonHeight, "A", "Save", 1);
+            drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, choiceButtonHeight, "B", "취소", 0);
+            drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, choiceButtonHeight, "A", "저장", 1);
         }
     }
 }

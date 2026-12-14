@@ -2633,16 +2633,16 @@ namespace Conversion
         switch (result)
         {
         case Result::Ok:
-            return "Converted";
+            return "변환 완료";
         case Result::SameGroup:
-            return "Same game";
+            return "같은 게임";
         case Result::NotInDex:
-            return "Not obtainable in this game";
+            return "이 게임에서는 얻을 수 없는 포켓몬";
         // Names the way out: this one is lifted by a setting, unlike NotInDex which is absolute.
         case Result::Blocked:
-            return "HOME can't transfer this species here (Allow Illegal Values overrides)";
+            return "HOME으로 이 게임에 옮길 수 없는 종 (부적법한 값 허용 시 가능)";
         case Result::Unsupported:
-            return "Transfer to/from this game isn't supported yet";
+            return "이 게임과의 이동은 아직 지원하지 않음";
         }
         return "";
     }

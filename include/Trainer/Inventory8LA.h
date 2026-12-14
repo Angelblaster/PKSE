@@ -37,15 +37,15 @@ namespace Trainer
         switch (pouch)
         {
         case PouchType8LA::Regular:
-            return {"Everyday Items"};
+            return {"일상 도구"};
         case PouchType8LA::KeyItems:
-            return {"Key Items"};
+            return {"중요한 물건"};
         case PouchType8LA::Stored:
-            return {"Stored Items"}; // base storage-box overflow
+            return {"맡긴 도구"}; // base storage-box overflow
         case PouchType8LA::Recipes:
-            return {"Recipes"}; // crafting recipes
+            return {"레시피"}; // crafting recipes
         }
-        return {"Everyday Items"};
+        return {"일상 도구"};
     }
 }
 

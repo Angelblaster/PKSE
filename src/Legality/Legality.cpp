@@ -32,7 +32,7 @@ namespace Legality
         }
         const char *statName(int statIndex)
         {
-            static const char *const statNames[6] = {"HP", "Atk", "Def", "Spe", "SpA", "SpD"};
+            static const char *const statNames[6] = {"HP", "공격", "방어", "스피드", "특공", "특방"};
             return statNames[statIndex];
         }
         // Personal-table presence bit for a game group (0 if the group has no bit).
@@ -234,14 +234,14 @@ namespace Legality
         const int formatGeneration = groupGeneration(originGroup);
 
         if (std::string(Trainer::getSpeciesName(species)) == "Unknown")
-            add(report, Severity::Invalid, "Unknown species id " + std::to_string(species));
+            add(report, Severity::Invalid, "알 수 없는 포켓몬 번호 " + std::to_string(species));
 
         if (pokemon.nature() > 24)
-            add(report, Severity::Invalid, "Nature out of range (" + std::to_string(pokemon.nature()) + ")");
+            add(report, Severity::Invalid, "성격 값이 범위를 벗어남 (" + std::to_string(pokemon.nature()) + ")");
         // The stat nature (mints) is its own field from Gen 8 on; every older format answers it with
         // the nature itself, already checked above.
         if (formatGeneration >= 8 && pokemon.statNature() > 24)
-            add(report, Severity::Invalid, "Stat nature out of range (" + std::to_string(pokemon.statNature()) + ")");
+            add(report, Severity::Invalid, "능력 성격 값이 범위를 벗어남 (" + std::to_string(pokemon.statNature()) + ")");
 
         const uint8_t evValue[6] = {pokemon.evHP(),  pokemon.evATK(), pokemon.evDEF(),
                                     pokemon.evSPE(), pokemon.evSPA(), pokemon.evSPD()};
@@ -274,7 +274,7 @@ namespace Legality
                         which += ", ";
                     which += std::string(statName(index)) + " " + std::to_string(evValue[index]);
                 }
-                add(report, Severity::Warning, "Let's Go has no EVs, but this Pokemon carries " + which + " -- Awakening Values are its stat training, and these bytes affect nothing");
+                add(report, Severity::Warning, "Let's Go에는 노력치가 없는데 이 포켓몬에는 " + which + "이(가) 들어 있습니다 -- Let's Go의 능력 단련은 각성치이며, 이 값은 아무 영향도 주지 않습니다");
             }
         }
         else if (pokemon.maxEV() > 255)
@@ -297,10 +297,10 @@ namespace Legality
             for (int statIndex = 0; statIndex < 6 && formatGeneration >= 6; ++statIndex)
             {
                 if (evValue[statIndex] > 252)
-                    add(report, Severity::Invalid, std::string(statName(statIndex)) + " EV over 252 (" + std::to_string(evValue[statIndex]) + ")");
+                    add(report, Severity::Invalid, std::string(statName(statIndex)) + " 노력치가 252 초과 (" + std::to_string(evValue[statIndex]) + ")");
             }
             if (evTotal > 510)
-                add(report, Severity::Invalid, "EV total over 510 (" + std::to_string(evTotal) + ")");
+                add(report, Severity::Invalid, "노력치 합계가 510 초과 (" + std::to_string(evTotal) + ")");
         }
 
         if (pokemon.hasAwakeningValues())
@@ -309,7 +309,7 @@ namespace Legality
                                                 pokemon.avSPE(), pokemon.avSPA(), pokemon.avSPD()};
             for (int index = 0; index < 6; ++index)
                 if (awakeningValues[index] > 200)
-                    add(report, Severity::Invalid, std::string(statName(index)) + " AV over 200 (" + std::to_string(awakeningValues[index]) + ")");
+                    add(report, Severity::Invalid, std::string(statName(index)) + " 각성치가 200 초과 (" + std::to_string(awakeningValues[index]) + ")");
         }
 
         // Skipped entirely for a format with no abilities. Gen 1 predates them: ability() and
@@ -320,26 +320,26 @@ namespace Legality
         {
             const uint8_t abilityNumberValue = pokemon.abilityNumber();
             if (abilityNumberValue != 1 && abilityNumberValue != 2 && abilityNumberValue != 4)
-                add(report, Severity::Warning, "Unusual ability slot (" + std::to_string(abilityNumberValue) + ")");
+                add(report, Severity::Warning, "특성 슬롯 값이 특이함 (" + std::to_string(abilityNumberValue) + ")");
             // Slots are per-generation: Gen 3 has two of them and its pair differs from the modern
             // table for 101 species, so checking a Gen 3 pokemon against the modern one both misses real
             // problems and invents fake ones. PKHeX encodes "single ability" as ability2 == ability1,
             // so that set collapses naturally. In Legends: Z-A the slot may still hold what the
             // Pokemon had BEFORE it evolved -- see Pokemon::isAbilityLegal.
             if (!Pokemon::isAbilityLegal(pokemon) && !isGenerationFiveBasculinReckless(pokemon, originGroup))
-                add(report, Severity::Invalid, "Ability not legal for this species");
+                add(report, Severity::Invalid, "이 포켓몬이 가질 수 없는 특성");
         }
 
         {
             const uint16_t moveIds[4] = {pokemon.move(0), pokemon.move(1), pokemon.move(2), pokemon.move(3)};
             for (int moveIndex = 0; moveIndex < 4; ++moveIndex)
                 if (moveIds[moveIndex] != 0 && std::string(Names::getMoveName(moveIds[moveIndex])) == "-")
-                    add(report, Severity::Invalid, "Unknown move in slot " + std::to_string(moveIndex + 1));
+                    add(report, Severity::Invalid, std::to_string(moveIndex + 1) + "번 기술 칸에 알 수 없는 기술");
             for (int moveIndex = 0; moveIndex < 4; ++moveIndex)
                 for (int otherMoveIndex = moveIndex + 1; otherMoveIndex < 4; ++otherMoveIndex)
                     if (moveIds[moveIndex] != 0 && moveIds[moveIndex] == moveIds[otherMoveIndex])
                     {
-                        add(report, Severity::Invalid, "Duplicate move: " + std::string(Names::getMoveName(moveIds[moveIndex])));
+                        add(report, Severity::Invalid, "중복된 기술: " + std::string(Names::getMoveName(moveIds[moveIndex])));
                         break; // report each duplicated move once
                     }
         }
@@ -362,9 +362,9 @@ namespace Legality
                     continue;
                 const std::string moveName = Names::getMoveName(moveId);
                 if (pokemon.isFatefulEncounter())
-                    add(report, Severity::Warning, "Move may not be learnable: " + moveName + " (event moves are not modelled)");
+                    add(report, Severity::Warning, "배울 수 없을 수도 있는 기술: " + moveName + " (배포 기술은 판정하지 않음)");
                 else
-                    add(report, Severity::Warning, "Move may not be learnable: " + moveName);
+                    add(report, Severity::Warning, "배울 수 없을 수도 있는 기술: " + moveName);
             }
         }
 
@@ -374,33 +374,33 @@ namespace Legality
         {
             const char *heldName = Enums::isGen3Group(originGroup) ? Names::getItemNameG3(pokemon.heldItem()) : Trainer::getItemName(pokemon.heldItem());
             if (std::string(heldName) == "???")
-                add(report, Severity::Warning, "Unknown held item id " + std::to_string(pokemon.heldItem()));
+                add(report, Severity::Warning, "알 수 없는 지닌 물건 번호 " + std::to_string(pokemon.heldItem()));
         }
 
         if (pokemon.ball() != 0 && pokemon.ball() > 37)
-            add(report, Severity::Invalid, "Ball id out of range (" + std::to_string(pokemon.ball()) + ")");
+            add(report, Severity::Invalid, "볼 번호가 범위를 벗어남 (" + std::to_string(pokemon.ball()) + ")");
         // Judged against the save's own format: Korean arrived in Gens 2 and 4, the Chinese scripts
         // in Gen 7 and Latin American Spanish with Legends: Z-A (PKHeX Legal.GetMaxLanguageID).
         if (pokemon.language() != 0 && !Enums::groupHasLanguage(originGroup, pokemon.language()))
-            add(report, Severity::Invalid, "Invalid language id (" + std::to_string(pokemon.language()) + ")");
+            add(report, Severity::Invalid, "잘못된 언어 번호 (" + std::to_string(pokemon.language()) + ")");
 
         const uint8_t expLevel = Pokemon::getLevelFromExp(pokemon.exp(), Pokemon::getGrowthRate(species));
         if (expLevel < 1 || expLevel > 100)
-            add(report, Severity::Invalid, "EXP maps to invalid level (" + std::to_string(expLevel) + ")");
+            add(report, Severity::Invalid, "경험치가 잘못된 레벨에 해당함 (" + std::to_string(expLevel) + ")");
         if (pokemon.level() != 0 && pokemon.level() != expLevel)
-            add(report, Severity::Invalid, "Level " + std::to_string(pokemon.level()) + " does not match EXP (expected " + std::to_string(expLevel) + ")");
+            add(report, Severity::Invalid, "레벨 " + std::to_string(pokemon.level()) + "이(가) 경험치와 맞지 않음 (예상 레벨 " + std::to_string(expLevel) + ")");
 
         {
             const uint8_t effLevel = pokemon.level() != 0 ? pokemon.level() : expLevel;
             if (pokemon.metLevel() != 0 && pokemon.metLevel() > effLevel)
-                add(report, Severity::Invalid, "Met level " + std::to_string(pokemon.metLevel()) + " above current level " + std::to_string(effLevel));
+                add(report, Severity::Invalid, "만난 레벨 " + std::to_string(pokemon.metLevel()) + "이(가) 현재 레벨 " + std::to_string(effLevel) + "보다 높음");
         }
 
         {
             const uint8_t genderValue = pokemon.gender();
             const uint8_t genderRatio = Pokemon::getGenderRatio(species, pokemon.form(), originGroup);
             if (genderValue > 2)
-                add(report, Severity::Invalid, "Gender value out of range (" + std::to_string(genderValue) + ")");
+                add(report, Severity::Invalid, "성별 값이 범위를 벗어남 (" + std::to_string(genderValue) + ")");
             // Meowstic, Indeedee, Basculegion and Oinkologne keep the gender in the form index, so
             // the per-form ratio read above describes the FORM: reporting "male-only species" about
             // a Meowstic would be a false statement about a species that is plainly dual-gender.
@@ -409,45 +409,45 @@ namespace Legality
             else if (Pokemon::isFormGenderSpecific(species))
             {
                 if (genderValue > 1)
-                    add(report, Severity::Invalid, "Gendered species marked genderless");
+                    add(report, Severity::Invalid, "성별이 있는 포켓몬이 성별 없음으로 지정됨");
                 else if ((pokemon.form() & 1) != genderValue)
-                    add(report, Severity::Invalid, "Form " + std::to_string(pokemon.form()) + " is the " + ((pokemon.form() & 1) ? "female" : "male") + " form but the gender is " + (genderValue ? "female" : "male"));
+                    add(report, Severity::Invalid, "폼 " + std::to_string(pokemon.form()) + "은(는) " + ((pokemon.form() & 1) ? "암컷" : "수컷") + " 폼인데 성별이 " + (genderValue ? "암컷" : "수컷") + "임");
             }
             else if (genderRatio == 255)
             {
                 if (genderValue != 2)
-                    add(report, Severity::Invalid, "Genderless species but a gender is set");
+                    add(report, Severity::Invalid, "성별이 없는 포켓몬인데 성별이 지정됨");
             }
             else if (genderValue == 2)
-                add(report, Severity::Invalid, "Gendered species marked genderless");
+                add(report, Severity::Invalid, "성별이 있는 포켓몬이 성별 없음으로 지정됨");
             else if (genderRatio == 254 && genderValue != 1)
-                add(report, Severity::Invalid, "Female-only species set to male");
+                add(report, Severity::Invalid, "암컷만 있는 포켓몬이 수컷으로 지정됨");
             else if (genderRatio == 0 && genderValue != 0)
-                add(report, Severity::Invalid, "Male-only species set to female");
+                add(report, Severity::Invalid, "수컷만 있는 포켓몬이 암컷으로 지정됨");
         }
 
         {
             const uint8_t bit = presenceBit(originGroup);
             if (bit != 0 && (pi.presence & bit) == 0)
-                add(report, Severity::Invalid, "Species/form not obtainable in this game");
+                add(report, Severity::Invalid, "이 게임에서 얻을 수 없는 포켓몬/폼");
         }
 
         const std::u16string otNameStr = pokemon.otName();
         if (!pokemon.isEgg())
         {
             if (otNameStr.empty())
-                add(report, Severity::Warning, "Empty OT name");
+                add(report, Severity::Warning, "어버이 이름이 비어 있음");
             if (pokemon.id32() == 0)
-                add(report, Severity::Warning, "Trainer ID is zero");
+                add(report, Severity::Warning, "트레이너 ID가 0임");
         }
 
         if (pokemon.nickname().size() > 12)
-            add(report, Severity::Warning, "Nickname longer than 12 characters");
+            add(report, Severity::Warning, "닉네임이 12자를 넘음");
         if (otNameStr.size() > 12)
-            add(report, Severity::Warning, "OT name longer than 12 characters");
+            add(report, Severity::Warning, "어버이 이름이 12자를 넘음");
 
         if (!pokemon.checksumValid())
-            add(report, Severity::Warning, "Stored checksum is invalid");
+            add(report, Severity::Warning, "저장된 체크섬이 잘못됨");
 
         // Runs last so its findings read as the conclusion after the field checks, and
         // it takes no game argument: the tables follow the pokemon's origin version, not the

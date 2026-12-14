@@ -50,12 +50,12 @@ namespace UI
                 switch (mode)
                 {
                 case TrainerViewScreen::CursorMode::Move:
-                    return "MOVE";
+                    return "이동";
                 case TrainerViewScreen::CursorMode::Multi:
-                    return "MULTI";
+                    return "여러 마리";
                 case TrainerViewScreen::CursorMode::Menu:
                 default:
-                    return "MENU";
+                    return "메뉴";
                 }
             }
 
@@ -291,7 +291,7 @@ namespace UI
             if (!screen.bank)
             {
                 framebuffer.drawCard(storageViewX, storageViewY, storageViewWidth, storageViewHeight);
-                framebuffer.drawText(storageViewX + 16, storageViewY + 70, "Bank unavailable", Colors::TextDim);
+                framebuffer.drawText(storageViewX + 16, storageViewY + 70, "뱅크를 사용할 수 없음", Colors::TextDim);
                 return;
             }
 
@@ -312,7 +312,7 @@ namespace UI
             const bool saveFocused = screen.storageFocusPane == 0;
             const bool bankFocused = screen.storageFocusPane == 1;
 
-            std::string saveLabel = screen.selectedBoxIndex < static_cast<int>(screen.trainer.boxNames.size()) ? screen.trainer.boxNames[screen.selectedBoxIndex] : ("Box " + std::to_string(screen.selectedBoxIndex + 1));
+            std::string saveLabel = screen.selectedBoxIndex < static_cast<int>(screen.trainer.boxNames.size()) ? screen.trainer.boxNames[screen.selectedBoxIndex] : ("박스 " + std::to_string(screen.selectedBoxIndex + 1));
             std::string bankLabel = screen.bank->boxDisplayName(screen.stBankBox);
 
             PaneGeom saveGeom, bankGeom;
@@ -334,7 +334,7 @@ namespace UI
 
             if (!entered)
             {
-                framebuffer.drawText(storageViewX + 16, infoRowY + infoH / 2 - 11, "Press A to open storage", Colors::TextDim, TextStyle::Body);
+                framebuffer.drawText(storageViewX + 16, infoRowY + infoH / 2 - 11, "A를 눌러 보관함 열기", Colors::TextDim, TextStyle::Body);
                 return;
             }
 
@@ -347,11 +347,11 @@ namespace UI
             std::string selectionText;
             if (screen.carrying() && screen.carriedCount() > 1)
             {
-                selectionText = std::to_string(screen.carriedCount()) + " in hand (" + std::to_string(screen.selectDimensions.first) + "x" + std::to_string(screen.selectDimensions.second) + ")";
+                selectionText = "잡은 포켓몬 " + std::to_string(screen.carriedCount()) + "마리 (" + std::to_string(screen.selectDimensions.first) + "x" + std::to_string(screen.selectDimensions.second) + ")";
             }
             else if (screen.currentlySelecting)
             {
-                selectionText = "Selecting - A grabs the group";
+                selectionText = "선택 중 - A로 묶음 집기";
             }
             if (!selectionText.empty())
             {
@@ -373,14 +373,14 @@ namespace UI
             const int labelX = storageViewX + 120;
             if (focusSlot == -1 && !holding)
             {
-                framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, "Box name selected - press A to rename", Colors::TextDim, TextStyle::Body);
+                framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, "박스 이름 선택됨 - A로 이름 바꾸기", Colors::TextDim, TextStyle::Body);
             }
             else if (holding && screen.carriedCount() > 1)
             {
                 // A whole group in hand: name the leader and say how many ride with it, rather than
                 // pretending one Pokemon is the whole payload.
                 std::string display = Names::getDisplayName(focus->speciesID(), focus->form(), std::string(focus->species()), focus->getGameGroup());
-                std::string line = "Holding: " + display + " +" + std::to_string(screen.carriedCount() - 1) + (screen.checkPutDownBounds() ? "   A places them here" : "   won't fit here");
+                std::string line = "잡는 중: " + display + " +" + std::to_string(screen.carriedCount() - 1) + (screen.checkPutDownBounds() ? "   A로 여기에 놓기" : "   여기에 들어가지 않음");
                 framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, line, screen.checkPutDownBounds() ? Colors::Text : Colors::Warning, TextStyle::Body);
             }
             else if (focus && focus->speciesID() != 0)
@@ -390,7 +390,7 @@ namespace UI
                 std::string display = Names::getDisplayName(focus->speciesID(), focus->form(), name, focus->getGameGroup());
                 // Level then dex number, matching the box Summary panel and the details page --
                 // the same pokemon should not be spelled two ways in two views of one screen.
-                std::string line = (holding ? "Holding: " : "") + display + "   Lv. " + std::to_string(focus->level()) + "   No. " + dexNumberLabel(focus->speciesID());
+                std::string line = (holding ? "잡는 중: " : "") + display + "   Lv. " + std::to_string(focus->level()) + "   No. " + dexNumberLabel(focus->speciesID());
                 framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, line, Colors::Text, TextStyle::Body);
                 int labelWidth, lh;
                 framebuffer.measureText(line, labelWidth, lh, TextStyle::Body);
@@ -436,11 +436,11 @@ namespace UI
             else if (!holding && saveFocused && focusSlot >= 0 && screen.trainer.isBoxSlotUnmapped(static_cast<size_t>(screen.selectedBoxIndex), static_cast<size_t>(focusSlot)))
             {
                 // A kept Gen 1/2 entry PKSE cannot read: named, but there is nothing to open.
-                framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, std::string(UNMAPPED_SLOT_LABEL) + " - kept as it is, can't be moved", Colors::TextDim, TextStyle::Body);
+                framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, std::string(UNMAPPED_SLOT_LABEL) + " - 그대로 유지되며 옮길 수 없음", Colors::TextDim, TextStyle::Body);
             }
             else
             {
-                framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, "Empty slot", Colors::TextDim, TextStyle::Body);
+                framebuffer.drawText(labelX, infoRowY + infoH / 2 - 11, "빈 슬롯", Colors::TextDim, TextStyle::Body);
             }
         }
 
@@ -486,7 +486,7 @@ namespace UI
         void drawStorageActionMenu(TrainerViewScreen &screen, PKSEFramebuffer &framebuffer)
         {
             const Pokemon::Pokemon *pokemon = screen.storageSlot(screen.menuPane, screen.menuBox, screen.menuSlot).get();
-            const std::string title = (pokemon && pokemon->speciesID() != 0) ? Names::getDisplayName(pokemon->speciesID(), pokemon->form(), pokemon->species(), pokemon->getGameGroup()) : "Pokémon";
+            const std::string title = (pokemon && pokemon->speciesID() != 0) ? Names::getDisplayName(pokemon->speciesID(), pokemon->form(), pokemon->species(), pokemon->getGameGroup()) : "포켓몬";
             // A party-linked (LGPE) or battle-team slot can be edited or cloned, but not released, and
             // not moved out of Storage -- grey those out.
             const bool locked = screen.storageSlotLocked(screen.menuPane, screen.menuBox, screen.menuSlot);
@@ -505,7 +505,7 @@ namespace UI
             else if (screen.boxMenuBox < static_cast<int>(screen.trainer.boxNames.size()))
                 title = screen.trainer.boxNames[screen.boxMenuBox];
             else
-                title = "Box " + std::to_string(screen.boxMenuBox + 1);
+                title = "박스 " + std::to_string(screen.boxMenuBox + 1);
             drawPopupMenu(screen, framebuffer, title, TrainerViewScreen::BOX_MENU_LABELS, TrainerViewScreen::BOX_MENU_ROW_COUNT, screen.boxMenuIndex);
         }
 
@@ -514,8 +514,8 @@ namespace UI
         void drawStorageGroupMenu(TrainerViewScreen &screen, PKSEFramebuffer &framebuffer)
         {
             const int count = screen.carriedCount();
-            const std::string title = std::to_string(count) + (count == 1 ? " in hand" : " Pokemon in hand");
-            static const char *const items[] = {"Release all", "Put back where they came from", "Cancel"};
+            const std::string title = "잡은 포켓몬 " + std::to_string(count) + "마리";
+            static const char *const items[] = {"모두 놓아주기", "원래 자리로 되돌리기", "취소"};
             drawPopupMenu(screen, framebuffer, title, items, 3, screen.groupMenuIndex);
         }
 
@@ -524,28 +524,28 @@ namespace UI
             std::string message;
             if (screen.releaseGroup)
             {
-                message = "Release " + std::to_string(screen.carriedCount()) + " Pokémon?";
+                message = "포켓몬 " + std::to_string(screen.carriedCount()) + "마리를 놓아줄까요?";
             }
             else
             {
                 const Pokemon::Pokemon *pokemon = screen.storageSlot(screen.releasePane, screen.releaseBox, screen.releaseSlot).get();
-                const std::string subjectName = (pokemon && pokemon->speciesID() != 0) ? Names::getDisplayName(pokemon->speciesID(), pokemon->form(), pokemon->species(), pokemon->getGameGroup()) : "this Pokémon";
-                message = "Release " + subjectName + "?";
+                const std::string subjectName = (pokemon && pokemon->speciesID() != 0) ? Names::getDisplayName(pokemon->speciesID(), pokemon->form(), pokemon->species(), pokemon->getGameGroup()) : "이 포켓몬";
+                message = subjectName + "을(를) 놓아줄까요?";
             }
             constexpr int dialogWidth = 540, h = 226;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - h) / 2;
-            int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "Release", Colors::Red);
+            int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "놓아주기", Colors::Red);
             framebuffer.drawText(dialogX + 28, centerY, message, Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 34, "This can't be undone.", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(dialogX + 28, centerY + 34, "되돌릴 수 없습니다.", Colors::TextDim, TextStyle::Caption);
 
             // Buttons carry their glyph (B: Cancel, A: Release); Release stays red.
             screen.touchButtons.clear();
             const int boxWidth = 190, bh = TouchTargetMin, by = dialogY + h - bh - 18;
             const int relX = dialogX + dialogWidth - boxWidth - 20;   // right = Release (id 1 -> A)
             const int cancelX = relX - boxWidth - 16; // left  = Cancel  (id 0 -> B)
-            Dialogs::drawEditChoiceButton(screen, framebuffer, cancelX, by, boxWidth, bh, "B", "Cancel", 0, Colors::PanelAlt);
-            Dialogs::drawEditChoiceButton(screen, framebuffer, relX, by, boxWidth, bh, "A", "Release", 1, Colors::Red, Colors::White);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, cancelX, by, boxWidth, bh, "B", "취소", 0, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, relX, by, boxWidth, bh, "A", "놓아주기", 1, Colors::Red, Colors::White);
         }
 
         // Creator "Keep this new Pokemon?" confirm. Three glyph buttons (like the Edit Item dialog),
@@ -556,15 +556,15 @@ namespace UI
             constexpr int dialogWidth = 540, h = 226;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - h) / 2;
-            int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "New Pokémon", Colors::Primary);
-            framebuffer.drawText(dialogX + 28, centerY, "Keep this new Pokémon?", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 34, "Discard removes it; Back keeps editing.", Colors::TextDim, TextStyle::Caption);
+            int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "새 포켓몬", Colors::Primary);
+            framebuffer.drawText(dialogX + 28, centerY, "이 새 포켓몬을 유지할까요?", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 34, "버리기는 삭제하고, 돌아가기는 계속 편집합니다.", Colors::TextDim, TextStyle::Caption);
 
             screen.touchButtons.clear();
             const int choiceButtonWidth = 160, cbh = TouchTargetMin, cby = dialogY + h - cbh - 18;
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, cbh, "B", "Back", 0, Colors::PanelAlt);
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + (dialogWidth - choiceButtonWidth) / 2, cby, choiceButtonWidth, cbh, "Y", "Discard", 2, Colors::PanelAlt);
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, cbh, "A", "Keep", 1, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, cbh, "B", "돌아가기", 0, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + (dialogWidth - choiceButtonWidth) / 2, cby, choiceButtonWidth, cbh, "Y", "버리기", 2, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, cbh, "A", "유지", 1, Colors::PanelAlt);
         }
 
         void drawDetailsDiscardConfirm(TrainerViewScreen &screen, PKSEFramebuffer &framebuffer)
@@ -576,15 +576,15 @@ namespace UI
             constexpr int dialogWidth = 560, h = 226;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - h) / 2;
-            int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "Unsaved changes", Colors::Orange);
-            framebuffer.drawText(dialogX + 28, centerY, "This Pokémon has unsaved changes.", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 34, "Discard loses them; Back keeps editing.", Colors::TextDim, TextStyle::Caption);
+            int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "저장하지 않은 변경 사항", Colors::Orange);
+            framebuffer.drawText(dialogX + 28, centerY, "이 포켓몬에 저장하지 않은 변경 사항이 있습니다.", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 34, "버리기는 변경 사항을 잃고, 돌아가기는 계속 편집합니다.", Colors::TextDim, TextStyle::Caption);
 
             screen.touchButtons.clear();
             const int choiceButtonWidth = 160, cbh = TouchTargetMin, cby = dialogY + h - cbh - 18;
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, cbh, "B", "Back", 0, Colors::PanelAlt);
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + (dialogWidth - choiceButtonWidth) / 2, cby, choiceButtonWidth, cbh, "Y", "Discard", 2, Colors::PanelAlt);
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, cbh, "A", "Save", 1, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, cbh, "B", "돌아가기", 0, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + (dialogWidth - choiceButtonWidth) / 2, cby, choiceButtonWidth, cbh, "Y", "버리기", 2, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, cbh, "A", "저장", 1, Colors::PanelAlt);
         }
 
         void drawTradeEvolveChoice(TrainerViewScreen &screen, PKSEFramebuffer &framebuffer)
@@ -607,9 +607,9 @@ namespace UI
             const int dialogWidth = 620, dialogHeight = 186 + offer.candidateCount * rowHeight;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - dialogHeight) / 2;
-            const int contentY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "Trade Evolve", Colors::Accent);
-            framebuffer.drawText(dialogX + 28, contentY, "It has two trade evolutions and is holding neither item.", Colors::Text);
-            framebuffer.drawText(dialogX + 28, contentY + 30, "Choose which one it becomes.", Colors::TextDim, TextStyle::Caption);
+            const int contentY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "통신교환 진화", Colors::Accent);
+            framebuffer.drawText(dialogX + 28, contentY, "통신교환 진화가 두 가지인데 필요한 도구를 지니고 있지 않습니다.", Colors::Text);
+            framebuffer.drawText(dialogX + 28, contentY + 30, "어느 쪽으로 진화할지 고르세요.", Colors::TextDim, TextStyle::Caption);
 
             screen.touchButtons.clear();
             for (int candidateIndex = 0; candidateIndex < offer.candidateCount; ++candidateIndex)
@@ -626,7 +626,7 @@ namespace UI
                 // THE ITEM THAT WOULD HAVE CHOSEN IT, named in the pokemon's own game -- Deep Sea
                 // Tooth is a different id in Gen 3 than it is from Gen 4 on. It says why these two
                 // rows exist, which the destination names alone do not.
-                const std::string chosenBy = std::string("with ") + Names::getItemNameFor(pokemon->getGameGroup(), becomes.requiredItemId);
+                const std::string chosenBy = std::string(Names::getItemNameFor(pokemon->getGameGroup(), becomes.requiredItemId)) + " 지니고";
                 int chosenByWidth = 0, chosenByHeight = 0;
                 framebuffer.measureText(chosenBy, chosenByWidth, chosenByHeight, TextStyle::Caption);
                 framebuffer.drawText(dialogX + dialogWidth - 34 - chosenByWidth, rowY + 15, chosenBy, Colors::TextDim, TextStyle::Caption);
@@ -644,17 +644,17 @@ namespace UI
             constexpr int dialogWidth = 620, dialogHeight = 244;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - dialogHeight) / 2;
-            const int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "Trade Evolve", Colors::Accent);
-            framebuffer.drawText(dialogX + 28, centerY, "This Pokémon evolves when it is traded.", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 32, "Its game records the other trainer, so PKSE needs one.", Colors::TextDim, TextStyle::Caption);
-            framebuffer.drawText(dialogX + 28, centerY + 58, "A save you own is a real trainer. Generated invents one.", Colors::TextDim, TextStyle::Caption);
+            const int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "통신교환 진화", Colors::Accent);
+            framebuffer.drawText(dialogX + 28, centerY, "이 포켓몬은 통신교환하면 진화합니다.", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 32, "게임이 교환 상대 트레이너를 기록하므로 상대가 필요합니다.", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(dialogX + 28, centerY + 58, "내 세이브는 실제 트레이너이고, 생성은 가상의 트레이너를 만듭니다.", Colors::TextDim, TextStyle::Caption);
 
             screen.touchButtons.clear();
             const int choiceButtonWidth = 176, buttonHeight = TouchTargetMin;
             const int buttonY = dialogY + dialogHeight - buttonHeight - 18;
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + 24, buttonY, choiceButtonWidth, buttonHeight, "B", "Cancel", 0, Colors::PanelAlt);
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + (dialogWidth - choiceButtonWidth) / 2, buttonY, choiceButtonWidth, buttonHeight, "Y", "Generate", 2, Colors::PanelAlt);
-            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, buttonY, choiceButtonWidth, buttonHeight, "A", "Use a save", 1, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + 24, buttonY, choiceButtonWidth, buttonHeight, "B", "취소", 0, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + (dialogWidth - choiceButtonWidth) / 2, buttonY, choiceButtonWidth, buttonHeight, "Y", "생성", 2, Colors::PanelAlt);
+            Dialogs::drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, buttonY, choiceButtonWidth, buttonHeight, "A", "세이브 사용", 1, Colors::PanelAlt);
         }
 
         void drawTradePartnerTitlePicker(TrainerViewScreen &screen, PKSEFramebuffer &framebuffer)
@@ -668,14 +668,14 @@ namespace UI
             const int dialogWidth = 620, dialogHeight = 150 + visibleRows * rowHeight;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - dialogHeight) / 2;
-            const int contentY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "Trade With", Colors::Accent);
+            const int contentY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "교환 상대", Colors::Accent);
 
             screen.touchButtons.clear();
             if (candidates.empty())
             {
                 // An empty list is a real answer -- no other save on this console can trade with
                 // this Pokemon -- and saying so beats an empty panel, which reads as a failure.
-                framebuffer.drawText(dialogX + 28, contentY + 8, "No other save on this console can trade with it.", Colors::TextDim);
+                framebuffer.drawText(dialogX + 28, contentY + 8, "이 기기에는 교환할 수 있는 다른 세이브가 없습니다.", Colors::TextDim);
                 return;
             }
 
@@ -722,8 +722,8 @@ namespace UI
                 const int boxWidth = 190, bh = TouchTargetMin, by = dialogY + dialogHeight - bh - 18;
                 const int contX = dialogX + dialogWidth - boxWidth - 20;   // right = Continue (id 1 -> A)
                 const int cancelX = contX - boxWidth - 16; // left  = Cancel   (id 0 -> B)
-                Dialogs::drawEditChoiceButton(screen, framebuffer, cancelX, by, boxWidth, bh, "B", "Cancel", 0, Colors::PanelAlt);
-                Dialogs::drawEditChoiceButton(screen, framebuffer, contX, by, boxWidth, bh, "A", "Continue", 1, Colors::PanelAlt);
+                Dialogs::drawEditChoiceButton(screen, framebuffer, cancelX, by, boxWidth, bh, "B", "취소", 0, Colors::PanelAlt);
+                Dialogs::drawEditChoiceButton(screen, framebuffer, contX, by, boxWidth, bh, "A", "계속", 1, Colors::PanelAlt);
             }
         }
 
@@ -743,19 +743,19 @@ namespace UI
             const int dialogHeight = originalTrainerNameDropped ? 356 : 300;
             constexpr int dialogWidth = 580;
             int dialogX = 0, y = 0;
-            int centerY = beginMoveConfirm(framebuffer, "Convert to Gen 3?", Colors::Warning, dialogX, y, dialogWidth, dialogHeight);
-            framebuffer.drawText(dialogX + 28, centerY, "Gen 3 has no nature field, so the PID is", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 28, "regenerated to preserve it — the result", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 56, "may read as illegal, and ribbons and the", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 84, "held item are dropped. Can't be undone.", Colors::Text);
+            int centerY = beginMoveConfirm(framebuffer, "3세대로 변환할까요?", Colors::Warning, dialogX, y, dialogWidth, dialogHeight);
+            framebuffer.drawText(dialogX + 28, centerY, "3세대에는 성격 필드가 없어 성격을 유지하려고", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 28, "PID를 다시 생성합니다. 결과가 부적법으로", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 56, "판정될 수 있고, 리본과 지닌 물건은", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 84, "사라집니다. 되돌릴 수 없습니다.", Colors::Text);
             centerY += 124;
             if (originalTrainerNameDropped)
             {
-                framebuffer.drawText(dialogX + 28, centerY, "Gen 3 can't write this Trainer's name, so", Colors::Warning);
-                framebuffer.drawText(dialogX + 28, centerY + 28, "the OT will be left blank.", Colors::Warning);
+                framebuffer.drawText(dialogX + 28, centerY, "3세대에서는 이 트레이너 이름을 쓸 수 없어", Colors::Warning);
+                framebuffer.drawText(dialogX + 28, centerY + 28, "어버이 이름이 비게 됩니다.", Colors::Warning);
                 centerY += 56;
             }
-            framebuffer.drawText(dialogX + 28, centerY, "Not recommended. Continue anyway?", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(dialogX + 28, centerY, "권장하지 않습니다. 그래도 계속할까요?", Colors::TextDim, TextStyle::Caption);
             endMoveConfirm(screen, framebuffer, dialogX, y, dialogWidth, dialogHeight);
         }
 
@@ -772,21 +772,21 @@ namespace UI
             constexpr int dialogWidth = 600;
             int dialogX = 0, y = 0;
             int centerY = beginMoveConfirm(framebuffer, "Poké Transporter", Colors::Warning, dialogX, y, dialogWidth, dialogHeight);
-            framebuffer.drawText(dialogX + 28, centerY, "Leaving Gen 1/2 rerolls the IVs, invents a", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 28, "PID, drops partial EXP and Stat Experience,", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 56, "and grants the hidden ability. Can't be undone.", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY, "1·2세대에서 내보내면 개체값을 다시 정하고", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 28, "PID를 새로 만들며, 남은 경험치와 능력경험치를", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 56, "버리고 숨겨진 특성을 줍니다. 되돌릴 수 없습니다.", Colors::Text);
             centerY += 96;
             if (originIsGuess)
             {
                 // Naming the title we are about to stamp matters more than saying "unknown": the
                 // user can see whether it matches the game the Pokemon actually came from, and
                 // nothing else in PKSE will ever be able to tell them.
-                const std::string originName = Enums::getGameVersionName(screen.pendingTransferOriginVersion());
-                framebuffer.drawText(dialogX + 28, centerY, "Nothing records which title it came from, so", Colors::Warning);
-                framebuffer.drawText(dialogX + 28, centerY + 28, "its origin is set to " + originName + ".", Colors::Warning);
+                const std::string originName = Enums::getGameVersionDisplayName(screen.pendingTransferOriginVersion());
+                framebuffer.drawText(dialogX + 28, centerY, "어느 타이틀에서 왔는지 기록이 없어서", Colors::Warning);
+                framebuffer.drawText(dialogX + 28, centerY + 28, "만난 게임을 " + originName + "(으)로 설정합니다.", Colors::Warning);
                 centerY += 62;
             }
-            framebuffer.drawText(dialogX + 28, centerY, "Continue with this transfer?", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(dialogX + 28, centerY, "이대로 옮길까요?", Colors::TextDim, TextStyle::Caption);
             endMoveConfirm(screen, framebuffer, dialogX, y, dialogWidth, dialogHeight);
         }
 
@@ -796,11 +796,11 @@ namespace UI
         {
             constexpr int dialogWidth = 580, h = 300;
             int dialogX = 0, y = 0;
-            int centerY = beginMoveConfirm(framebuffer, "Let's Go transfer", Colors::Primary, dialogX, y, dialogWidth, h);
-            framebuffer.drawText(dialogX + 28, centerY, "Moving to/from Let's Go resets AVs/EVs", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 28, "to 0, removes held items, and drops any", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 56, "move it can't legally learn.", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 96, "Continue with this transfer?", Colors::TextDim, TextStyle::Caption);
+            int centerY = beginMoveConfirm(framebuffer, "Let's Go 이동", Colors::Primary, dialogX, y, dialogWidth, h);
+            framebuffer.drawText(dialogX + 28, centerY, "Let's Go로 옮기거나 Let's Go에서 옮기면", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 28, "각성치·노력치가 0이 되고, 지닌 물건이 사라지며,", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 56, "적법하게 배울 수 없는 기술은 지워집니다.", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 96, "이대로 옮길까요?", Colors::TextDim, TextStyle::Caption);
             endMoveConfirm(screen, framebuffer, dialogX, y, dialogWidth, h);
         }
 
@@ -809,7 +809,7 @@ namespace UI
             // The bank has unsaved changes; ask before leaving (HOME-style). Bank saving is separate
             // from the game (X) save, so this is the bank's own persistence decision.
             const char *const items[] = {screen.storageExitConfirmLabel(TrainerViewScreen::STORAGE_EXIT_ROW_SAVE), screen.storageExitConfirmLabel(TrainerViewScreen::STORAGE_EXIT_ROW_DISCARD), screen.storageExitConfirmLabel(TrainerViewScreen::STORAGE_EXIT_ROW_CANCEL)};
-            drawPopupMenu(screen, framebuffer, "Save bank changes?", items, TrainerViewScreen::STORAGE_EXIT_ROW_COUNT, screen.storageExitConfirmIndex);
+            drawPopupMenu(screen, framebuffer, "뱅크 변경 사항을 저장할까요?", items, TrainerViewScreen::STORAGE_EXIT_ROW_COUNT, screen.storageExitConfirmIndex);
         }
     }
 }

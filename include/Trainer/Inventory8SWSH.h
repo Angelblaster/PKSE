@@ -58,15 +58,15 @@ namespace Trainer
     inline const PouchInfo8SWSH &getPouchInfo8SWSH(PouchType8SWSH type)
     {
         static const PouchInfo8SWSH pouches[] = {
-            {PouchType8SWSH::Medicine, "Medicines", 0, 60},
-            {PouchType8SWSH::Balls, "Poké Balls", 240, 30},
-            {PouchType8SWSH::Battle, "Battle Items", 360, 20},
-            {PouchType8SWSH::Berries, "Berries", 440, 80},
-            {PouchType8SWSH::Items, "Other Items", 760, 550},
-            {PouchType8SWSH::TMs, "TMs/TRs", 2960, 210},
-            {PouchType8SWSH::Treasures, "Treasures", 3800, 100},
-            {PouchType8SWSH::Ingredients, "Ingredients", 4200, 100},
-            {PouchType8SWSH::KeyItems, "Key Items", 4600, 64}};
+            {PouchType8SWSH::Medicine, "회복 도구", 0, 60},
+            {PouchType8SWSH::Balls, "몬스터볼", 240, 30},
+            {PouchType8SWSH::Battle, "배틀 도구", 360, 20},
+            {PouchType8SWSH::Berries, "나무열매", 440, 80},
+            {PouchType8SWSH::Items, "기타 도구", 760, 550},
+            {PouchType8SWSH::TMs, "기술머신·기술레코드", 2960, 210},
+            {PouchType8SWSH::Treasures, "보물", 3800, 100},
+            {PouchType8SWSH::Ingredients, "재료", 4200, 100},
+            {PouchType8SWSH::KeyItems, "중요한 물건", 4600, 64}};
         return pouches[static_cast<int>(type)];
     }
 }

@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src", "Names", "SpeciesNames.cpp")
 SRC_TEMPLATE = "Resources/text/other/{lang}/text_Species_{lang}.txt"
 
-EMPTY_SLOT = "None"   # index 0; PKHeX says "Egg" there
+EMPTY_SLOT = "없음"   # index 0; PKHeX says "Egg" there. Korean build: it is a UI label, so Korean
 
 
 def load_entries(path):

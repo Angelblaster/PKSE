@@ -29,7 +29,7 @@ namespace UI
     namespace Dialogs
     {
 
-        static const char *const GENDER_LABELS[3] = {"Male", "Female", "Genderless"};
+        static const char *const GENDER_LABELS[3] = {"수컷", "암컷", "성별 없음"};
 
         int pickerOptionCount(PickerKind kind)
         {
@@ -112,15 +112,15 @@ namespace UI
                 return text.c_str();
             }
             case PickerKind::Ball:
-                return Enums::getBallName(static_cast<uint8_t>(index));
+                return Enums::getBallDisplayName(static_cast<uint8_t>(index));
             case PickerKind::Ability:
                 return getAbilityName(static_cast<uint16_t>(index));
             case PickerKind::Language:
-                return Enums::getLanguageName(static_cast<uint8_t>(index));
+                return Enums::getLanguageDisplayName(static_cast<uint8_t>(index));
             case PickerKind::Origin:
             {
                 static std::string text;
-                text = Enums::getGameVersionName(static_cast<Enums::GameVersion>(index));
+                text = Enums::getGameVersionDisplayName(static_cast<Enums::GameVersion>(index));
                 return text.c_str();
             }
             case PickerKind::MetLevel:
@@ -154,45 +154,45 @@ namespace UI
             switch (kind)
             {
             case PickerKind::Nature:
-                return "Select Nature";
+                return "성격 선택";
             case PickerKind::Gender:
-                return "Select Gender";
+                return "성별 선택";
             case PickerKind::Move:
-                return "Select Move";
+                return "기술 선택";
             case PickerKind::Item:
             case PickerKind::ItemG1:
             case PickerKind::ItemG2:
             case PickerKind::ItemG3:
-                return "Select Held Item";
+                return "지닌 물건 선택";
             case PickerKind::Level:
-                return "Select Level";
+                return "레벨 선택";
             case PickerKind::Friendship:
-                return "Select Friendship";
+                return "친밀도 선택";
             case PickerKind::Ball:
-                return "Select Ball";
+                return "볼 선택";
             case PickerKind::Ability:
-                return "Select Ability";
+                return "특성 선택";
             case PickerKind::Language:
-                return "Select Language";
+                return "언어 선택";
             case PickerKind::Origin:
-                return "Select Origin Game";
+                return "만난 게임 선택";
             case PickerKind::MetLevel:
-                return "Select Met Level";
+                return "만난 레벨 선택";
             case PickerKind::MetLocation:
-                return "Select Met Location";
+                return "만난 장소 선택";
             case PickerKind::Form:
-                return "Select Form";
+                return "폼 선택";
             case PickerKind::StatNature:
-                return "Select Stat Nature (mint)";
+                return "능력 성격 선택 (민트)";
             case PickerKind::Species:
-                return "Select Species";
+                return "포켓몬 선택";
             case PickerKind::PouchItem:
             case PickerKind::PouchItemG1:
             case PickerKind::PouchItemG2:
             case PickerKind::PouchItemG3:
-                return "Add Item to Pouch";
+                return "포켓에 도구 추가";
             }
-            return "Select";
+            return "선택";
         }
 
         std::string pickerRowLabel(const TrainerViewScreen &screen, PickerKind kind, int value)
@@ -204,7 +204,7 @@ namespace UI
                 const char *formName = Names::getFormName(screen.pickerFormSpecies, static_cast<uint8_t>(value), screen.pickerFormGroup);
                 if (formName[0] != '\0')
                     return formName;
-                return value == 0 ? std::string("Base") : ("Form " + std::to_string(value));
+                return value == 0 ? std::string("기본") : ("폼 " + std::to_string(value));
             }
             if (kind == PickerKind::Ball && value >= static_cast<int>(Enums::Ball::LAPoke))
             {
@@ -226,7 +226,7 @@ namespace UI
                 }
                 if (listMixesNumberings)
                 {
-                    return std::string(Enums::getBallName(static_cast<uint8_t>(value))) + " (Hisui)";
+                    return std::string(Enums::getBallDisplayName(static_cast<uint8_t>(value))) + " (히스이)";
                 }
             }
             const char *label = pickerOptionLabel(kind, value);
@@ -260,7 +260,7 @@ namespace UI
 
             // Title + position caption. A pouch picker opened to change an existing item's type says so
             // rather than "Add Item to Pouch".
-            const char *title = (screen.itemPickerReplace && (kind == PickerKind::PouchItem || kind == PickerKind::PouchItemG2 || kind == PickerKind::PouchItemG3)) ? "Change Item To" : pickerTitle(kind);
+            const char *title = (screen.itemPickerReplace && (kind == PickerKind::PouchItem || kind == PickerKind::PouchItemG2 || kind == PickerKind::PouchItemG3)) ? "바꿀 도구 선택" : pickerTitle(kind);
             framebuffer.drawText(panelX + 20, py + 16, title, Colors::Text, TextStyle::Heading);
             {
                 std::string position = std::to_string(matchCount == 0 ? 0 : selectedIndex + 1) + " / " + std::to_string(matchCount);
@@ -329,9 +329,9 @@ namespace UI
 
             if (matchCount == 0)
             {
-                framebuffer.drawText(panelX + 28, listTop + 8, "Nothing matches that search.", Colors::TextDim);
+                framebuffer.drawText(panelX + 28, listTop + 8, "검색과 일치하는 항목이 없습니다.", Colors::TextDim);
                 int emptyStateY = listTop + 8 + framebuffer.lineHeight(TextStyle::Body) + 4;
-                framebuffer.drawText(panelX + 28, emptyStateY, "Y: change it, or clear it to see the whole list.", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(panelX + 28, emptyStateY, "Y로 검색어를 바꾸거나, 지우면 전체 목록을 볼 수 있습니다.", Colors::TextDim, TextStyle::Caption);
                 emptyStateY += framebuffer.lineHeight(TextStyle::Caption) + 10;
 
                 // The met list is IN-WORLD PLACES only. Who an egg came FROM -- "Nursery Couple",
@@ -348,8 +348,8 @@ namespace UI
                             matchedSource = eggSources.names[sourceIndex];
                     if (matchedSource)
                     {
-                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + matchedSource + "\" is where an EGG came from, not a place.", Colors::Accent, TextStyle::Caption);
-                        framebuffer.drawText(panelX + 28, emptyStateY + framebuffer.lineHeight(TextStyle::Caption) + 4, "Set it on the Egg Loc row instead.", Colors::Accent, TextStyle::Caption);
+                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + matchedSource + "\"은(는) 장소가 아니라 알을 받은 곳입니다.", Colors::Accent, TextStyle::Caption);
+                        framebuffer.drawText(panelX + 28, emptyStateY + framebuffer.lineHeight(TextStyle::Caption) + 4, "알을 받은 장소 항목에서 설정해 주세요.", Colors::Accent, TextStyle::Caption);
                     }
                 }
 
@@ -360,8 +360,8 @@ namespace UI
                         });
                     if (matchedPouchItem != pouch->end())
                     {
-                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + pickerOptionLabel(kind, matchedPouchItem->itemId) + "\" is already in this pocket (x" + std::to_string(matchedPouchItem->count) + ").", Colors::Accent, TextStyle::Caption);
-                        framebuffer.drawText(panelX + 28, emptyStateY + framebuffer.lineHeight(TextStyle::Caption) + 4, "Change its amount from the pocket's list instead.", Colors::Accent, TextStyle::Caption);
+                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + pickerOptionLabel(kind, matchedPouchItem->itemId) + "\"은(는) 이미 이 포켓에 있습니다 (x" + std::to_string(matchedPouchItem->count) + ").", Colors::Accent, TextStyle::Caption);
+                        framebuffer.drawText(panelX + 28, emptyStateY + framebuffer.lineHeight(TextStyle::Caption) + 4, "개수는 포켓 목록에서 바꿔 주세요.", Colors::Accent, TextStyle::Caption);
                     }
                 }
             }
@@ -372,7 +372,7 @@ namespace UI
             if (pouchHoldsItems)
             {
                 const int footerTextY = framebuffer.textYCenteredOn(py + ph - panelFooterHeight / 2, TextStyle::Caption);
-                framebuffer.drawText(panelX + 28, footerTextY, "Items already in this pocket aren't listed here.", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(panelX + 28, footerTextY, "이미 포켓에 있는 도구는 여기에 표시되지 않습니다.", Colors::TextDim, TextStyle::Caption);
             }
 
 

@@ -456,6 +456,137 @@ namespace Enums
         }
     }
 
+    /**
+     * Korean name of a title or group, for the SCREEN only.
+     *
+     * getGameVersionName() above stays English on purpose: it is also a FOLDER name (the backup
+     * directory under sdmc:/PKSE and the self test's save folders are built from it), so translating
+     * it would orphan every backup already on the card. Everything a person reads -- the save
+     * picker's tiles, the title bar, the Origin picker and the legality messages -- asks this one.
+     * The names are the Korean releases' own ("금/은", "디아루가/펄기아", "Pt 기라티나"); the titles
+     * that never had a Korean release use the names the Korean games and Pokemon HOME show for them.
+     */
+    inline std::string getGameVersionDisplayName(GameVersion version)
+    {
+        switch (version)
+        {
+        case GameVersion::RD:
+            return "레드";
+        case GameVersion::GN:
+            return "그린";
+        case GameVersion::BU:
+            return "블루";
+        case GameVersion::YW:
+            return "피카츄";
+        case GameVersion::RBY:
+            return "레드/블루/피카츄";
+        case GameVersion::GD:
+            return "금";
+        case GameVersion::SI:
+            return "은";
+        case GameVersion::C:
+            return "크리스탈";
+        case GameVersion::GSC:
+            return "금/은/크리스탈";
+        case GameVersion::RU:
+            return "루비";
+        case GameVersion::SA:
+            return "사파이어";
+        case GameVersion::EM:
+            return "에메랄드";
+        case GameVersion::RSE:
+            return "루비/사파이어/에메랄드";
+        case GameVersion::D:
+            return "디아루가";
+        case GameVersion::P:
+            return "펄기아";
+        case GameVersion::Pt:
+            return "기라티나";
+        case GameVersion::HG:
+            return "하트골드";
+        case GameVersion::SS:
+            return "소울실버";
+        case GameVersion::DP:
+            return "디아루가/펄기아";
+        case GameVersion::PT:
+            return "Pt 기라티나";
+        case GameVersion::HGSS:
+            return "하트골드/소울실버";
+        case GameVersion::B:
+            return "블랙";
+        case GameVersion::W:
+            return "화이트";
+        case GameVersion::B2:
+            return "블랙2";
+        case GameVersion::W2:
+            return "화이트2";
+        case GameVersion::BW:
+            return "블랙/화이트";
+        case GameVersion::B2W2:
+            return "블랙2/화이트2";
+        case GameVersion::X:
+            return "X";
+        case GameVersion::Y:
+            return "Y";
+        case GameVersion::OR:
+            return "오메가루비";
+        case GameVersion::AS:
+            return "알파사파이어";
+        case GameVersion::XY:
+            return "X/Y";
+        case GameVersion::ORAS:
+            return "오메가루비/알파사파이어";
+        case GameVersion::SN:
+            return "썬";
+        case GameVersion::MN:
+            return "문";
+        case GameVersion::US:
+            return "울트라썬";
+        case GameVersion::UM:
+            return "울트라문";
+        case GameVersion::SM:
+            return "썬/문";
+        case GameVersion::USUM:
+            return "울트라썬/울트라문";
+        case GameVersion::FR:
+            return "파이어레드";
+        case GameVersion::LG:
+            return "리프그린";
+        case GameVersion::FRLG:
+            return "파이어레드/리프그린";
+        case GameVersion::GP:
+            return "Let's Go! 피카츄";
+        case GameVersion::GE:
+            return "Let's Go! 이브이";
+        case GameVersion::SW:
+            return "소드";
+        case GameVersion::SH:
+            return "실드";
+        case GameVersion::BD:
+            return "브릴리언트 다이아몬드";
+        case GameVersion::SP:
+            return "샤이닝 펄";
+        case GameVersion::PLA:
+            return "레전즈 아르세우스";
+        case GameVersion::SL:
+            return "스칼렛";
+        case GameVersion::VL:
+            return "바이올렛";
+        case GameVersion::ZA:
+            return "레전즈 Z-A";
+        case GameVersion::GG:
+            return "Let's Go! 피카츄/이브이";
+        case GameVersion::SWSH:
+            return "소드/실드";
+        case GameVersion::BDSP:
+            return "브릴리언트 다이아몬드/샤이닝 펄";
+        case GameVersion::SV:
+            return "스칼렛/바이올렛";
+        default:
+            return "알 수 없음";
+        }
+    }
+
     inline const char *getSaveFileName(GameVersion group)
     {
         switch (group)
@@ -510,108 +641,108 @@ namespace Enums
         {
         // Gen 3 (GBA) + GameCube
         case 1:
-            return "Sapphire";
+            return "사파이어";
         case 2:
-            return "Ruby";
+            return "루비";
         case 3:
-            return "Emerald";
+            return "에메랄드";
         case 4:
-            return "FireRed";
+            return "파이어레드";
         case 5:
-            return "LeafGreen";
+            return "리프그린";
         case 15:
-            return "Colosseum/XD";
+            return "콜로세움/XD";
         // Gen 4 (NDS)
         case 7:
-            return "HeartGold";
+            return "하트골드";
         case 8:
-            return "SoulSilver";
+            return "소울실버";
         case 10:
-            return "Diamond";
+            return "디아루가";
         case 11:
-            return "Pearl";
+            return "펄기아";
         case 12:
-            return "Platinum";
+            return "Pt 기라티나";
         case 16:
-            return "Battle Revolution";
+            return "배틀 레볼루션";
         // Gen 5 (NDS)
         case 20:
-            return "White";
+            return "화이트";
         case 21:
-            return "Black";
+            return "블랙";
         case 22:
-            return "White 2";
+            return "화이트2";
         case 23:
-            return "Black 2";
+            return "블랙2";
         // Gen 6 (3DS)
         case 24:
             return "X";
         case 25:
             return "Y";
         case 26:
-            return "Alpha Sapphire";
+            return "알파사파이어";
         case 27:
-            return "Omega Ruby";
+            return "오메가루비";
         // Gen 7 (3DS)
         case 30:
-            return "Sun";
+            return "썬";
         case 31:
-            return "Moon";
+            return "문";
         case 32:
-            return "Ultra Sun";
+            return "울트라썬";
         case 33:
-            return "Ultra Moon";
+            return "울트라문";
         case 34:
-            return "Pokemon GO";
+            return "Pokémon GO";
         // Virtual Console (Gen 1/2)
         case 35:
-            return "Red";
+            return "레드";
         case 36:
-            return "Blue (INT) / Green (JP)";
+            return "블루(해외) / 그린(일본)";
         case 37:
-            return "Blue (JP)";
+            return "블루(일본)";
         case 38:
-            return "Yellow";
+            return "피카츄";
         case 39:
-            return "Gold";
+            return "금";
         case 40:
-            return "Silver";
+            return "은";
         case 41:
-            return "Crystal";
+            return "크리스탈";
         // Nintendo Switch
         case 42:
-            return "Let's Go Pikachu";
+            return "Let's Go! 피카츄";
         case 43:
-            return "Let's Go Eevee";
+            return "Let's Go! 이브이";
         case 44:
-            return "Sword";
+            return "소드";
         case 45:
-            return "Shield";
+            return "실드";
         case 47:
-            return "Legends Arceus";
+            return "레전즈 아르세우스";
         case 48:
-            return "Brilliant Diamond";
+            return "브릴리언트 다이아몬드";
         case 49:
-            return "Shining Pearl";
+            return "샤이닝 펄";
         case 50:
-            return "Scarlet";
+            return "스칼렛";
         case 51:
-            return "Violet";
+            return "바이올렛";
         case 52:
-            return "Legends Z-A";
+            return "레전즈 Z-A";
         case 53:
-            return "Champions";
+            return "챔피언스";
         case 54:
-            return "Winds";
+            return "윈드";
         case 55:
-            return "Waves";
+            return "웨이브";
         // FireRed/LeafGreen on Nintendo Switch: the ids HOME writes for them (PKHeX FRX/LGX)
         case 56:
-            return "FireRed (Switch)";
+            return "파이어레드 (Switch)";
         case 57:
-            return "LeafGreen (Switch)";
+            return "리프그린 (Switch)";
         default:
-            return "Unknown";
+            return "알 수 없음";
         }
     }
 

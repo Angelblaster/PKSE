@@ -1061,7 +1061,7 @@ namespace Save
             // size, the one fact a user can check against what their emulator should have written.
             const char *containerReason = describeUnreadableSaveContainer(bytes);
             if (refusalText)
-                *refusalText = containerReason ? std::string(containerReason) : "is not a save PKSE can open (" + std::to_string(bytes.size()) + " bytes)";
+                *refusalText = containerReason ? std::string(containerReason) : "PKSE가 열 수 있는 세이브가 아닙니다 (" + std::to_string(bytes.size()) + "바이트)";
             return nullptr;
         }
         if (envelope.kind != SaveEnvelopeKind::None)
@@ -1075,7 +1075,7 @@ namespace Save
         {
             logErrorToFile("A loose save was detected but failed to parse", path.c_str());
             if (refusalText)
-                *refusalText = "looks like a " + getGameVersionName(format->group) + " save, but it could not be read";
+                *refusalText = getGameVersionDisplayName(format->group) + " 세이브로 보이지만 읽을 수 없습니다";
             return nullptr;
         }
         if (label)
@@ -1091,12 +1091,12 @@ namespace Save
         if (gameVersion == GameVersion::RBY)
         {
             const auto &r = static_cast<const Trainer::Trainer1RBY &>(trainer);
-            return "Pokemon " + std::string(r.gameTitle()) + (r.japanese() ? " (JP)" : "");
+            return "포켓몬스터 " + std::string(r.gameTitle()) + (r.japanese() ? " (일본판)" : "");
         }
         if (gameVersion == GameVersion::GSC)
         {
             const auto &r = static_cast<const Trainer::Trainer2GSC &>(trainer);
-            return r.gameTitle() + std::string(r.japanese() ? " (JP)" : "");
+            return r.gameTitle() + std::string(r.japanese() ? " (일본판)" : "");
         }
         if (gameVersion == GameVersion::RSE)
         {
@@ -1104,9 +1104,9 @@ namespace Save
             // it is named outright. Ruby and Sapphire are byte-identical with nothing in the file
             // to separate them, exactly like Red/Blue, so the pair is named instead of guessing.
             const auto &hoenn = static_cast<const Trainer::Trainer3RSE &>(trainer);
-            return hoenn.getGameVersion() == GameVersion::EM ? "Pokemon Emerald" : "Pokemon Ruby/Sapphire";
+            return hoenn.getGameVersion() == GameVersion::EM ? "포켓몬스터 에메랄드" : "포켓몬스터 루비/사파이어";
         }
-        return "Pokemon " + std::string(getGameVersionName(gameVersion));
+        return "포켓몬스터 " + std::string(getGameVersionDisplayName(gameVersion));
     }
 
     bool saveExternalSave(Trainer::Trainer &trainer, const char *savePath, bool backupOriginal)

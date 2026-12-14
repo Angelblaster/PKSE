@@ -88,14 +88,14 @@ namespace Save
         const uint8_t titleLanguage = Enums::getTitleLanguage(titleId);
         if (titleLanguage == 0)
             return "";
-        return std::string(" (") + Enums::getLanguageName(titleLanguage) + ")";
+        return std::string(" (") + Enums::getLanguageDisplayName(titleLanguage) + ")";
     }
 
     /// Short name under the picker tile. Carries the localisation when PKSE knows it and an id
     /// fragment when it does not, so two SKUs of one game are never drawn identically.
     inline std::string titleDisplayLabel(uint64_t titleId, Enums::GameVersion gameVersion)
     {
-        const std::string label = Enums::getGameVersionName(gameVersion);
+        const std::string label = Enums::getGameVersionDisplayName(gameVersion);
         const std::string languageSuffix = titleLanguageSuffix(titleId);
         if (!languageSuffix.empty())
             return label + languageSuffix;
@@ -109,7 +109,10 @@ namespace Save
     /// answer and nothing here is a path.
     inline std::string titleDisplayName(uint64_t titleId, Enums::GameVersion gameVersion)
     {
-        return "Pokemon " + titleDisplayLabel(titleId, gameVersion);
+        // The two Legends titles carry "Pokemon LEGENDS" in their Korean names, so they are not
+        // prefixed with "포켓몬스터" the way every numbered title is.
+        const bool legendsTitle = gameVersion == Enums::GameVersion::PLA || gameVersion == Enums::GameVersion::ZA;
+        return (legendsTitle ? "Pokémon " : "포켓몬스터 ") + titleDisplayLabel(titleId, gameVersion);
     }
 
     /**

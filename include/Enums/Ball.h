@@ -67,6 +67,21 @@ namespace Enums
         return ballId < (sizeof(names) / sizeof(names[0])) ? names[ballId] : "(unknown)";
     }
 
+    /// Korean ball name, for the SCREEN only (the event log keeps getBallName's English). Spelled
+    /// as PKHeX's Korean item table spells each ball's item, which is the games' own text.
+    inline const char *getBallDisplayName(uint8_t ballId)
+    {
+        static const char *const names[] = {
+            "(없음)", "마스터볼", "하이퍼볼", "슈퍼볼", "몬스터볼", "사파리볼",
+            "네트볼", "다이브볼", "네스트볼", "리피트볼", "타이머볼", "럭셔리볼",
+            "프리미어볼", "다크볼", "힐볼", "퀵볼", "프레셔스볼", "스피드볼",
+            "레벨볼", "루어볼", "헤비볼", "러브러브볼", "프렌드볼", "문볼",
+            "컴퍼티션볼", "드림볼", "울트라볼", "스트레인지볼", "몬스터볼", "슈퍼볼",
+            "하이퍼볼", "페더볼", "윙볼", "제트볼", "헤비볼", "메가톤볼",
+            "기가톤볼", "오리진볼"};
+        return ballId < (sizeof(names) / sizeof(names[0])) ? names[ballId] : "(알 수 없음)";
+    }
+
     /// Highest ball id each save format can hold.
     ///
     /// Through Gen 7 this is arithmetic on introductions: a generation keeps every ball the ones

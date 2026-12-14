@@ -94,14 +94,14 @@ namespace Trainer
     inline const PouchInfo9LZA &getPouchInfo9LZA(PouchType9LZA type)
     {
         static const PouchInfo9LZA pouches[] = {
-            {PouchType9LZA::Medicine, "Medicines"},
-            {PouchType9LZA::Balls, "Poké Balls"},
-            {PouchType9LZA::Berries, "Berries"},
-            {PouchType9LZA::Other, "Other Items"},
-            {PouchType9LZA::TMs, "TMs"},
-            {PouchType9LZA::MegaStones, "Mega Stones"},
-            {PouchType9LZA::Treasure, "Treasures"},
-            {PouchType9LZA::KeyItems, "Key Items"}};
+            {PouchType9LZA::Medicine, "회복 도구"},
+            {PouchType9LZA::Balls, "몬스터볼"},
+            {PouchType9LZA::Berries, "나무열매"},
+            {PouchType9LZA::Other, "기타 도구"},
+            {PouchType9LZA::TMs, "기술머신"},
+            {PouchType9LZA::MegaStones, "메가스톤"},
+            {PouchType9LZA::Treasure, "보물"},
+            {PouchType9LZA::KeyItems, "중요한 물건"}};
         return pouches[static_cast<int>(type)];
     }
 }

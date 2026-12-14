@@ -7,10 +7,13 @@
 #include <utility>
 #include <vector>
 
+#include "Names/NameLanguage.h" // displayLanguageIndex -> a text prompt opens on the Hangul page in Korean
 #include "UI/Common.h"
 #include "UI/PKSEFramebuffer.h"
 #include "UI/ScreenChrome.h"
 #include "UI/TouchInput.h"
+#include "Utils/HangulText.h"
+#include "Utils/StringHelpers.h"
 
 namespace UI
 {
@@ -106,18 +109,35 @@ namespace UI
                 }
             }
 
-            /// The text pages share their bottom row: the two OTHER pages, the console keyboard,
+            /// The text pages, in the order ZL/ZR cycle them and the bottom row lists them.
+            struct TextPageKey
+            {
+                KeyboardPage page;
+                KeyboardKeyAction action;
+                const char *label;
+            };
+            constexpr TextPageKey TEXT_PAGE_KEYS[] = {
+                {KeyboardPage::Hangul, KeyboardKeyAction::ShowHangul, "한글"},
+                {KeyboardPage::Letters, KeyboardKeyAction::ShowLetters, "ABC"},
+                {KeyboardPage::Symbols, KeyboardKeyAction::ShowSymbols, "?123"},
+                {KeyboardPage::Accents, KeyboardKeyAction::ShowAccents, "àé"}};
+            constexpr int TEXT_PAGE_COUNT = sizeof(TEXT_PAGE_KEYS) / sizeof(TEXT_PAGE_KEYS[0]);
+
+            /// The text pages share their bottom row: the three OTHER pages, the console keyboard,
             /// space and OK. Twenty-two halves, the width of every row above it.
-            void addTextBottomRow(std::vector<KeyPlan> &plans, KeyboardKeyAction firstPage, const std::string &firstPageLabel, KeyboardKeyAction secondPage, const std::string &secondPageLabel)
+            void addTextBottomRow(std::vector<KeyPlan> &plans, KeyboardPage currentPage)
             {
                 constexpr int bottomRow = KEY_ROW_COUNT - 1;
-                addKey(plans, bottomRow, firstPage, firstPageLabel, 3);
-                addKey(plans, bottomRow, secondPage, secondPageLabel, 3);
-                // Hiragana, kanji and hangul: the scripts this keyboard has no keys for, and the
-                // reason the console's own keyboard is one press away.
-                addKey(plans, bottomRow, KeyboardKeyAction::SystemKeyboard, "あ漢한", 3);
-                addKey(plans, bottomRow, KeyboardKeyAction::Space, "Space", 8);
-                addKey(plans, bottomRow, KeyboardKeyAction::Accept, "OK", 5);
+                for (const TextPageKey &pageKey : TEXT_PAGE_KEYS)
+                {
+                    if (pageKey.page != currentPage)
+                        addKey(plans, bottomRow, pageKey.action, pageKey.label, 3);
+                }
+                // Hiragana and kanji: the scripts this keyboard has no keys for, and the reason the
+                // console's own keyboard is one press away. Hangul has its own page here.
+                addKey(plans, bottomRow, KeyboardKeyAction::SystemKeyboard, "あ漢", 3);
+                addKey(plans, bottomRow, KeyboardKeyAction::Space, "스페이스", 5);
+                addKey(plans, bottomRow, KeyboardKeyAction::Accept, "확인", 5);
             }
 
             std::vector<KeyPlan> planPage(KeyboardPage page, bool allowNegative)
@@ -125,6 +145,16 @@ namespace UI
                 std::vector<KeyPlan> plans;
                 switch (page)
                 {
+                case KeyboardPage::Hangul:
+                    // 두벌식, the layout every Korean keyboard uses. Shift gives the doubled
+                    // consonants and ㅒ ㅖ, exactly where the console's own keyboard puts them.
+                    addTypeKeys(plans, 0, "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅃㅉㄸㄲㅆㅛㅕㅑㅒㅖ");
+                    addKey(plans, 0, KeyboardKeyAction::Backspace, "");
+                    addTypeKeys(plans, 1, "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ.-", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ.-");
+                    addKey(plans, 2, KeyboardKeyAction::Shift, "");
+                    addTypeKeys(plans, 2, "ㅋㅌㅊㅍㅠㅜㅡ,?!", "ㅋㅌㅊㅍㅠㅜㅡ,?!");
+                    addTextBottomRow(plans, KeyboardPage::Hangul);
+                    break;
                 case KeyboardPage::Letters:
                     // The punctuation is what Pokemon names are made of: Farfetch'd, Ho-Oh, Mr. Mime.
                     addTypeKeys(plans, 0, "qwertyuiop", "QWERTYUIOP");
@@ -132,7 +162,7 @@ namespace UI
                     addTypeKeys(plans, 1, "asdfghjkl'-", "ASDFGHJKL'-");
                     addKey(plans, 2, KeyboardKeyAction::Shift, "");
                     addTypeKeys(plans, 2, "zxcvbnm,.?", "ZXCVBNM,.?");
-                    addTextBottomRow(plans, KeyboardKeyAction::ShowSymbols, "?123", KeyboardKeyAction::ShowAccents, "àé");
+                    addTextBottomRow(plans, KeyboardPage::Letters);
                     break;
                 case KeyboardPage::Symbols:
                     addTypeKeys(plans, 0, "1234567890", "1234567890");
@@ -141,7 +171,7 @@ namespace UI
                     // The gender signs, the ellipsis and the multiplication sign are in the games'
                     // own character sets, which is why they are here rather than further out.
                     addTypeKeys(plans, 2, "♂♀…×~*+=%_$", "♂♀…×~*+=%_$");
-                    addTextBottomRow(plans, KeyboardKeyAction::ShowLetters, "ABC", KeyboardKeyAction::ShowAccents, "àé");
+                    addTextBottomRow(plans, KeyboardPage::Symbols);
                     break;
                 case KeyboardPage::Accents:
                     addTypeKeys(plans, 0, "àáâäãåæçèé", "ÀÁÂÄÃÅÆÇÈÉ");
@@ -149,18 +179,18 @@ namespace UI
                     addTypeKeys(plans, 1, "êëìíîïñòóôö", "ÊËÌÍÎÏÑÒÓÔÖ");
                     addKey(plans, 2, KeyboardKeyAction::Shift, "");
                     addTypeKeys(plans, 2, "õøœùúûüýÿß", "ÕØŒÙÚÛÜÝŸß");
-                    addTextBottomRow(plans, KeyboardKeyAction::ShowLetters, "ABC", KeyboardKeyAction::ShowSymbols, "?123");
+                    addTextBottomRow(plans, KeyboardPage::Accents);
                     break;
                 case KeyboardPage::Digits:
                     addTypeKeys(plans, 0, "123", "123", 3);
                     addKey(plans, 0, KeyboardKeyAction::Backspace, "", 3);
                     addTypeKeys(plans, 1, "456", "456", 3);
-                    addKey(plans, 1, KeyboardKeyAction::ClearText, "Clear", 3);
+                    addKey(plans, 1, KeyboardKeyAction::ClearText, "지우기", 3);
                     addTypeKeys(plans, 2, "789", "789", 3);
                     if (allowNegative)
                         addKey(plans, 2, KeyboardKeyAction::ToggleSign, "+/-", 3);
                     addTypeKeys(plans, 3, "0", "0", 6);
-                    addKey(plans, 3, KeyboardKeyAction::Accept, "OK", 6);
+                    addKey(plans, 3, KeyboardKeyAction::Accept, "확인", 6);
                     break;
                 }
                 return plans;
@@ -214,9 +244,14 @@ namespace UI
             repeatHeldFrames = 0;
             analogNavigation.reset();
             waitingForRelease = false;
+            hangulComposing = false;
             keys.clear();
             selectedKeyIndex = 0;
-            buildPage(request.digitsOnly ? KeyboardPage::Digits : KeyboardPage::Letters);
+            // A text prompt opens on the Hangul page while the names are shown in Korean -- the
+            // search a Korean player runs is against Korean names -- and on the Latin letters
+            // otherwise, so a player who switched the names to English is not made to page back.
+            const bool koreanNames = Names::displayLanguageIndex() == static_cast<size_t>(Names::NameLanguage::Korean);
+            buildPage(request.digitsOnly ? KeyboardPage::Digits : koreanNames ? KeyboardPage::Hangul : KeyboardPage::Letters);
         }
 
         void KeyboardState::buildPage(KeyboardPage newPage)
@@ -227,6 +262,7 @@ namespace UI
             const int selectedCenterX = keepSelection ? keys[selectedKeyIndex].keyX + keys[selectedKeyIndex].keyWidth / 2 : 0;
 
             page = newPage;
+            hangulComposing = false; // a syllable is finished by leaving its page
             const std::vector<KeyPlan> plans = planPage(newPage, request.allowNegative);
 
             // Rows start at the widest row's left edge rather than each being centred, so a short row
@@ -395,6 +431,7 @@ namespace UI
                             nearestStop = stopIndex;
                     caretOffset = caretStopOffsets[nearestStop];
                     textSelected = false;
+                    hangulComposing = false;
                     caretBlinkFrames = 0;
                     return;
                 }
@@ -434,11 +471,14 @@ namespace UI
                     shift = (shift == ShiftMode::Off) ? ShiftMode::Once : ShiftMode::Off;
                 if (buttonsDown & (HidNpadButton_ZL | HidNpadButton_ZR))
                 {
-                    constexpr KeyboardPage textPages[] = {KeyboardPage::Letters, KeyboardPage::Symbols,
-                                                          KeyboardPage::Accents};
-                    constexpr int textPageCount = 3;
-                    const int pageStep = (buttonsDown & HidNpadButton_ZR) ? 1 : textPageCount - 1;
-                    buildPage(textPages[(static_cast<int>(page) + pageStep) % textPageCount]);
+                    int currentPageIndex = 0;
+                    for (int pageIndex = 0; pageIndex < TEXT_PAGE_COUNT; ++pageIndex)
+                    {
+                        if (TEXT_PAGE_KEYS[pageIndex].page == page)
+                            currentPageIndex = pageIndex;
+                    }
+                    const int pageStep = (buttonsDown & HidNpadButton_ZR) ? 1 : TEXT_PAGE_COUNT - 1;
+                    buildPage(TEXT_PAGE_KEYS[(currentPageIndex + pageStep) % TEXT_PAGE_COUNT].page);
                 }
             }
             if (buttonsActing & HidNpadButton_L)
@@ -464,9 +504,21 @@ namespace UI
             switch (key.action)
             {
             case KeyboardKeyAction::Type:
-                if (insertText(shift != ShiftMode::Off ? key.upperLabel : key.lowerLabel) && shift == ShiftMode::Once)
+            {
+                const std::string &typedLabel = shift != ShiftMode::Off ? key.upperLabel : key.lowerLabel;
+                const std::u16string typedUnits = Utils::utf8ToUtf16(typedLabel);
+                if (typedUnits.size() == 1 && Utils::isHangulJamo(typedUnits[0]))
+                {
+                    typeHangulJamo(typedLabel);
+                    if (shift == ShiftMode::Once)
+                        shift = ShiftMode::Off;
+                }
+                else if (insertText(typedLabel) && shift == ShiftMode::Once)
+                {
                     shift = ShiftMode::Off;
+                }
                 break;
+            }
             case KeyboardKeyAction::Backspace:
                 deleteBeforeCaret();
                 break;
@@ -480,6 +532,7 @@ namespace UI
                 finish(true);
                 break;
             case KeyboardKeyAction::ClearText:
+                hangulComposing = false;
                 if (!text.empty())
                 {
                     text.clear();
@@ -499,6 +552,9 @@ namespace UI
                 break;
             case KeyboardKeyAction::ShowAccents:
                 buildPage(KeyboardPage::Accents);
+                break;
+            case KeyboardKeyAction::ShowHangul:
+                buildPage(KeyboardPage::Hangul);
                 break;
             case KeyboardKeyAction::SystemKeyboard:
                 handOffToSystemKeyboard();
@@ -550,6 +606,9 @@ namespace UI
 
         bool KeyboardState::insertText(const std::string &characters)
         {
+            // Whatever is inserted here ends the syllable being composed; typeHangulJamo sets the
+            // flag again after a jamo that starts a new one.
+            hangulComposing = false;
             if (textSelected)
             {
                 text.clear();
@@ -570,8 +629,61 @@ namespace UI
             return true;
         }
 
+        void KeyboardState::typeHangulJamo(const std::string &jamo)
+        {
+            const std::u16string jamoUnits = Utils::utf8ToUtf16(jamo);
+            if (hangulComposing && !textSelected && caretOffset > 0 && jamoUnits.size() == 1)
+            {
+                const size_t previousStart = previousCharacterStart(text, caretOffset);
+                const std::u16string previousUnits = Utils::utf8ToUtf16(text.substr(previousStart, caretOffset - previousStart));
+                if (previousUnits.size() == 1)
+                {
+                    const std::u16string replacement = Utils::composeHangulJamo(previousUnits[0], jamoUnits[0]);
+                    if (!replacement.empty())
+                    {
+                        replaceCharacterBeforeCaret(replacement);
+                        return;
+                    }
+                }
+            }
+            if (insertText(jamo))
+                hangulComposing = true;
+        }
+
+        bool KeyboardState::replaceCharacterBeforeCaret(const std::u16string &replacement)
+        {
+            // Composition can GROW the text by one character -- 닭 + ㅏ is 달가 -- so the cap is
+            // checked the way insertText checks it, and the key is refused the same way.
+            const int replacementCharacterCount = static_cast<int>(replacement.size());
+            if (characterCount(text) - 1 + replacementCharacterCount > request.maxChars)
+            {
+                refusedFrames = REFUSED_FRAMES;
+                return false;
+            }
+            const size_t previousStart = previousCharacterStart(text, caretOffset);
+            const std::string replacementText = Utils::utf16ToUtf8(replacement);
+            text.replace(previousStart, caretOffset - previousStart, replacementText);
+            caretOffset = previousStart + replacementText.size();
+            textEdited();
+            return true;
+        }
+
         void KeyboardState::deleteBeforeCaret()
         {
+            // Inside a syllable being composed, backspace takes back one jamo rather than the whole
+            // character: 닭 -> 달 -> 다 -> ㄷ, the way every Korean keyboard behaves.
+            if (hangulComposing && !textSelected && caretOffset > 0)
+            {
+                const size_t previousStart = previousCharacterStart(text, caretOffset);
+                const std::u16string previousUnits = Utils::utf8ToUtf16(text.substr(previousStart, caretOffset - previousStart));
+                const char16_t remainingCharacter = previousUnits.size() == 1 ? Utils::decomposeHangulOneStep(previousUnits[0]) : 0;
+                if (remainingCharacter != 0)
+                {
+                    replaceCharacterBeforeCaret(std::u16string(1, remainingCharacter));
+                    return;
+                }
+                hangulComposing = false;
+            }
             if (textSelected)
             {
                 text.clear();
@@ -590,6 +702,7 @@ namespace UI
 
         void KeyboardState::moveCaret(int characterStep)
         {
+            hangulComposing = false;
             if (textSelected)
             {
                 textSelected = false;
@@ -612,6 +725,7 @@ namespace UI
         void KeyboardState::toggleSign()
         {
             textSelected = false;
+            hangulComposing = false;
             if (!text.empty() && text[0] == '-')
             {
                 text.erase(0, 1);
@@ -666,10 +780,12 @@ namespace UI
         std::string KeyboardState::navHint() const
         {
             if (page == KeyboardPage::Digits)
-                return "Arrows: Move  |  A: Type  |  B: Delete  |  L/R: Cursor  |  +: OK  |  -: Cancel";
+                return "Arrows: 이동  |  A: 입력  |  B: 지우기  |  L/R: 커서  |  +: 확인  |  -: 취소";
             if (page == KeyboardPage::Symbols)
-                return "Arrows: Move  |  A: Type  |  B: Delete  |  Y: Space  |  L/R: Cursor  |  ZL/ZR: Layout  |  +: OK  |  -: Cancel";
-            return "Arrows: Move  |  A: Type  |  B: Delete  |  Y: Space  |  X: Shift  |  L/R: Cursor  |  ZL/ZR: Layout  |  +: OK  |  -: Cancel";
+                return "Arrows: 이동  |  A: 입력  |  B: 지우기  |  Y: 띄어쓰기  |  L/R: 커서  |  ZL/ZR: 자판  |  +: 확인  |  -: 취소";
+            if (page == KeyboardPage::Hangul)
+                return "Arrows: 이동  |  A: 입력  |  B: 지우기  |  Y: 띄어쓰기  |  X: 쌍자음  |  L/R: 커서  |  ZL/ZR: 자판  |  +: 확인  |  -: 취소";
+            return "Arrows: 이동  |  A: 입력  |  B: 지우기  |  Y: 띄어쓰기  |  X: Shift  |  L/R: 커서  |  ZL/ZR: 자판  |  +: 확인  |  -: 취소";
         }
 
         namespace

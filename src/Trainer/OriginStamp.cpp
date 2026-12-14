@@ -28,7 +28,7 @@ namespace Trainer
                 return static_cast<const Trainer2GSC *>(openSave)->gameTitle();
         }
         // No save context: stop at the generation rather than naming a title we cannot know.
-        return (group == Enums::GameVersion::GSC) ? "Gen 2" : "Gen 1";
+        return (group == Enums::GameVersion::GSC) ? "2세대" : "1세대";
     }
 
     OriginMark originMarkFor(const Pokemon::Pokemon &entity)

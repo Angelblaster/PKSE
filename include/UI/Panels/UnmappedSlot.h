@@ -10,7 +10,7 @@ namespace UI
     {
         /// What a slot holding a kept Gen 1/2 entry PKSE cannot read is called wherever it is named
         /// (Trainer::isBoxSlotUnmapped / getUnmappedPartySlots).
-        inline constexpr const char *UNMAPPED_SLOT_LABEL = "Unknown species";
+        inline constexpr const char *UNMAPPED_SLOT_LABEL = "알 수 없는 종";
         /// The mark drawn on such a slot in place of a sprite: no sprite exists for a species
         /// PKSE cannot name.
         inline constexpr const char *UNMAPPED_SLOT_MARK = "?";

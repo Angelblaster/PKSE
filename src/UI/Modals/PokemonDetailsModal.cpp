@@ -66,7 +66,7 @@ namespace UI
             // AN EGG HAS NO NAME, and what a Gen 3 egg stores instead is the Japanese word for egg --
             // stamped on every egg whatever the cartridge, so reading it out loud tells the player
             // their English save is Japanese. The games show "EGG"; the species is on its own row.
-            std::string name = p->eggTextIsPlaceholder() ? std::string("Egg") : utf16ToUtf8(p->nickname());
+            std::string name = p->eggTextIsPlaceholder() ? std::string("알") : utf16ToUtf8(p->nickname());
             if (name.empty())
                 name = std::string(p->species());
             // Regional/variant label ABOVE the name ("Combat Breed", "Alolan", "Hisuian", ...), so a
@@ -115,7 +115,7 @@ namespace UI
             // nature -- every field is -- so the marker is just noise there and is hidden.
             if (screen.pokemonEditDirty() && !screen.creator.editing)
             {
-                const char *u = "Unsaved changes";
+                const char *u = "저장하지 않은 변경 사항";
                 int unitWidth, uh;
                 framebuffer.measureText(u, unitWidth, uh, TextStyle::Caption);
                 framebuffer.drawText((screenWidth - unitWidth) / 2, 8, u, Colors::Warning, TextStyle::Caption);
@@ -165,12 +165,12 @@ namespace UI
                 const int teraIconHeight = 22;
                 Sprite *teraIcon = SpriteManager::getTypeSprite(Pokemon::teraTypeNameIndex(p->teraType()));
                 int teraLabelWidth = 0, teraLabelHeight = 0;
-                framebuffer.measureText("Tera", teraLabelWidth, teraLabelHeight, TextStyle::Caption);
+                framebuffer.measureText("테라스탈", teraLabelWidth, teraLabelHeight, TextStyle::Caption);
                 const int teraIconWidth = (teraIcon && teraIcon->data) ? (teraIcon->width * teraIconHeight) / teraIcon->height : 0;
                 const int teraGap = (teraIconWidth > 0) ? 8 : 0;
                 int teraX = leftColumnX + (Lw - (teraLabelWidth + teraGap + teraIconWidth)) / 2;
                 const int teraY = colY + 14 + renderSz + 6 + 22 + 4;
-                framebuffer.drawText(teraX, teraY + (teraIconHeight - teraLabelHeight) / 2, "Tera", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(teraX, teraY + (teraIconHeight - teraLabelHeight) / 2, "테라스탈", Colors::TextDim, TextStyle::Caption);
                 teraX += teraLabelWidth + teraGap;
                 if (teraIcon && teraIcon->data)
                 {
@@ -310,49 +310,49 @@ namespace UI
                                 continue;
                             const Pokemon::TradeEvolution &becomes = tradeOffer.candidates[candidateIndex];
                             if (!tradeValue.empty())
-                                tradeValue += " or ";
+                                tradeValue += " 또는 ";
                             tradeValue += Names::getDisplayName(becomes.destinationSpeciesId, becomes.destinationFormId, Trainer::getSpeciesName(becomes.destinationSpeciesId));
                         }
                     }
-                    evolveButtonRow(tradesInThisGame ? "Trade Evolve" : "Evolve", tradeValue, 33);
+                    evolveButtonRow(tradesInThisGame ? "통신교환 진화" : "진화", tradeValue, 33);
                 }
             }
             // Species heads the fields -- it is the pokemon's identity, and everything under it is read
             // through it (base stats, forms, abilities, the learnset). Editing it re-points the whole
             // record: see applySpeciesChange, which reconciles form, gender, ability and EXP.
-            editRow("Species", Trainer::getSpeciesName(p->speciesID()), 32);
+            editRow("포켓몬", Trainer::getSpeciesName(p->speciesID()), 32);
             // Nickname next -- it's the name shown in-game. Gen 3 is NOT excluded: its field is
             // shorter (10) and its character set narrower, but it is as editable as any other format's.
             // An egg is not nameable -- not in the games, and not here: its nickname field holds the
             // placeholder the hatch replaces, and writing a real name into it makes the record one no
             // save can hold. So the row reports and does not offer an edit.
             if (p->eggTextIsPlaceholder())
-                row("Nickname", "Egg");
+                row("닉네임", "알");
             else
-                editRow("Nickname", utf16ToUtf8(p->nickname()), 23);
+                editRow("닉네임", utf16ToUtf8(p->nickname()), 23);
             // The hasXXX() gates below are not cosmetic. Every one of these fields reads 0 in a format
             // that lacks it, and 0 is a REAL value for all of them -- ability 0, nature 0 (Hardy),
             // friendship 0, ball 0 -- so an ungated row does not look empty, it looks like data. Gen 1
             // has none of them, and "Ability: none / Nature: Hardy" on a Red/Blue Bulbasaur is invented
             // information sitting in the same column as the real fields.
             if (p->hasAbility())
-                editRow("Ability", getAbilityName(p->ability()), 15);
+                editRow("특성", getAbilityName(p->ability()), 15);
             // Read-only: changing a Tera type is a Tera Shard mechanic with its own rules (Ogerpon
             // and Terapagos cannot change theirs at all), so it is reported rather than edited.
             if (p->hasTeraType())
-                row("Tera Type", Names::getTypeName(Pokemon::teraTypeNameIndex(p->teraType())));
+                row("테라스탈 타입", Names::getTypeName(Pokemon::teraTypeNameIndex(p->teraType())));
             if (p->hasFriendship())
-                editRow("Friendship", std::to_string(p->friendship()), 16);
+                editRow("친밀도", std::to_string(p->friendship()), 16);
             // Form -- when the species has alternate forms AND the format can set them (Gen 3 forms are
             // PID-derived, so setForm is a no-op there -> exclude only Gen 3).
             if (notGen3 && Pokemon::getPersonalInfo(p->speciesID(), 0).formCount > 1)
             {
                 const char *fn = Names::getFormName(p->speciesID(), p->form(), p->getGameGroup());
-                editRow("Form", (fn[0] != '\0') ? std::string(fn) : std::string("Base"), 26);
+                editRow("폼", (fn[0] != '\0') ? std::string(fn) : std::string("기본"), 26);
             }
             // Stat Nature (the mint / effective-stat nature) -- modern formats only.
             if (modernFmt)
-                editRow("Stat Nature", getNatureName(p->statNature()), 27);
+                editRow("능력 성격", getNatureName(p->statNature()), 27);
             if (p->hasPID())
             {
                 snprintf(buffer, sizeof(buffer), "%08X", p->pid());
@@ -360,11 +360,11 @@ namespace UI
             }
             snprintf(buffer, sizeof(buffer), "%u", p->exp());
             if (notGen3)
-                editRow("EXP", buffer, 24);
+                editRow("경험치", buffer, 24);
             else
-                row("EXP", buffer);
+                row("경험치", buffer);
             // Gen 1 has no egg flag to edit
-            if (p->hasMetData()) editRow("Egg", p->isEgg() ? "Yes" : "No", 17);
+            if (p->hasMetData()) editRow("알", p->isEgg() ? "예" : "아니요", 17);
 
             // Shown whether or not it is set, for the same reason the HT row below is: an empty OT
             // is a real, legality-relevant state (a created or hacked pokemon that nobody caught), and
@@ -373,10 +373,10 @@ namespace UI
             // to distinguish here -- unlike the handler.
             std::string originalTrainerName = utf16ToUtf8(p->otName());
             if (originalTrainerName.empty())
-                originalTrainerName = "(none)";
+                originalTrainerName = "(없음)";
             else
-                originalTrainerName += (p->otGender() == 0) ? " (M)" : " (F)";
-            row("OT", originalTrainerName);
+                originalTrainerName += (p->otGender() == 0) ? " (남)" : " (여)";
+            row("어버이", originalTrainerName);
             // Trainer ID in the format the game shows (six digits for Gen 7+ origins, 16-bit TID otherwise;
             // a pokemon with no origin falls back to its own format: six digits from Gen 7 on, five before).
             {
@@ -386,7 +386,7 @@ namespace UI
                     snprintf(buffer, sizeof(buffer), "%06u", p->id32() % 1000000u);
                 else
                     snprintf(buffer, sizeof(buffer), "%05u", p->id32() & 0xFFFFu);
-                row("OT ID", buffer);
+                row("어버이 ID", buffer);
             }
             // Handling Trainer -- shown for every format that HAS one, whether or not it is set.
             //
@@ -406,15 +406,15 @@ namespace UI
             {
                 std::string handlingTrainerName = utf16ToUtf8(p->htName());
                 if (handlingTrainerName.empty())
-                    handlingTrainerName = "(none)";
+                    handlingTrainerName = "(없음)";
                 else
-                    handlingTrainerName += (p->htGender() == 0) ? " (M)" : " (F)";
-                row(p->currentHandler() == 1 ? "HT (active)" : "HT", handlingTrainerName);
+                    handlingTrainerName += (p->htGender() == 0) ? " (남)" : " (여)";
+                row(p->currentHandler() == 1 ? "소유자 (현재)" : "소유자", handlingTrainerName);
             }
             if (p->hasMetData())
             {
                 snprintf(buffer, sizeof(buffer), "Lv. %u", p->metLevel());
-                editRow("Met Lv", buffer, 18);
+                editRow("만난 레벨", buffer, 18);
             }
             // Origin-generation location routing: a Gen 3/4 pokemon's MET id is remapped into the current
             // format's numbering when it is transferred up (Gen 5+ keep their own table), so a Gen 3/4 met
@@ -423,7 +423,7 @@ namespace UI
             if (p->hasMetData())
             {
                 const char *loc = Names::getMetLocationName(Enums::locationTableVersion(p->originGame(), fmtVer, false), p->metLocation());
-                editRow("Met", (loc[0] != '\0') ? std::string(loc) : std::string("(none)"), 25);
+                editRow("만난 장소", (loc[0] != '\0') ? std::string(loc) : std::string("(없음)"), 25);
             }
             // Met date -- Gens 1, 2 and 3 record none. Year byte is +2000.
             if (p->hasMetDate() && p->hasMetData())
@@ -431,10 +431,10 @@ namespace UI
                 // A transferred pokemon can carry no met date (00/00) -- show "(none)" instead of "00/00/2000",
                 // matching the egg-date row and how PKHeX blanks an unset date.
                 if (p->metMonth() == 0 || p->metDay() == 0)
-                    snprintf(buffer, sizeof(buffer), "(none)");
+                    snprintf(buffer, sizeof(buffer), "(없음)");
                 else
-                    snprintf(buffer, sizeof(buffer), "%02u/%02u/%04u", p->metDay(), p->metMonth(), 2000 + p->metYear());
-                editRow("Met Date", buffer, 28);
+                    snprintf(buffer, sizeof(buffer), "%04u/%02u/%02u", 2000 + p->metYear(), p->metMonth(), p->metDay());
+                editRow("만난 날짜", buffer, 28);
             }
             // Egg-met conditions -- the formats that have the field at all.
             if (p->hasEggData())
@@ -444,23 +444,23 @@ namespace UI
                 const bool fromEgg = p->eggLocation() != 0 && !(p->getGameGroup() == Enums::GameVersion::BDSP && p->eggLocation() == 0xFFFF);
                 {
                     const char *eggLocationName = Names::getMetLocationName(Enums::locationTableVersion(p->originGame(), fmtVer, true), p->eggLocation());
-                    editRow("Egg Loc", (fromEgg && eggLocationName[0] != '\0') ? std::string(eggLocationName) : std::string("(none)"), 29);
+                    editRow("알 받은 장소", (fromEgg && eggLocationName[0] != '\0') ? std::string(eggLocationName) : std::string("(없음)"), 29);
                 }
                 if (fromEgg)
-                    snprintf(buffer, sizeof(buffer), "%02u/%02u/%04u", p->eggDay(), p->eggMonth(), 2000 + p->eggYear());
+                    snprintf(buffer, sizeof(buffer), "%04u/%02u/%02u", 2000 + p->eggYear(), p->eggMonth(), p->eggDay());
                 else
-                    snprintf(buffer, sizeof(buffer), "(none)");
-                editRow("Egg Date", buffer, 30);
+                    snprintf(buffer, sizeof(buffer), "(없음)");
+                editRow("알 받은 날짜", buffer, 30);
             }
             if (p->hasBall())
-                editRow("Ball", Enums::getBallName(p->ball()), 19);
+                editRow("볼", Enums::getBallDisplayName(p->ball()), 19);
             // The same placeholder: an egg's language byte says Japanese on every cartridge, and the
             // hatch overwrites it with the game's own (the hatched eggs in a real English FireRed save
             // read English). Reporting "Japanese" here was the visible half of that.
             if (p->eggTextIsPlaceholder())
-                row("Language", "(set when it hatches)");
+                row("언어", "(부화할 때 정해짐)");
             else
-                editRow("Language", Enums::getLanguageName(p->language()), 20);
+                editRow("언어", Enums::getLanguageDisplayName(p->language()), 20);
             {
                 // One implementation, three views -- see UI::originStampLabel for why the fallback
                 // is the interesting half. A bank record passes no save: the bank's tag records a
@@ -468,7 +468,7 @@ namespace UI
                 const Trainer::Trainer *openSave = (screen.details.source == TrainerViewScreen::EditSource::Bank) ? nullptr : &screen.trainer;
                 if (p->hasOriginGame())
                 {
-                    editRow("Origin", Trainer::originStampLabel(*p, openSave), 21);
+                    editRow("만난 게임", Trainer::originStampLabel(*p, openSave), 21);
                 }
                 else
                 {
@@ -478,7 +478,7 @@ namespace UI
                     const int markRowY = infoRowY - scroll;
                     if (rowVisible(markRowY))
                     {
-                        framebuffer.drawText(leftColumnX + 18, markRowY + 11, "Origin", Colors::TextDim, TextStyle::Body);
+                        framebuffer.drawText(leftColumnX + 18, markRowY + 11, "만난 게임", Colors::TextDim, TextStyle::Body);
                         Sprite *markSprite = SpriteManager::getOriginMarkSprite(Trainer::originMarkFor(*p), Colors::Text);
                         if (markSprite != nullptr && markSprite->data != nullptr)
                         {
@@ -490,23 +490,23 @@ namespace UI
                 }
             }
             if (notGen3)
-                editRow("Fateful", p->isFatefulEncounter() ? "Yes" : "No", 31);
+                editRow("운명적인 만남", p->isFatefulEncounter() ? "예" : "아니요", 31);
             if (p->hasAlphaFlag())
-                editRow("Alpha", p->isAlpha() ? "Yes" : "No", 34);
+                editRow("우두머리", p->isAlpha() ? "예" : "아니요", 34);
             {
                 // Pokerus: editable (None -> Infected -> Cured) where the game has it; read-only otherwise.
-                const char *pkrs = p->isPokerusInfected() ? "Infected" : p->isPokerusCured() ? "Cured" : "None";
+                const char *pkrs = p->isPokerusInfected() ? "감염" : p->isPokerusCured() ? "치료됨" : "없음";
                 if (p->hasPokerus())
-                    editRow("Pokerus", pkrs, 22);
+                    editRow("포켓러스", pkrs, 22);
                 else
-                    row("Pokerus", pkrs);
+                    row("포켓러스", pkrs);
             }
             // Ribbons: count only (there can be dozens); Y / tap opens the editor. Shown with none
             // owned too, because the editor is also where ribbons are added.
             if (hasRibbons)
             {
                 const int rectY = infoRowY - scroll;
-                row("Ribbons", std::to_string(Names::getMonRibbons(reinterpret_cast<const uint8_t *>(p->getData().data()), p->getGameGroup()).size()) + "  (Y)"); // advances iy
+                row("리본", std::to_string(Names::getMonRibbons(reinterpret_cast<const uint8_t *>(p->getData().data()), p->getGameGroup()).size()) + "  (Y)"); // advances iy
                 if (rowVisible(rectY))
                     screen.touchButtons.push_back({94, leftColumnX + 8, rectY, Lw - 16, editRowHeight});
             }
@@ -540,9 +540,9 @@ namespace UI
             {
                 const int legalityRowY = colY + colH - legalityH + 6;
                 const bool clean = legalityRep.ok();
-                std::string label = clean ? "Legality: no problems found" : "Legality: " + std::to_string(legalityRep.problemCount()) + " issue(s)";
+                std::string label = clean ? "적법성: 문제 없음" : "적법성: 문제 " + std::to_string(legalityRep.problemCount()) + "건";
                 if (!legalityRep.empty())
-                    label += "  -  R / tap to view";
+                    label += "  -  R / 터치로 보기";
                 framebuffer.drawText(leftColumnX + 18, legalityRowY, label, clean ? Colors::LegalityClean : Colors::LegalityProblem, TextStyle::Caption);
                 if (!legalityRep.empty())
                 {
@@ -556,16 +556,16 @@ namespace UI
             const int centreColumnX = 474, Cw = 340;
             framebuffer.drawFilledRoundedRect(centreColumnX, colY, Cw, colH, 16, Colors::Panel);
             framebuffer.drawRoundedRect(centreColumnX, colY, Cw, colH, 16, Colors::Border, 1);
-            framebuffer.drawText(centreColumnX + 18, colY + 16, "Values", Colors::Text, TextStyle::Heading);
+            framebuffer.drawText(centreColumnX + 18, colY + 16, "능력치", Colors::Text, TextStyle::Heading);
 
             const int nameX = centreColumnX + 18, cIV = centreColumnX + 120, cEV = centreColumnX + 200, cStat = centreColumnX + 280;
             int statRowY = colY + 62;
             // Gen 1/2 store DVs and Stat Experience, not IVs and EVs. Different ranges, different
             // maths, different names -- so the headers ask the format rather than assuming.
             const bool gbStats = (p->maxEV() > 255);
-            framebuffer.drawText(cIV, statRowY, (p->maxIV() < 31) ? "DV" : "IV", Colors::TextDim, TextStyle::Caption);
-            framebuffer.drawText(cEV, statRowY, usesAwakeningValues ? "AV" : (gbStats ? "Exp" : "EV"), Colors::TextDim, TextStyle::Caption);
-            framebuffer.drawText(cStat, statRowY, "Stat", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(cIV, statRowY, (p->maxIV() < 31) ? "개체값(DV)" : "개체값", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(cEV, statRowY, usesAwakeningValues ? "각성치" : (gbStats ? "능력경험치" : "노력치"), Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(cStat, statRowY, "능력치", Colors::TextDim, TextStyle::Caption);
             statRowY += 24;
 
             // Party stats (the 0x14A+ block) read 0 for box mons in the packed formats, so compute the
@@ -645,11 +645,11 @@ namespace UI
             };
             const StatRow rows[6] = {
                 {"HP", p->ivHP(), usesAwakeningValues ? p->avHP() : p->evHP(), dispStat(0, p->statHPMax())},
-                {"Atk", p->ivATK(), usesAwakeningValues ? p->avATK() : p->evATK(), dispStat(1, p->statATK())},
-                {"Def", p->ivDEF(), usesAwakeningValues ? p->avDEF() : p->evDEF(), dispStat(2, p->statDEF())},
-                {"SpA", p->ivSPA(), usesAwakeningValues ? p->avSPA() : p->evSPA(), dispStat(3, p->statSPA())},
-                {"SpD", p->ivSPD(), usesAwakeningValues ? p->avSPD() : p->evSPD(), dispStat(4, p->statSPD())},
-                {"Spe", p->ivSPE(), usesAwakeningValues ? p->avSPE() : p->evSPE(), dispStat(5, p->statSPE())},
+                {"공격", p->ivATK(), usesAwakeningValues ? p->avATK() : p->evATK(), dispStat(1, p->statATK())},
+                {"방어", p->ivDEF(), usesAwakeningValues ? p->avDEF() : p->evDEF(), dispStat(2, p->statDEF())},
+                {"특공", p->ivSPA(), usesAwakeningValues ? p->avSPA() : p->evSPA(), dispStat(3, p->statSPA())},
+                {"특방", p->ivSPD(), usesAwakeningValues ? p->avSPD() : p->evSPD(), dispStat(4, p->statSPD())},
+                {"스피드", p->ivSPE(), usesAwakeningValues ? p->avSPE() : p->evSPE(), dispStat(5, p->statSPE())},
             };
             const int statRowH = 44;
             for (int index = 0; index < 6; ++index)
@@ -666,7 +666,7 @@ namespace UI
                 // matches -- so a Hyper Trained stat would otherwise read as a low IV next to a high
                 // Stat with nothing to explain the gap. "HT" is what PKHeX calls it.
                 if (p->isHyperTrained(index))
-                    framebuffer.drawText(cIV + 34, statRowY, "HT", Colors::Accent, TextStyle::Caption);
+                    framebuffer.drawText(cIV + 34, statRowY, "특훈", Colors::Accent, TextStyle::Caption);
                 framebuffer.drawText(cEV, statRowY, std::to_string(rows[index].evOrAvValue), Colors::Text);
                 framebuffer.drawText(cStat, statRowY, std::to_string(rows[index].statValue), Colors::Accent);
                 screen.touchButtons.push_back({index, centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6});
@@ -674,7 +674,7 @@ namespace UI
             }
             if (p->isHyperTrained())
             {
-                framebuffer.drawText(nameX, statRowY - 8, "HT: Hyper Trained, plays as " + std::to_string(p->maxIV()), Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(nameX, statRowY - 8, "특훈: 대단한 특훈 완료, 실제 적용 값 " + std::to_string(p->maxIV()), Colors::TextDim, TextStyle::Caption);
                 statRowY += 14;
             }
 
@@ -687,10 +687,10 @@ namespace UI
                     framebuffer.drawFilledRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Selected);
                     framebuffer.drawRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Accent, 2);
                 }
-                framebuffer.drawText(nameX, statRowY, "Shiny", scrollOffset ? Colors::Text : Colors::TextDim);
+                framebuffer.drawText(nameX, statRowY, "이로치", scrollOffset ? Colors::Text : Colors::TextDim);
                 // Right-aligned to the panel edge, flush with Nature/Gender/Level below it.
                 {
-                    const char *sv = isShiny ? "Yes" : "No";
+                    const char *sv = isShiny ? "예" : "아니요";
                     int statTextWidth, sh;
                     framebuffer.measureText(sv, statTextWidth, sh);
                     framebuffer.drawText(centreColumnX + Cw - 18 - statTextWidth, statRowY, sv, isShiny ? Colors::ShinyStar : Colors::Text);
@@ -710,7 +710,7 @@ namespace UI
                     framebuffer.drawFilledRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Selected);
                     framebuffer.drawRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Accent, 2);
                 }
-                framebuffer.drawText(nameX, statRowY, "Nature", scrollOffset ? Colors::Text : Colors::TextDim);
+                framebuffer.drawText(nameX, statRowY, "성격", scrollOffset ? Colors::Text : Colors::TextDim);
                 std::string natureName = getNatureName(p->nature());
                 int natureTextWidth, nh;
                 framebuffer.measureText(natureName, natureTextWidth, nh);
@@ -732,9 +732,9 @@ namespace UI
                     framebuffer.drawFilledRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Selected);
                     framebuffer.drawRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Accent, 2);
                 }
-                framebuffer.drawText(nameX, statRowY, "Gender", scrollOffset ? Colors::Text : Colors::TextDim);
+                framebuffer.drawText(nameX, statRowY, "성별", scrollOffset ? Colors::Text : Colors::TextDim);
                 const uint8_t genderValue = p->gender();
-                const char *gname = (genderValue == 0) ? "Male" : (genderValue == 1) ? "Female" : "Genderless";
+                const char *gname = (genderValue == 0) ? "수컷" : (genderValue == 1) ? "암컷" : "성별 없음";
                 const Color genderColor = (genderValue == 0) ? Colors::Blue : (genderValue == 1) ? Colors::Magenta : Colors::Text;
                 int genderTextWidth, gh;
                 framebuffer.measureText(gname, genderTextWidth, gh);
@@ -753,7 +753,7 @@ namespace UI
                     framebuffer.drawFilledRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Selected);
                     framebuffer.drawRoundedRect(centreColumnX + 8, statRowY - 6, Cw - 16, statRowH - 6, 10, Colors::Accent, 2);
                 }
-                framebuffer.drawText(nameX, statRowY, "Level", scrollOffset ? Colors::Text : Colors::TextDim);
+                framebuffer.drawText(nameX, statRowY, "레벨", scrollOffset ? Colors::Text : Colors::TextDim);
                 const std::string lvlStr = std::to_string(dispLevel);
                 int labelWidth, lh;
                 framebuffer.measureText(lvlStr, labelWidth, lh);
@@ -768,7 +768,7 @@ namespace UI
 
             // This panel is exclusively the moveset — 4 move slots (rows 10-13) + held item (row 14).
             infoRowY = colY + 22;
-            framebuffer.drawText(rightColumnX + 18, infoRowY, "Moves", Colors::Text, TextStyle::Heading);
+            framebuffer.drawText(rightColumnX + 18, infoRowY, "기술", Colors::Text, TextStyle::Heading);
             infoRowY += 46;
             for (int moveIndex = 0; moveIndex < 4; ++moveIndex)
             {
@@ -794,7 +794,7 @@ namespace UI
 
             // Held item (selectable index 14; A opens the item picker).
             infoRowY += 14;
-            framebuffer.drawText(rightColumnX + 18, infoRowY, "Held Item", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(rightColumnX + 18, infoRowY, "지닌 물건", Colors::TextDim, TextStyle::Caption);
             infoRowY += 30;
             {
                 const bool scrollOffset = (selectedIndex == 14);
@@ -804,7 +804,7 @@ namespace UI
                     framebuffer.drawRoundedRect(rightColumnX + 14, infoRowY - 8, Rw - 28, 38, 10, Colors::Accent, 2);
                 }
                 const uint16_t heldItemId = p->hasHeldItem() ? p->heldItem() : 0;
-                const std::string iname = heldItemId ? std::string(Names::getItemNameFor(p->getGameGroup(), heldItemId)) : std::string("None");
+                const std::string iname = heldItemId ? std::string(Names::getItemNameFor(p->getGameGroup(), heldItemId)) : std::string("없음");
                 framebuffer.drawText(rightColumnX + 24, infoRowY, p->hasHeldItem() ? iname : std::string("--"), heldItemId ? Colors::Text : Colors::TextDim, TextStyle::Body);
                 // Only offer the row as a touch target where the format can actually hold an item;
                 // Gen 1 has no held-item field, so tapping it would open an editor over nothing.
@@ -826,22 +826,22 @@ namespace UI
                 {
                 // Y opens ribbons; R opens the legality list -- but only when there is something to read,
                 // so a pokemon with an empty report simply omits R: Legality (nothing to view).
-                const std::string legalSeg = legalityRep.empty() ? "" : "R: Legality  |  ";
+                const std::string legalSeg = legalityRep.empty() ? "" : "R: 적법성  |  ";
                 // A freshly-created pokemon has no "save" -- every field is an unsaved edit until committed, so
                 // X reads KEEP (commit + close); Discard still lives on the B Keep/Discard prompt.
-                const std::string saveSeg = screen.creator.editing ? "X: Keep" : "X: Save";
+                const std::string saveSeg = screen.creator.editing ? "X: 유지" : "X: 저장";
                 // B always reads "Close": with unsaved edits it raises the Save/Discard/Back prompt rather
                 // than discarding on the spot, so "Discard" would be a promise it does not keep. Dirtiness
                 // is already signalled by the top-bar "Unsaved changes" marker.
-                const std::string backSeg = "B: Close";
+                const std::string backSeg = "B: 닫기";
                 // Gen 1 and Gen 2 store no ribbons, so Y has nothing to open there.
-                const std::string ribbonSeg = hasRibbons ? "Y: Ribbons  |  " : "";
+                const std::string ribbonSeg = hasRibbons ? "Y: 리본  |  " : "";
                 if (selectedIndex >= 15)
-                    navHint = "A: Edit  |  " + ribbonSeg + "L: Randomize IVs  |  " + legalSeg + "Right: Values  |  " + saveSeg + "  |  " + backSeg;
+                    navHint = "A: 편집  |  " + ribbonSeg + "L: 개체값 무작위  |  " + legalSeg + "Right: 능력치  |  " + saveSeg + "  |  " + backSeg;
                 else if (selectedIndex >= 10)
-                    navHint = "A: Edit  |  " + ribbonSeg + "L: Randomize IVs  |  " + legalSeg + "Left: Values  |  " + saveSeg + "  |  " + backSeg;
+                    navHint = "A: 편집  |  " + ribbonSeg + "L: 개체값 무작위  |  " + legalSeg + "Left: 능력치  |  " + saveSeg + "  |  " + backSeg;
                 else
-                    navHint = "A: Edit  |  " + ribbonSeg + "L: Randomize IVs  |  " + legalSeg + "Left: Details  |  Right: Moves  |  " + saveSeg + "  |  " + backSeg;
+                    navHint = "A: 편집  |  " + ribbonSeg + "L: 개체값 무작위  |  " + legalSeg + "Left: 상세  |  Right: 기술  |  " + saveSeg + "  |  " + backSeg;
                 drawNavBar(framebuffer, navHint);
                 }
             }
@@ -853,7 +853,7 @@ namespace UI
                 constexpr int overlayWidth = 760;
                 constexpr int overlayPadding = 28;
                 constexpr int headerHeight = 66;    // card top down to the first line of the report
-                constexpr int headlineHeight = 30;  // the "No problems found." row
+                constexpr int headlineHeight = 30;  // the "문제가 없습니다." row
                 constexpr int issueGap = 8;         // between two issues, on top of the line pitch
                 constexpr int footerPadding = 24;
                 constexpr int tagGap = 12;
@@ -864,7 +864,7 @@ namespace UI
                 // line each they ran straight out of the card's right edge. The severity tag keeps a
                 // column of its own, as wide as the widest tag, so every message starts at the same x
                 // and a continuation line sits under the text it continues rather than under the tag.
-                constexpr const char *noteTag = "[note]", *warningTag = "[warning]", *illegalTag = "[illegal]";
+                constexpr const char *noteTag = "[참고]", *warningTag = "[주의]", *illegalTag = "[부적법]";
                 int tagColumnWidth = 0;
                 for (const char *tag : {noteTag, warningTag, illegalTag})
                 {
@@ -911,9 +911,9 @@ namespace UI
                 const int overlayY = (H - overlayHeight) / 2;
                 framebuffer.drawFilledRoundedRect(overlayX, overlayY, overlayWidth, overlayHeight, 16, Colors::Panel);
                 framebuffer.drawRoundedRect(overlayX, overlayY, overlayWidth, overlayHeight, 16, Colors::Border, 1);
-                framebuffer.drawText(overlayX + 24, overlayY + 20, "Legality", Colors::Text, TextStyle::Heading);
+                framebuffer.drawText(overlayX + 24, overlayY + 20, "적법성", Colors::Text, TextStyle::Heading);
                 {
-                    const char *closeHint = "B / tap: close";
+                    const char *closeHint = "B / 터치: 닫기";
                     int closeHintWidth = 0, closeHintHeight = 0;
                     framebuffer.measureText(closeHint, closeHintWidth, closeHintHeight, TextStyle::Caption);
                     framebuffer.drawText(overlayX + overlayWidth - 24 - closeHintWidth, overlayY + 28, closeHint, Colors::TextDim, TextStyle::Caption);
@@ -922,7 +922,7 @@ namespace UI
                 int lineY = overlayY + headerHeight;
                 if (legalityRep.ok())
                 {
-                    framebuffer.drawText(tagX, lineY, "No problems found.", Colors::LegalityClean, TextStyle::Body);
+                    framebuffer.drawText(tagX, lineY, "문제가 없습니다.", Colors::LegalityClean, TextStyle::Body);
                     lineY += headlineHeight;
                 }
                 // A REPORT TALLER THAN THE SCREEN SAYS SO. Wrapping makes an issue taller, never
@@ -938,7 +938,7 @@ namespace UI
                     const int roomForHiddenCount = isLastIssue ? 0 : issueGap + captionLineHeight;
                     if (lineY + issueHeight + roomForHiddenCount > contentBottom)
                     {
-                        const std::string hiddenCount = "+" + std::to_string(issueLayouts.size() - issueIndex) + " more not shown";
+                        const std::string hiddenCount = "외 " + std::to_string(issueLayouts.size() - issueIndex) + "건 더 있음";
                         framebuffer.drawText(messageX, lineY, hiddenCount, Colors::TextDim, TextStyle::Caption);
                         break;
                     }

@@ -169,7 +169,7 @@ namespace Legality
             std::string text = Trainer::getSpeciesName(species);
             if (form != 0)
             {
-                text += " (form " + std::to_string(form) + ")";
+                text += " (폼 " + std::to_string(form) + ")";
             }
             return text;
         }
@@ -180,7 +180,7 @@ namespace Legality
             const char *name = Names::getMetLocationName(originVersion, location);
             std::string itemId = std::to_string(location);
             if (name == nullptr || name[0] == '\0')
-                return "location" + itemId;
+                return "장소 " + itemId;
             return std::string(name) + " (" + itemId + ")";
         }
 
@@ -189,19 +189,19 @@ namespace Legality
             switch (kind)
             {
             case ENCOUNTER_KIND_WILD:
-                return "wild encounter";
+                return "야생 인카운터";
             case ENCOUNTER_KIND_STATIC:
-                return "static encounter";
+                return "고정 인카운터";
             case ENCOUNTER_KIND_GIFT:
-                return "gift";
+                return "선물";
             case ENCOUNTER_KIND_TRADE:
-                return "in-game trade";
+                return "게임 내 교환";
             case ENCOUNTER_KIND_RAID:
-                return "raid";
+                return "레이드";
             case ENCOUNTER_KIND_EVENT:
-                return "Mystery Gift distribution";
+                return "이상한 소포 배포";
             default:
-                return "encounter";
+                return "인카운터";
             }
         }
 
@@ -657,10 +657,10 @@ namespace Legality
         {
             const EggRule &egg = table.egg;
             const uint16_t baseSpecies = chain[chainLength - 1].species;
-            const std::string groupName = Enums::getGameVersionName(originGroup);
+            const std::string groupName = Enums::getGameVersionDisplayName(originGroup);
             if (!egg.hasBreeding)
             {
-                add(report, Severity::Warning, groupName + " has no breeding, but this Pokémon carries an egg location");
+                add(report, Severity::Warning, groupName + "에는 알 낳기가 없는데 이 포켓몬에는 알을 받은 장소가 있습니다");
                 return;
             }
             const EncounterRow *giftEggRow = matchingGiftEgg(table, pokemon, chain, chainLength, versionBit, eggLocation);
@@ -672,17 +672,17 @@ namespace Legality
             // that they had been handed one.
             if (giftEgg && giftEggRow->kind == ENCOUNTER_KIND_EVENT)
             {
-                add(report, Severity::Info, "Matches a Mystery Gift distribution egg in " + groupName);
+                add(report, Severity::Info, groupName + "의 이상한 소포 배포 알과 일치합니다");
             }
             if (eggLocation != 0 && !giftEgg && !isBredEggLocation(egg, eggLocation))
             {
-                add(report, Severity::Warning, "Egg location " + locationText(originVersion, eggLocation) + " is not where " + groupName + " hands out eggs");
+                add(report, Severity::Warning, "알을 받은 장소 " + locationText(originVersion, eggLocation) + "은(는) " + groupName + "에서 알을 주는 곳이 아닙니다");
             }
             // A gift egg is handed over directly, so the daycare's breeding rules do not apply
             // to is — Riolu is unbreedable in BDSP and Riley gives you one anyway.
             if (!giftEgg && !breedable(table, baseSpecies))
             {
-                add(report, Severity::Warning, std::string(Trainer::getSpeciesName(baseSpecies)) + " cannot hatch from an egg");
+                add(report, Severity::Warning, std::string(Trainer::getSpeciesName(baseSpecies)) + "은(는) 알에서 부화할 수 없습니다");
             }
             // not hatched yet, no metadata to check
             if (pokemon.isEgg()) return;
@@ -690,11 +690,11 @@ namespace Legality
             const uint16_t metLocation = pokemon.metLocation();
             if (!canHatchAt(egg, metLocation, versionBit))
             {
-                add(report, Severity::Warning, locationText(originVersion, metLocation) + " is not somewhere an egg can hatch in " + groupName);
+                add(report, Severity::Warning, locationText(originVersion, metLocation) + "은(는) " + groupName + "에서 알이 부화할 수 있는 곳이 아닙니다");
             }
             if (pokemon.metLevel() != egg.hatchLevel)
             {
-                add(report, Severity::Warning, "A hatched egg is met at level " + std::to_string(egg.hatchLevel) + ", not " + std::to_string(pokemon.metLevel()));
+                add(report, Severity::Warning, "부화한 알의 만난 레벨은 " + std::to_string(pokemon.metLevel()) + "이(가) 아니라 " + std::to_string(egg.hatchLevel) + "입니다");
             }
             // A HATCHLING IS NOT BELOW THE LEVEL IT HATCHES AT. Gen 2 and Gen 3 eggs hatch at level
             // 5 and everything since at level 1, so a level 3 Gen 3 record did not come from one
@@ -702,7 +702,7 @@ namespace Legality
             // path just checked (0 in Gen 3), which is why the table carries both.
             if (pokemon.level() != 0 && pokemon.level() < egg.hatchCurrentLevel)
             {
-                add(report, Severity::Invalid, "An egg hatches at level " + std::to_string(egg.hatchCurrentLevel) + " in " + groupName + ", but this Pokémon is level " + std::to_string(pokemon.level()));
+                add(report, Severity::Invalid, groupName + "에서 알은 레벨 " + std::to_string(egg.hatchCurrentLevel) + "로 부화하는데, 이 포켓몬은 레벨 " + std::to_string(pokemon.level()) + "입니다");
             }
             // WHAT HATCHES IS THE BOTTOM OF THE CHAIN, so everything above it had to be evolved
             // into — and an egg gives no way round an evolution level the way a wild slot can. A
@@ -711,28 +711,28 @@ namespace Legality
             const uint8_t evolutionFloor = chain[chainLength - 1].levelFloor;
             if (evolutionFloor != 0 && pokemon.level() != 0 && pokemon.level() < evolutionFloor)
             {
-                add(report, Severity::Invalid, "A hatched egg produces " + std::string(Trainer::getSpeciesName(baseSpecies)) + ", which has to reach level " + std::to_string(evolutionFloor) + " to become " + std::string(Trainer::getSpeciesName(pokemon.speciesID())) + " — this Pokémon is level " + std::to_string(pokemon.level()));
+                add(report, Severity::Invalid, "알에서는 " + std::string(Trainer::getSpeciesName(baseSpecies)) + "이(가) 부화하며, " + std::string(Trainer::getSpeciesName(pokemon.speciesID())) + "이(가) 되려면 레벨 " + std::to_string(evolutionFloor) + "에 도달해야 합니다 — 이 포켓몬은 레벨 " + std::to_string(pokemon.level()) + "입니다");
             }
         }
 
         void reportViolations(uint16_t violations, const Pokemon::Pokemon &pokemon, Report &report)
         {
             if (violations & VIOLATION_SHINY_LOCK)
-                add(report, Severity::Invalid, "This encounter is shiny-locked, but the Pokémon is shiny");
+                add(report, Severity::Invalid, "이로치가 나올 수 없는 인카운터인데 이 포켓몬은 이로치입니다");
             if (violations & VIOLATION_SHINY_FORCED)
-                add(report, Severity::Warning, "This encounter is always shiny, but the Pokémon is not shiny");
+                add(report, Severity::Warning, "항상 이로치로 나오는 인카운터인데 이 포켓몬은 이로치가 아닙니다");
             if (violations & VIOLATION_BALL)
-                add(report, Severity::Warning, std::string("This encounter has a fixed ball, but this is a ") + Enums::getBallName(pokemon.ball()));
+                add(report, Severity::Warning, std::string("볼이 고정된 인카운터인데 이 포켓몬의 볼은 ") + Enums::getBallDisplayName(pokemon.ball()) + "입니다");
             if (violations & VIOLATION_GENDER)
-                add(report, Severity::Warning, "The encounter has a different fixed gender than the Pokémon's gender");
+                add(report, Severity::Warning, "인카운터의 고정 성별이 이 포켓몬의 성별과 다릅니다");
             if (violations & VIOLATION_NATURE)
-                add(report, Severity::Warning, "The encounter has a different fixed nature than the Pokémon's nature");
+                add(report, Severity::Warning, "인카운터의 고정 성격이 이 포켓몬의 성격과 다릅니다");
             if (violations & VIOLATION_FLAWLESS)
-                add(report, Severity::Warning, "The encounter guarantees more 31 IVs than this Pokémon has");
+                add(report, Severity::Warning, "인카운터가 보장하는 개체값 31의 개수보다 이 포켓몬의 개수가 적습니다");
             if (violations & VIOLATION_ALPHA)
-                add(report, Severity::Warning, "This is an Alpha-only encounter, but the Pokémon is not an Alpha");
+                add(report, Severity::Warning, "우두머리만 나오는 인카운터인데 이 포켓몬은 우두머리가 아닙니다");
             if (violations & VIOLATION_NOT_ALPHA)
-                add(report, Severity::Warning, "The Pokémon is an Alpha, but no Alpha encounter matches");
+                add(report, Severity::Warning, "이 포켓몬은 우두머리인데 일치하는 우두머리 인카운터가 없습니다");
         }
     }
 
@@ -765,13 +765,13 @@ namespace Legality
                     continue;
                 if (std::string(Names::getMoveName(relearn[slot])) == "-")
                 {
-                    add(report, Severity::Invalid, "Unknown relearn move in slot " + std::to_string(slot + 1));
+                    add(report, Severity::Invalid, std::to_string(slot + 1) + "번 떠올리기 기술 칸에 알 수 없는 기술");
                     continue;
                 }
                 for (int other = slot + 1; other < 4; ++other)
                     if (relearn[slot] == relearn[other])
                     {
-                        add(report, Severity::Invalid, "Duplicate relearn move: " + std::string(Names::getMoveName(relearn[slot])));
+                        add(report, Severity::Invalid, "중복된 떠올리기 기술: " + std::string(Names::getMoveName(relearn[slot])));
                         break;
                     }
             }
@@ -786,7 +786,7 @@ namespace Legality
                 if (relearn[slot] == 0)
                     continue;
                 if (!Pokemon::isLearnable(species, pokemon.form(), originGroup, relearn[slot]))
-                    add(report, Severity::Warning, "Relearn move may not be learnable: " + std::string(Names::getMoveName(relearn[slot])));
+                    add(report, Severity::Warning, "배울 수 없을 수도 있는 떠올리기 기술: " + std::string(Names::getMoveName(relearn[slot])));
             }
         }
 
@@ -829,10 +829,10 @@ namespace Legality
             // compare against -- silence, not a finding.
             const int originGeneration = Enums::getVersionGeneration(static_cast<uint8_t>(originVersion));
             if (markCount > 0 && originGeneration > 0 && originGeneration < 8)
-                add(report, Severity::Invalid, "Marks were introduced in Sword/Shield, but this Pokémon carries " + firstMark + " and originated in " + Enums::getGameVersionName(originVersion));
+                add(report, Severity::Invalid, "증표는 소드·실드에서 처음 등장했는데, " + Enums::getGameVersionDisplayName(originVersion) + " 출신인 이 포켓몬에 " + firstMark + "이(가) 있습니다");
 
             if (pokemon.isEgg() && !fatefulEncounter)
-                add(report, Severity::Warning, "An unhatched egg carries " + std::to_string(heldCount) + " ribbon/mark(s), which it has not been anywhere to earn");
+                add(report, Severity::Warning, "부화하지 않은 알에 리본/증표가 " + std::to_string(heldCount) + "개 있습니다 (알은 그것을 얻을 수 없습니다)");
         }
 
         /// The Pokemon HOME tracker.
@@ -863,9 +863,9 @@ namespace Legality
             if (originGeneration == 0) return;
 
             if (originGeneration < 8)
-                add(report, Severity::Warning, "Came from " + Enums::getGameVersionName(originVersion) + ", which can only reach this game through Pokémon HOME, but carries no HOME tracker");
+                add(report, Severity::Warning, Enums::getGameVersionDisplayName(originVersion) + " 출신은 Pokémon HOME을 거쳐야만 이 게임에 올 수 있는데, HOME 트래커가 없습니다");
             else if (originGeneration != currentGeneration)
-                add(report, Severity::Warning, "Came from another generation (" + Enums::getGameVersionName(originVersion) + ") but carries no HOME tracker");
+                add(report, Severity::Warning, "다른 세대(" + Enums::getGameVersionDisplayName(originVersion) + ") 출신인데 HOME 트래커가 없습니다");
         }
 
         /// Original Trainer and handling trainer.
@@ -878,16 +878,16 @@ namespace Legality
         void checkTrainers(const Pokemon::Pokemon &pokemon, Report &report)
         {
             if (pokemon.otName().empty())
-                add(report, Severity::Warning, "This Pokémon has no Original Trainer recorded");
+                add(report, Severity::Warning, "이 포켓몬에는 어버이가 기록되어 있지 않습니다");
 
             // Gens 1-5 have no handler field; nothing to be consistent with
             if (!pokemon.hasHandler()) return;
 
             const bool handlerNamed = !pokemon.htName().empty();
             if (pokemon.currentHandler() == 1 && !handlerNamed)
-                add(report, Severity::Invalid, "The handling trainer is marked as the current handler, but no handling trainer is set");
+                add(report, Severity::Invalid, "현재 소유자로 소유자가 지정되어 있는데, 소유자 정보가 비어 있습니다");
             if (!handlerNamed && pokemon.htFriendship() != 0)
-                add(report, Severity::Warning, "Handling-trainer friendship is set (" + std::to_string(pokemon.htFriendship()) + ") but no handling trainer is");
+                add(report, Severity::Warning, "소유자 친밀도가 설정되어 있는데 (" + std::to_string(pokemon.htFriendship()) + ") 소유자가 없습니다");
         }
     }
 
@@ -931,7 +931,7 @@ namespace Legality
         const int formatGeneration = Enums::getVersionGeneration(Enums::getGroupRepVersion(pokemon.getGameGroup()));
         if (originGeneration != 0 && formatGeneration != 0 && originGeneration > formatGeneration)
         {
-            add(report, Severity::Invalid, "Origin game " + Enums::getGameVersionName(originVersion) + " is from Generation " + std::to_string(originGeneration) + ", which this Generation " + std::to_string(formatGeneration) + " record cannot have come from");
+            add(report, Severity::Invalid, "만난 게임 " + Enums::getGameVersionDisplayName(originVersion) + "은(는) " + std::to_string(originGeneration) + "세대 게임이라, 이 " + std::to_string(formatGeneration) + "세대 기록의 출신이 될 수 없습니다");
             return;
         }
 
@@ -948,7 +948,7 @@ namespace Legality
         // namespace.
         if (originGeneration != 0 && formatGeneration != 0 && originGeneration < formatGeneration && originGeneration <= 4)
         {
-            add(report, Severity::Info, "Transferred out of " + Enums::getGameVersionName(originVersion) + ", which replaced its met location — encounter check skipped");
+            add(report, Severity::Info, Enums::getGameVersionDisplayName(originVersion) + "에서 옮겨 오면서 만난 장소가 바뀌었습니다 — 인카운터 검사 생략");
             return;
         }
 
@@ -975,21 +975,21 @@ namespace Legality
             // Saying "Origin game ID 0" about a Red/Blue Pokemon reads like corrupt data.
             if (!pokemon.hasOriginGame())
             {
-                add(report, Severity::Info, "This format records no origin game — encounter check skipped");
+                add(report, Severity::Info, "이 형식에는 만난 게임이 기록되지 않습니다 — 인카운터 검사 생략");
             }
             else
             {
                 // NAME THE GAME. "Origin game ID 8" is a number the reader has to go and look up,
                 // and it reads like corrupt data rather than the plain coverage gap it is. The id
                 // stays, after the name, for the case the name cannot be resolved.
-                const std::string originName = Enums::getGameVersionName(originVersion);
-                const std::string originLabel = (originName.empty() || originName == "Unknown") ? "Origin game ID " + std::to_string(originRaw) : originName + " (origin game ID " + std::to_string(originRaw) + ")";
-                add(report, Severity::Info, originLabel + " has no encounter data — encounter check skipped");
+                const std::string originName = Enums::getGameVersionDisplayName(originVersion);
+                const std::string originLabel = (originName.empty() || originName == "알 수 없음") ? "만난 게임 ID " + std::to_string(originRaw) : originName + " (만난 게임 ID " + std::to_string(originRaw) + ")";
+                add(report, Severity::Info, originLabel + "의 인카운터 데이터가 없습니다 — 인카운터 검사 생략");
             }
             return;
         }
         const Enums::GameVersion originGroup = originIsFormatGroup ? pokemon.getGameGroup() : Enums::getGameGroup(originVersion);
-        const std::string gameName = Enums::getGameVersionName(originGroup);
+        const std::string gameName = Enums::getGameVersionDisplayName(originGroup);
         // A FORMAT WITH NO ORIGIN BYTE NAMES ITS LOCATIONS THROUGH ITS GROUP. Crystal records a met
         // location with no version beside it, and the name lookup is keyed by version, so every Gen 2
         // finding could only say "location34" where the game says Route 42.
@@ -1000,7 +1000,7 @@ namespace Legality
         // origin game never wrote: it has to stop here, not merely say so and carry on.
         if (isHomeRemappedLocation(metLocation))
         {
-            add(report, Severity::Info, "HOME replaced the met location on transfer — encounter check skipped");
+            add(report, Severity::Info, "HOME으로 옮기면서 만난 장소가 바뀌었습니다 — 인카운터 검사 생략");
             return;
         }
         const bool arrivedFromOutside = isExternalTransferLocation(originGroup, metLocation);
@@ -1014,7 +1014,7 @@ namespace Legality
         const TimeCapsuleScope capsule = originIsFormatGroup ? getTimeCapsuleScope(originGroup, hasMetData, chain, chainLength, versionBit) : TimeCapsuleScope{versionBit, nullptr, Enums::GameVersion::Invalid};
         Candidate partnerChain[Pokemon::EVO_MAX_CHAIN + 1];
         const int partnerChainLength = capsule.partnerTable != nullptr ? buildChain(capsule.partnerGroup, species, pokemon.form(), partnerChain, Pokemon::EVO_MAX_CHAIN + 1) : 0;
-        const std::string searchedGameName = capsule.partnerTable != nullptr ? gameName + " or " + Enums::getGameVersionName(capsule.partnerGroup) : gameName;
+        const std::string searchedGameName = capsule.partnerTable != nullptr ? gameName + " 또는 " + Enums::getGameVersionDisplayName(capsule.partnerGroup) : gameName;
 
         // An egg location is definitive where the format has the field: Gen 3
         // has none, so a hatched FRLG egg is recognized by its fixed hatch location
@@ -1034,7 +1034,7 @@ namespace Legality
         sweep(*table, chain, chainLength, capsule.versionBit, metLocation, pokemon.metLevel(), pokemon, isShiny, flawless, state, hasMetData);
         if (state.matched)
         {
-            add(report, Severity::Info, std::string("Matches a ") + kindText(state.bestKind) + " in " + gameName + (hasMetData ? " at " + locationText(locationNameVersion, metLocation) : ""));
+            add(report, Severity::Info, gameName + (hasMetData ? "의 " + locationText(locationNameVersion, metLocation) : "") + " " + kindText(state.bestKind) + "와(과) 일치합니다");
             return;
         }
         if (capsule.partnerTable != nullptr)
@@ -1043,7 +1043,7 @@ namespace Legality
             sweep(*capsule.partnerTable, partnerChain, partnerChainLength, 0xFF, metLocation, pokemon.metLevel(), pokemon, isShiny, flawless, partnerState, hasMetData);
             if (partnerState.matched)
             {
-                add(report, Severity::Info, std::string("Matches a ") + kindText(partnerState.bestKind) + " in " + Enums::getGameVersionName(capsule.partnerGroup) + ", traded through the Time Capsule");
+                add(report, Severity::Info, Enums::getGameVersionDisplayName(capsule.partnerGroup) + "의 " + kindText(partnerState.bestKind) + "와(과) 일치합니다 (타임캡슐로 교환)");
                 return;
             }
             mergeMatchState(state, partnerState);
@@ -1053,7 +1053,7 @@ namespace Legality
         // tables for. Abstain -- see isExternalTransferLocation.
         if (arrivedFromOutside)
         {
-            add(report, Severity::Info, "Came from Pokémon GO/HOME — those encounters are not modelled, encounter check skipped");
+            add(report, Severity::Info, "Pokémon GO/HOME 출신입니다 — 해당 인카운터는 판정하지 않으므로 인카운터 검사 생략");
             return;
         }
 
@@ -1078,12 +1078,12 @@ namespace Legality
         {
             if (eggExplainsWithoutMetData(*table, pokemon, chain, chainLength))
             {
-                add(report, Severity::Info, "Could have hatched from an egg in " + gameName);
+                add(report, Severity::Info, gameName + "에서 알로 부화했을 수 있습니다");
                 return;
             }
             if (capsule.partnerTable != nullptr && eggExplainsWithoutMetData(*capsule.partnerTable, pokemon, partnerChain, partnerChainLength))
             {
-                add(report, Severity::Info, "Could have hatched from an egg in " + Enums::getGameVersionName(capsule.partnerGroup) + ", traded through the Time Capsule");
+                add(report, Severity::Info, Enums::getGameVersionDisplayName(capsule.partnerGroup) + "에서 알로 부화했을 수 있습니다 (타임캡슐로 교환)");
                 return;
             }
         }
@@ -1099,16 +1099,16 @@ namespace Legality
         switch (state.stage)
         {
         case STAGE_NONE:
-            add(report, hard, "No encounter in " + searchedGameName + " produces " + describe(species, pokemon.form()) + (event ? " — event Pokémon are not checked" : ""));
+            add(report, hard, searchedGameName + "에는 " + describe(species, pokemon.form()) + "이(가) 나오는 인카운터가 없습니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
             break;
         case STAGE_EVOLUTION:
-            add(report, hard, "Nothing in " + searchedGameName + " produces " + describe(species, pokemon.form()) + " at level " + std::to_string(pokemon.level()) + ": it would have to evolve from " + std::string(Trainer::getSpeciesName(state.evolutionFrom)) + " at level " + std::to_string(state.evolutionFloor) + (event ? " — event Pokémon are not checked" : ""));
+            add(report, hard, searchedGameName + "에서 레벨 " + std::to_string(pokemon.level()) + "의 " + describe(species, pokemon.form()) + "을(를) 얻을 방법이 없습니다: 레벨 " + std::to_string(state.evolutionFloor) + "의 " + std::string(Trainer::getSpeciesName(state.evolutionFrom)) + "에서 진화해야 합니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
             break;
         case STAGE_FORM:
-            add(report, hard, describe(species, pokemon.form()) + " has no encounter in " + searchedGameName + " in this form:");
+            add(report, hard, describe(species, pokemon.form()) + "은(는) " + searchedGameName + "에서 이 폼으로 나오는 인카운터가 없습니다:");
             break;
         case STAGE_LOCATION:
-            add(report, hard, locationText(locationNameVersion, metLocation) + " is not a place " + std::string(Trainer::getSpeciesName(species)) + " can be encountered in " + searchedGameName + (event ? " — event Pokémon are not checked" : ""));
+            add(report, hard, locationText(locationNameVersion, metLocation) + "은(는) " + searchedGameName + "에서 " + std::string(Trainer::getSpeciesName(species)) + "을(를) 만날 수 있는 곳이 아닙니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
             break;
         case STAGE_LEVEL:
         {
@@ -1117,10 +1117,10 @@ namespace Legality
             // the met-level wording would name a field it does not have.
             if (!hasMetData)
             {
-                add(report, Severity::Warning, "The lowest level " + std::string(Trainer::getSpeciesName(species)) + " is available at in " + searchedGameName + " is " + std::to_string(state.bestLevelMin) + ", above this Pokémon's level of " + std::to_string(pokemon.level()));
+                add(report, Severity::Warning, searchedGameName + "에서 " + std::string(Trainer::getSpeciesName(species)) + "의 최저 레벨은 " + std::to_string(state.bestLevelMin) + "로, 이 포켓몬의 레벨 " + std::to_string(pokemon.level()) + "보다 높습니다");
                 break;
             }
-            add(report, Severity::Warning, "No encounter for " + std::string(Trainer::getSpeciesName(species)) + " at " + locationText(locationNameVersion, metLocation) + " is met at level " + std::to_string(pokemon.metLevel()) + " (nearest is " + band + ")");
+            add(report, Severity::Warning, locationText(locationNameVersion, metLocation) + "에서 " + std::string(Trainer::getSpeciesName(species)) + "을(를) 레벨 " + std::to_string(pokemon.metLevel()) + "로 만나는 인카운터가 없습니다 (가장 가까운 레벨: " + band + ")");
             break;
         }
         case STAGE_FULL:

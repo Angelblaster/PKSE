@@ -229,7 +229,7 @@ namespace Trainer
             }
             // An empty stored name gets a display default, like every other game. Only names the
             // user actually changes are written back (boxNameDirty), so this never persists.
-            boxNames[boxIndex] = boxNameUtf16.empty() ? ("Box " + std::to_string(boxIndex + 1)) : utf16ToUtf8(boxNameUtf16);
+            boxNames[boxIndex] = boxNameUtf16.empty() ? ("박스 " + std::to_string(boxIndex + 1)) : utf16ToUtf8(boxNameUtf16);
         }
     }
 

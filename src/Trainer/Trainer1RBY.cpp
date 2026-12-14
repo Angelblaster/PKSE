@@ -146,11 +146,11 @@ namespace Trainer
     const char *Trainer1RBY::gameTitle() const noexcept
     {
         if (saveIsYellow)
-            return "Yellow";
+            return "피카츄";
         // Japan's third title was Green; JP Blue is a later re-release. Calling the Japanese trio
         // "Red/Blue" would omit the game a Japanese save is most likely to actually be, which is
         // the same failure as naming an id from the wrong table -- plausible, and wrong.
-        return saveIsJapanese ? "Red/Green/Blue" : "Red/Blue";
+        return saveIsJapanese ? "레드/그린/블루" : "레드/블루";
     }
 
     void Trainer1RBY::parseTrainer()

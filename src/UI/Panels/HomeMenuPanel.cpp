@@ -41,7 +41,7 @@ namespace UI
 
             const int box = screen.selectedBoxIndex;
             const bool inRange = box >= 0 && box < static_cast<int>(screen.trainer.boxes.size());
-            std::string boxName = (inRange && box < static_cast<int>(screen.trainer.boxNames.size())) ? screen.trainer.boxNames[box] : ("Box " + std::to_string(box + 1));
+            std::string boxName = (inRange && box < static_cast<int>(screen.trainer.boxNames.size())) ? screen.trainer.boxNames[box] : ("박스 " + std::to_string(box + 1));
             int boxNameWidth, bnH;
             framebuffer.measureText(boxName, boxNameWidth, bnH, TextStyle::Body);
             framebuffer.drawText(boxPreviewX + (boxPreviewWidth - boxNameWidth) / 2, boxPreviewY + (headerH - bnH) / 2, boxName, Colors::Text);
@@ -157,9 +157,9 @@ namespace UI
                 int menuIndex;
             };
             Pill pills[3] = {
-                {"Pokémon", std::to_string(stored) + " stored", 0},
-                {"Party", std::to_string(party) + " / 6", 1},
-                {"Storage", std::to_string(bankN) + " in bank", 2},
+                {"포켓몬", std::to_string(stored) + "마리 보관 중", 0},
+                {"파티", std::to_string(party) + " / 6", 1},
+                {"보관함", "뱅크 " + std::to_string(bankN) + "마리", 2},
             };
             const int pillH = 76, pillGap = 18;
             int panelY = 108;
@@ -195,7 +195,7 @@ namespace UI
                 const char *glyph;
                 int menuIndex;
             };
-            Icon icons[3] = {{"Items", "I", 3}, {"Trainer", "T", 4}, {"Settings", "S", 5}};
+            Icon icons[3] = {{"도구", "I", 3}, {"트레이너", "T", 4}, {"설정", "S", 5}};
             const int iconR = 42;
             const int slot = rW / 3;
             const int iconTop = panelY + 22;

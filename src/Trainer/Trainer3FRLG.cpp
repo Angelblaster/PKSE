@@ -208,7 +208,7 @@ namespace Trainer
         items.resize(POUCH_COUNT3_FRLG);
         boxNames.clear();
         for (size_t fRLG_BOXIndex = 0; fRLG_BOXIndex < FRLG_BOX_COUNT; ++fRLG_BOXIndex)
-            boxNames.push_back("Box " + std::to_string(fRLG_BOXIndex + 1));
+            boxNames.push_back("박스 " + std::to_string(fRLG_BOXIndex + 1));
 
         if (saveData.size() < FRLG_SAVE_SIZE)
         {
@@ -508,7 +508,7 @@ namespace Trainer
             readBlock(STORAGE_ID, 0x8344 + fRLG_BOXIndex * 9, nameBuf, 9);
             std::string name = g3Decode(nameBuf, 8, languageId);
             if (name.empty())
-                name = "Box " + std::to_string(fRLG_BOXIndex + 1);
+                name = "박스 " + std::to_string(fRLG_BOXIndex + 1);
             boxNames.push_back(name);
         }
         // Current box: a single byte at Storage logical offset 0, clamped defensively.

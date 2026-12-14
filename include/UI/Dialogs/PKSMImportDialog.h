@@ -24,7 +24,7 @@ namespace UI
         {
             Trainer::PKSMBankImport importer;
             std::string fileName;       // leaf name of the chosen .bnk, for the headings
-            bool previewActive = false; // "here is what this file holds" -- A imports, B cancels
+            bool previewActive = false; // "이 파일에 들어 있는 내용" -- A imports, B cancels
             bool resultActive = false;  // the outcome, or a reason the file could not be used
             bool committed = false;     // the result screen is reporting a real import
 

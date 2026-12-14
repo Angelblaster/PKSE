@@ -147,7 +147,7 @@ namespace Trainer
             if (offset + 0x22 <= saveData.size())
                 name = utf16ToUtf8(getString(&saveData[offset], 0x22));
             if (name.empty())
-                name = "Box " + std::to_string(bDSP_BOXIndex + 1);
+                name = "박스 " + std::to_string(bDSP_BOXIndex + 1);
             boxNames.push_back(name);
         }
         // Current box (single u8 in the same BoxLayout region), clamped defensively.

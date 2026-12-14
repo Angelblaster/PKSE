@@ -31,16 +31,16 @@ namespace UI
             {
                 constexpr int dialogHeight = 248;
                 const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2, y = (framebuffer.getHeight() - dialogHeight) / 2;
-                int centerY = drawDialogFrame(framebuffer, dialogX, y, dialogWidth, dialogHeight, "Unsaved Changes", Colors::Warning);
-                framebuffer.drawText(dialogX + 24, centerY, "You have unsaved changes.", Colors::Text);
-                framebuffer.drawText(dialogX + 24, centerY + 28, "Changes will be lost if you continue.", Colors::TextDim);
+                int centerY = drawDialogFrame(framebuffer, dialogX, y, dialogWidth, dialogHeight, "저장하지 않은 변경 사항", Colors::Warning);
+                framebuffer.drawText(dialogX + 24, centerY, "저장하지 않은 변경 사항이 있습니다.", Colors::Text);
+                framebuffer.drawText(dialogX + 24, centerY + 28, "계속하면 변경 사항이 사라집니다.", Colors::TextDim);
 
                 // Buttons carry their glyph (id 0 = Cancel/B, id 1 = Discard & Exit/A), no guide line.
                 screen.touchButtons.clear();
                 const int choiceButtonHeight = TouchTargetMin, cby = y + dialogHeight - choiceButtonHeight - 16;
                 const int choiceButtonWidth = (dialogWidth - 48 - 16) / 2;
-                drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, choiceButtonHeight, "B", "Cancel", 0);
-                drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, choiceButtonHeight, "A", "Discard & Exit", 1);
+                drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, choiceButtonHeight, "B", "취소", 0);
+                drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, choiceButtonHeight, "A", "버리고 나가기", 1);
                 return;
             }
 
@@ -54,11 +54,11 @@ namespace UI
             const int dialogHeight = 126 + warnH + rows * (rowH + rowGap);
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2, y = (framebuffer.getHeight() - dialogHeight) / 2;
 
-            int centerY = drawDialogFrame(framebuffer, dialogX, y, dialogWidth, dialogHeight, "Save Changes", Colors::Text);
-            framebuffer.drawText(dialogX + 24, centerY, screen.hasUnsavedChanges ? "Where should this be written?" : "No changes made. Write anyway?", screen.hasUnsavedChanges ? Colors::Text : Colors::TextDim);
+            int centerY = drawDialogFrame(framebuffer, dialogX, y, dialogWidth, dialogHeight, "변경 사항 저장", Colors::Text);
+            framebuffer.drawText(dialogX + 24, centerY, screen.hasUnsavedChanges ? "어디에 저장할까요?" : "변경 사항이 없습니다. 그래도 저장할까요?", screen.hasUnsavedChanges ? Colors::Text : Colors::TextDim);
             if (screen.illegalDataWritten)
             {
-                framebuffer.drawText(dialogX + 24, centerY + 24, "Contains values the games treat as illegal.", Color(235, 120, 120), TextStyle::Caption);
+                framebuffer.drawText(dialogX + 24, centerY + 24, "게임에서 부적법으로 취급하는 값이 들어 있습니다.", Color(235, 120, 120), TextStyle::Caption);
                 centerY += 26;
             }
             // There is deliberately no "this save contains DLC content" warning. Owning a DLC gates the
@@ -66,16 +66,16 @@ namespace UI
             // Expansion Pass can hold a Crown Tundra species traded to them and it works normally.
 
             const std::string backupName = leafOf(screen.backupDir);
-            const char *titles[4] = {"This backup", "New backup...", "Game save", "Save file"};
+            const char *titles[4] = {"이 백업", "새 백업...", "게임 세이브", "세이브 파일"};
             const std::string subs[4] = {
                 backupName,
-                "name it with the keyboard",
+                "키보드로 이름 입력",
                 // Same destination, very different act depending on where this session came from.
-                screen.loadedFromCart ? "write back to " + screen.titleName
-                                      : "REPLACES your live save with this backup",
+                screen.loadedFromCart ? screen.titleName + "에 다시 쓰기"
+                                      : "현재 게임 세이브를 이 백업으로 교체합니다",
                 // A loose file: name it, and say that the original is copied aside first, because the
                 // user is about to overwrite a file PKSE did not create and may not have another of.
-                "write back to " + leafOf(screen.backupDir) + " (a copy is kept first)",
+                leafOf(screen.backupDir) + "에 다시 쓰기 (먼저 사본을 보관)",
             };
 
             screen.touchButtons.clear();
@@ -110,19 +110,19 @@ namespace UI
             constexpr int dialogWidth = 620, h = 268;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2, y = (framebuffer.getHeight() - h) / 2;
 
-            int centerY = drawDialogFrame(framebuffer, dialogX, y, dialogWidth, h, "Write to the game save?", Color(235, 120, 120));
-            framebuffer.drawText(dialogX + 24, centerY, "This replaces " + screen.titleName + "'s save data", Colors::Text);
-            framebuffer.drawText(dialogX + 24, centerY + 26, "with backup \"" + leafOf(screen.backupDir) + "\" plus your edits.", Colors::Text);
+            int centerY = drawDialogFrame(framebuffer, dialogX, y, dialogWidth, h, "게임 세이브에 쓸까요?", Color(235, 120, 120));
+            framebuffer.drawText(dialogX + 24, centerY, screen.titleName + "의 세이브 데이터를", Colors::Text);
+            framebuffer.drawText(dialogX + 24, centerY + 26, "백업 \"" + leafOf(screen.backupDir) + "\"에 편집 내용을 더한 것으로 교체합니다.", Colors::Text);
             // Say plainly what is at risk. The user may have loaded a backup from weeks ago, in which
             // case this rolls their game back -- and the dialog is the only place that can warn them.
-            framebuffer.drawText(dialogX + 24, centerY + 60, "Any progress made since that backup will be lost.", Color(235, 120, 120));
-            framebuffer.drawText(dialogX + 24, centerY + 86, "The backup itself is written either way.", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(dialogX + 24, centerY + 60, "그 백업 이후의 진행 상황은 사라집니다.", Color(235, 120, 120));
+            framebuffer.drawText(dialogX + 24, centerY + 86, "백업 자체는 어느 쪽이든 저장됩니다.", Colors::TextDim, TextStyle::Caption);
 
             screen.touchButtons.clear();
             const int boxWidth = (dialogWidth - 60) / 2, bh = 52, by = y + h - 48 - bh - 8;
             // Glyph ON each button (B: Cancel, A: Write to game); the destructive action stays red.
-            drawEditChoiceButton(screen, framebuffer, dialogX + 20, by, boxWidth, bh, "B", "Cancel", 0);
-            drawEditChoiceButton(screen, framebuffer, dialogX + 40 + boxWidth, by, boxWidth, bh, "A", "Write to game", 1, Color(160, 60, 60), Colors::White);
+            drawEditChoiceButton(screen, framebuffer, dialogX + 20, by, boxWidth, bh, "B", "취소", 0);
+            drawEditChoiceButton(screen, framebuffer, dialogX + 40 + boxWidth, by, boxWidth, bh, "A", "게임에 쓰기", 1, Color(160, 60, 60), Colors::White);
         }
     }
 }

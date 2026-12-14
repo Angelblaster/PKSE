@@ -180,7 +180,7 @@ namespace Trainer
         {
             if (boxNames[boxIndex].empty())
             {
-                boxNames[boxIndex] = "Box " + std::to_string(boxIndex + 1);
+                boxNames[boxIndex] = "박스 " + std::to_string(boxIndex + 1);
             }
 
             for (size_t slot = 0; slot < SLOTS_PER_BOX7_LGPE; ++slot)

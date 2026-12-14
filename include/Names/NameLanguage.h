@@ -64,7 +64,11 @@ namespace Names {
     /// HIDDEN rather than shown-but-greyed. A disabled control still reads as something the user
     /// ought to be able to reach, so a row that does nothing is a question the screen keeps asking
     /// and cannot answer.
-    inline constexpr bool DISPLAY_LANGUAGE_SELECTABLE = false;
+    ///
+    /// KOREAN BUILD: true. The interface is Korean, so the name tables default to Korean (see
+    /// Utils::loadSettings) and the Settings row lets a player who wants another language's names
+    /// -- Japanese, say, to match a Japanese cartridge -- pick it.
+    inline constexpr bool DISPLAY_LANGUAGE_SELECTABLE = true;
 
     /// PKHeX resource suffix per index ("ja", "en", "fr", ...). The generators emit in this order;
     /// this is here so a reader can check the two against each other without opening a .py file.

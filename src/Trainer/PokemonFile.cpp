@@ -23,12 +23,20 @@
 #include "Encryption/Encryption9SV.h"
 #include "Enums/GameVersion.h"
 #include "Globals.h"
+#include "Names/NameLanguage.h" // LANGUAGE_INDEX_ENGLISH -> an exported file is named in English
 #include "Pokemon/Pokemon1RBY.h"
 #include "Pokemon/Pokemon2GSC.h"
 #include "Pokemon/Experience.h"
 #include "Trainer/Bank.h"
 #include "Utils/FileUtilities.h"
 #include "Utils/Logger.h"
+
+namespace Names
+{
+    // The species table read in a NAMED language rather than the display one, forward-declared the
+    // way Conversion/Convert.cpp and Pokemon/Evolution.cpp declare it.
+    const char *getSpeciesNameLocalized(uint16_t speciesId, size_t languageIndex);
+}
 
 namespace Trainer::PokemonFile
 {
@@ -315,8 +323,8 @@ namespace Trainer::PokemonFile
             if (std::find(consistentExtensions.begin(), consistentExtensions.end(), extension) != consistentExtensions.end())
                 return {};
             if (consistentExtensions.empty())
-                return "the contents of this " + extension + " file are not a format PKSE can read";
-            return "this file is named " + extension + " but its contents are a " + consistentExtensions.front() + " Pokemon (rename it to " + consistentExtensions.front() + ")";
+                return "이 " + extension + " 파일의 내용은 PKSE가 읽을 수 있는 형식이 아닙니다";
+            return "파일 확장자는 " + extension + "이지만 내용은 " + consistentExtensions.front() + " 포켓몬입니다 (확장자를 " + consistentExtensions.front() + "(으)로 바꿔 주세요)";
         }
 
         std::unique_ptr<Pokemon::Pokemon> parseUnchecked(std::span<const std::byte> bytes, const std::string &fileName, std::string *error)
@@ -325,24 +333,24 @@ namespace Trainer::PokemonFile
             const FormatSpec *formatSpec = specForExtension(namedExtension);
             if (!formatSpec)
             {
-                reportFailure(error, namedExtension.empty() ? "Pokemon file has no supported extension" : "unsupported Pokemon file extension: " + namedExtension);
+                reportFailure(error, namedExtension.empty() ? "지원하는 확장자가 없는 포켓몬 파일입니다" : "지원하지 않는 포켓몬 파일 확장자: " + namedExtension);
                 return nullptr;
             }
             const std::string extension = formatSpec->extension; // the plain name, for an .ekX too
             const bool namedEncrypted = namedExtension != extension;
             if (!sizeAllowed(*formatSpec, bytes.size()))
             {
-                std::string sizeMessage = "wrong byte size for " + extension + ": expected " + std::to_string(formatSpec->shortSize);
+                std::string sizeMessage = extension + " 파일 크기가 잘못되었습니다: 예상 " + std::to_string(formatSpec->shortSize);
                 if (formatSpec->longSize != formatSpec->shortSize)
-                    sizeMessage += " or " + std::to_string(formatSpec->longSize);
-                reportFailure(error, sizeMessage + ", got " + std::to_string(bytes.size()));
+                    sizeMessage += " 또는 " + std::to_string(formatSpec->longSize);
+                reportFailure(error, sizeMessage + "바이트, 실제 " + std::to_string(bytes.size()) + "바이트");
                 return nullptr;
             }
 
             const bool gameBoyFormat = formatSpec->group == GameVersion::RBY || formatSpec->group == GameVersion::GSC;
             if (gameBoyFormat && !validGen12Header(bytes, formatSpec->group))
             {
-                reportFailure(error, "invalid Gen 1/2 list header, level, or unsupported locale");
+                reportFailure(error, "1·2세대 목록 헤더나 레벨이 잘못되었거나 지원하지 않는 지역판입니다");
                 return nullptr;
             }
 
@@ -381,7 +389,7 @@ namespace Trainer::PokemonFile
             }
             if (!structurallyValid(pokemon))
             {
-                reportFailure(error, "Pokemon record failed structural/checksum validation");
+                reportFailure(error, "포켓몬 기록이 구조/체크섬 검사를 통과하지 못했습니다");
                 return nullptr;
             }
 
@@ -408,7 +416,11 @@ namespace Trainer::PokemonFile
 
         std::string safeSpeciesName(const Pokemon::Pokemon &pokemon)
         {
-            std::string name = pokemon.species() ? pokemon.species() : "Pokemon";
+            // THE ENGLISH NAME, whatever the screen shows. A file name keeps only ASCII letters and
+            // digits, so a Korean species name would collapse to nothing and every export would be
+            // called "Pokemon"; the English one is also what PKHeX itself names its files with.
+            const char *englishSpeciesName = Names::getSpeciesNameLocalized(pokemon.speciesID(), Names::LANGUAGE_INDEX_ENGLISH);
+            std::string name = englishSpeciesName ? englishSpeciesName : "Pokemon";
             for (char &character : name)
             {
                 const unsigned char nameByte = static_cast<unsigned char>(character);
@@ -457,7 +469,7 @@ namespace Trainer::PokemonFile
         // file written by PKSE, once, before Storage ever sees it.
         if (serialize(*bankReady, &error).empty())
         {
-            const std::string roundTripError = "native round-trip failed: " + error;
+            const std::string roundTripError = "원본 형식 왕복 검증 실패: " + error;
             reportFailure(nullptr, roundTripError);
             return {nullptr, roundTripError};
         }
@@ -470,20 +482,20 @@ namespace Trainer::PokemonFile
         const FormatSpec *fileFormat = specForExtension(lowerExtension(path));
         if (!fileFormat)
         {
-            reportFailure(&error, "unsupported Pokemon file extension");
+            reportFailure(&error, "지원하지 않는 포켓몬 파일 확장자입니다");
             return {nullptr, std::move(error)};
         }
         struct stat fileStatus{};
         if (stat(path.c_str(), &fileStatus) != 0 || !S_ISREG(fileStatus.st_mode) || fileStatus.st_size < 0 || !sizeAllowed(*fileFormat, static_cast<size_t>(fileStatus.st_size)))
         {
-            reportFailure(&error, "Pokemon file has an unexpected size");
+            reportFailure(&error, "포켓몬 파일 크기가 예상과 다릅니다");
             return {nullptr, std::move(error)};
         }
         size_t byteCount = 0;
         uint8_t *fileContents = Utils::readAllBytes(path.c_str(), &byteCount);
         if (!fileContents)
         {
-            reportFailure(&error, "could not read Pokemon file");
+            reportFailure(&error, "포켓몬 파일을 읽을 수 없습니다");
             return {nullptr, std::move(error)};
         }
 
@@ -498,7 +510,7 @@ namespace Trainer::PokemonFile
         const GameVersion bankGroup = Bank::groupAsBanked(pokemon.getGameGroup());
         if (bankGroup == GameVersion::Invalid)
         {
-            reportFailure(error, "Pokemon format cannot be stored in the PKSE Bank");
+            reportFailure(error, "이 포켓몬 형식은 PKSE 뱅크에 저장할 수 없습니다");
             return nullptr;
         }
 
@@ -510,7 +522,7 @@ namespace Trainer::PokemonFile
             auto bankCopy = pokemon.clone();
             if (!bankCopy)
             {
-                reportFailure(error, "Pokemon entity does not support cloning");
+                reportFailure(error, "이 포켓몬 데이터는 복제할 수 없습니다");
                 return nullptr;
             }
             // A Gen 1/2 file written from a BOX record carries the party body with every stat 0
@@ -530,7 +542,7 @@ namespace Trainer::PokemonFile
         const size_t bankSize = Bank::recordSizeFor(bankGroup);
         if (bankSize == 0)
         {
-            reportFailure(error, "PKSE Bank has no record size for this Pokemon format");
+            reportFailure(error, "PKSE 뱅크에 이 포켓몬 형식의 기록 크기 정보가 없습니다");
             return nullptr;
         }
         if (pokemon.getDataSize() == bankSize)
@@ -538,7 +550,7 @@ namespace Trainer::PokemonFile
             auto bankCopy = pokemon.clone();
             if (!bankCopy)
             {
-                reportFailure(error, "Pokemon entity does not support cloning");
+                reportFailure(error, "이 포켓몬 데이터는 복제할 수 없습니다");
                 return nullptr;
             }
             if (error)
@@ -547,7 +559,7 @@ namespace Trainer::PokemonFile
         }
         if (pokemon.getDataSize() > bankSize)
         {
-            reportFailure(error, "Pokemon record is larger than the PKSE Bank format");
+            reportFailure(error, "포켓몬 기록이 PKSE 뱅크 형식보다 큽니다");
             return nullptr;
         }
 
@@ -569,7 +581,7 @@ namespace Trainer::PokemonFile
         std::byte *encrypted = Bank::encryptRecord(bankGroup, partyRecord, pokemon.encryptionConstant());
         if (!encrypted)
         {
-            reportFailure(error, "Pokemon format has no Bank promotion serializer");
+            reportFailure(error, "이 포켓몬 형식은 뱅크용으로 변환할 수 없습니다");
             return nullptr;
         }
 
@@ -577,7 +589,7 @@ namespace Trainer::PokemonFile
         delete[] encrypted;
         if (!promoted)
         {
-            reportFailure(error, "could not construct party-sized Pokemon record for the Bank");
+            reportFailure(error, "뱅크용 파티 크기 포켓몬 기록을 만들 수 없습니다");
             return nullptr;
         }
 
@@ -585,7 +597,7 @@ namespace Trainer::PokemonFile
         promoted->refreshChecksum();
         if (!promoted->isStructurallyValid())
         {
-            reportFailure(error, "party-sized Bank record failed structural/checksum validation");
+            reportFailure(error, "뱅크용 파티 크기 기록이 구조/체크섬 검사를 통과하지 못했습니다");
             return nullptr;
         }
 
@@ -600,19 +612,19 @@ namespace Trainer::PokemonFile
         const FormatSpec *formatSpec = specForExtension(extension);
         if (!formatSpec)
         {
-            reportFailure(error, "Pokemon entity format has no supported native extension");
+            reportFailure(error, "이 포켓몬 형식에 맞는 파일 확장자가 없습니다");
             return {};
         }
         if (!sizeAllowed(*formatSpec, pokemon.getDataSize()))
         {
-            reportFailure(error, "Pokemon entity size does not match its native file format");
+            reportFailure(error, "포켓몬 데이터 크기가 파일 형식과 맞지 않습니다");
             return {};
         }
 
         auto exportCopy = pokemon.clone();
         if (!exportCopy)
         {
-            reportFailure(error, "Pokemon entity does not support cloning");
+            reportFailure(error, "이 포켓몬 데이터는 복제할 수 없습니다");
             return {};
         }
         // These formats may have cached party stats but no party level on box exports.
@@ -624,7 +636,7 @@ namespace Trainer::PokemonFile
         exportCopy->refreshChecksum();
         if (!exportCopy->isStructurallyValid())
         {
-            reportFailure(error, "Pokemon entity is not structurally valid after checksum refresh");
+            reportFailure(error, "체크섬 갱신 후 포켓몬 데이터 구조가 올바르지 않습니다");
             return {};
         }
 
@@ -636,12 +648,12 @@ namespace Trainer::PokemonFile
         auto roundTripped = parseUnchecked(fileBytes, extension, &verifyError);
         if (!roundTripped)
         {
-            reportFailure(error, "export verification failed: " + verifyError);
+            reportFailure(error, "내보내기 검증 실패: " + verifyError);
             return {};
         }
         if (roundTripped->getDataSize() != exportCopy->getDataSize() || std::memcmp(roundTripped->getData().data(), decryptedBytes.data(), decryptedBytes.size()) != 0)
         {
-            reportFailure(error, "export verification changed Pokemon bytes after native reparse");
+            reportFailure(error, "내보내기 검증 중 다시 읽은 포켓몬 데이터가 달라졌습니다");
             return {};
         }
 
@@ -676,12 +688,12 @@ namespace Trainer::PokemonFile
     {
         if (path.empty())
         {
-            reportFailure(error, "export path is empty");
+            reportFailure(error, "내보낼 경로가 비어 있습니다");
             return false;
         }
         if (fileExists(path))
         {
-            reportFailure(error, "export path already exists");
+            reportFailure(error, "내보낼 경로에 이미 파일이 있습니다");
             return false;
         }
 
@@ -696,7 +708,7 @@ namespace Trainer::PokemonFile
         FILE *file = std::fopen(temporaryPath.c_str(), "wb");
         if (!file)
         {
-            reportFailure(error, "could not open temporary export file");
+            reportFailure(error, "임시 내보내기 파일을 열 수 없습니다");
             return false;
         }
 
@@ -706,7 +718,7 @@ namespace Trainer::PokemonFile
         if (written != fileBytes.size() || flushResult != 0 || closeResult != 0)
         {
             std::remove(temporaryPath.c_str());
-            reportFailure(error, "could not write complete Pokemon export");
+            reportFailure(error, "포켓몬 내보내기 파일을 끝까지 쓰지 못했습니다");
             return false;
         }
 
@@ -718,14 +730,14 @@ namespace Trainer::PokemonFile
         if (!verified)
         {
             std::remove(temporaryPath.c_str());
-            reportFailure(error, "Pokemon export failed disk read-back verification");
+            reportFailure(error, "내보낸 포켓몬 파일을 다시 읽어 검증하지 못했습니다");
             return false;
         }
 
         if (std::rename(temporaryPath.c_str(), path.c_str()) != 0)
         {
             std::remove(temporaryPath.c_str());
-            reportFailure(error, "could not promote verified Pokemon export");
+            reportFailure(error, "검증된 내보내기 파일을 최종 위치로 옮기지 못했습니다");
             return false;
         }
 

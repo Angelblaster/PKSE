@@ -44,8 +44,8 @@ namespace Trainer
     inline const PouchInfo1RBY &getPouchInfo1RBY(PouchType1RBY type)
     {
         static const PouchInfo1RBY pouches[] = {
-            {PouchType1RBY::Items, "Items", 20},
-            {PouchType1RBY::PCItems, "PC Items", 50},
+            {PouchType1RBY::Items, "도구", 20},
+            {PouchType1RBY::PCItems, "PC 도구", 50},
         };
         int index = static_cast<int>(type);
         if (index < 0 || index >= static_cast<int>(POUCH_COUNT1_RBY))

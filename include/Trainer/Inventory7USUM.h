@@ -37,13 +37,13 @@ namespace Trainer
     inline constexpr int POUCH_COUNT7_USUM = 7;
 
     inline constexpr PouchLayout7USUM POUCHES7_USUM[POUCH_COUNT7_USUM] = {
-        {"Items", 0x000, 427, 999},
-        {"Medicine", 0xb74, 60, 999},
-        {"TMs/HMs", 0x9c4, 108, 1},
-        {"Berries", 0xc64, 67, 999},
-        {"Key Items", 0x6ac, 198, 1},
-        {"Z-Crystals", 0xd70, 35, 1},
-        {"Battle", 0xdfc, 11, 999},
+        {"도구", 0x000, 427, 999},
+        {"회복 도구", 0xb74, 60, 999},
+        {"기술머신·비전머신", 0x9c4, 108, 1},
+        {"나무열매", 0xc64, 67, 999},
+        {"중요한 물건", 0x6ac, 198, 1},
+        {"Z크리스탈", 0xd70, 35, 1},
+        {"배틀 도구", 0xdfc, 11, 999},
     };
 
 

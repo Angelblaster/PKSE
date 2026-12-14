@@ -52,7 +52,7 @@ namespace UI
             if (screen.selectedBoxIndex < 0 || screen.selectedBoxIndex >= static_cast<int>(screen.trainer.boxes.size()))
             {
                 framebuffer.drawRoundedRect(boxPokemonX, boxPokemonY, boxPokemonWidth, boxPokemonHeight, 16, Colors::Border, 1);
-                framebuffer.drawText(boxPokemonX + 20, boxPokemonY + 70, "No box data available", Colors::TextDim);
+                framebuffer.drawText(boxPokemonX + 20, boxPokemonY + 70, "박스 데이터가 없습니다", Colors::TextDim);
                 return;
             }
 
@@ -62,7 +62,7 @@ namespace UI
             framebuffer.drawFilledRect(boxPokemonX, boxPokemonY + headerH - 16, boxPokemonWidth, 16, Colors::AccentDim);
 
             // Centered box-name pill.
-            std::string boxName = screen.selectedBoxIndex < static_cast<int>(screen.trainer.boxNames.size()) ? screen.trainer.boxNames[screen.selectedBoxIndex] : ("Box " + std::to_string(screen.selectedBoxIndex + 1));
+            std::string boxName = screen.selectedBoxIndex < static_cast<int>(screen.trainer.boxNames.size()) ? screen.trainer.boxNames[screen.selectedBoxIndex] : ("박스 " + std::to_string(screen.selectedBoxIndex + 1));
             int boxNameWidth, bnH;
             framebuffer.measureText(boxName, boxNameWidth, bnH, TextStyle::Body);
             const int pillW = std::min(boxPokemonWidth - 160, boxNameWidth + 44);
@@ -247,8 +247,8 @@ namespace UI
             framebuffer.drawFilledRect(boxSummaryPanelX, boxSummaryPanelY + headerH - 16, boxSummaryPanelWidth, 16, Colors::AccentDim);
             {
                 int textWidth, textHeight;
-                framebuffer.measureText("Summary", textWidth, textHeight, TextStyle::Body);
-                framebuffer.drawText(boxSummaryPanelX + (boxSummaryPanelWidth - textWidth) / 2, boxSummaryPanelY + (headerH - textHeight) / 2, "Summary", Colors::Text);
+                framebuffer.measureText("요약", textWidth, textHeight, TextStyle::Body);
+                framebuffer.drawText(boxSummaryPanelX + (boxSummaryPanelWidth - textWidth) / 2, boxSummaryPanelY + (headerH - textHeight) / 2, "요약", Colors::Text);
             }
 
             // Resolve the selected Pokemon (must be entered + occupied).
@@ -264,7 +264,7 @@ namespace UI
             {
                 // A kept Gen 1/2 entry PKSE cannot read is named, but has nothing to summarise.
                 const bool unmappedSelected = screen.detailViewActive && screen.selectedItemIndex >= 0 && screen.trainer.isBoxSlotUnmapped(static_cast<size_t>(screen.selectedBoxIndex), static_cast<size_t>(screen.selectedItemIndex));
-                const char *summaryText = unmappedSelected ? UNMAPPED_SLOT_LABEL : "No Pokémon selected";
+                const char *summaryText = unmappedSelected ? UNMAPPED_SLOT_LABEL : "선택된 포켓몬이 없습니다";
                 int textWidth, textHeight;
                 framebuffer.measureText(summaryText, textWidth, textHeight, TextStyle::Caption);
                 framebuffer.drawText(boxSummaryPanelX + (boxSummaryPanelWidth - textWidth) / 2, boxSummaryPanelY + boxSummaryPanelHeight / 2, summaryText, Colors::TextDim, TextStyle::Caption);
@@ -340,7 +340,7 @@ namespace UI
             const int hexCy = summaryRowY + hexR + 32;
             framebuffer.drawStatHexagon(hexCx, hexCy, hexR, statValues, 6, 255.0f, Color(Colors::Accent.red, Colors::Accent.green, Colors::Accent.blue, 110), Colors::Border, Colors::Accent);
             // Vertex labels: "ABBR value", anchored by side.
-            static const char *statAbbreviations[6] = {"HP", "Atk", "Def", "Spe", "SpD", "SpA"};
+            static const char *statAbbreviations[6] = {"HP", "공격", "방어", "스피드", "특방", "특공"};
             static const double axisAngles[6] = {90, 30, -30, 270, 210, 150};
             const double piRadians = 3.14159265358979323846;
             for (int index = 0; index < 6; ++index)
@@ -368,9 +368,9 @@ namespace UI
                 framebuffer.drawText(boxSummaryPanelX + boxSummaryPanelWidth - 18 - valueWidth, infoRowY, value, Colors::Text, TextStyle::Caption);
                 infoRowY += 20;
             };
-            infoRow("Nature", getNatureName(p->nature()));
-            infoRow("Ability", getAbilityName(p->ability()));
-            infoRow("Held Item", p->heldItem() ? std::string(Names::getItemNameFor(p->getGameGroup(), p->heldItem())) : std::string("None"));
+            infoRow("성격", getNatureName(p->nature()));
+            infoRow("특성", getAbilityName(p->ability()));
+            infoRow("지닌 물건", p->heldItem() ? std::string(Names::getItemNameFor(p->getGameGroup(), p->heldItem())) : std::string("없음"));
             // ORIGIN STAMP. A box always belongs to the open save, so that save is the title
             // context a versionless PK1/PK2 borrows -- see UI::originStampLabel.
             {
@@ -379,7 +379,7 @@ namespace UI
                 // nothing to draw and nothing to invent; they are named in text instead, which they
                 // can be because they carry a version byte. Gen 1/2 are the mirror image: no version
                 // byte, so the console is the only thing actually known and the mark stands alone.
-                framebuffer.drawText(boxSummaryPanelX + 18, infoRowY, "Origin", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(boxSummaryPanelX + 18, infoRowY, "만난 게임", Colors::TextDim, TextStyle::Caption);
                 int originRightEdge = boxSummaryPanelX + boxSummaryPanelWidth - 18;
                 Sprite *markSprite = SpriteManager::getOriginMarkSprite(Trainer::originMarkFor(*p), Colors::Text);
                 if (markSprite != nullptr && markSprite->data != nullptr)
@@ -422,12 +422,12 @@ namespace UI
             {
                 const Legality::Report summaryReport = Legality::analyze(*p, p->getGameGroup());
                 const bool clean = summaryReport.ok();
-                const std::string verdict = clean ? std::string("Legality: no problems found") : "Legality: " + std::to_string(summaryReport.problemCount()) + " issue(s)";
+                const std::string verdict = clean ? std::string("적법성: 문제 없음") : "적법성: 문제 " + std::to_string(summaryReport.problemCount()) + "건";
                 framebuffer.drawText(boxSummaryPanelX + 18, bottomRowY, verdict, clean ? Colors::LegalityClean : Colors::LegalityProblem, TextStyle::Caption);
             }
 
             // Edit hint + whole-panel tap target (opens the editor for the selected slot).
-            const char *hint = "A / tap: Edit";
+            const char *hint = "A / 터치: 편집";
             int hintWidth, hintHeight;
             framebuffer.measureText(hint, hintWidth, hintHeight, TextStyle::Caption);
             framebuffer.drawText(boxSummaryPanelX + boxSummaryPanelWidth - 18 - hintWidth, bottomRowY, hint, Colors::Accent, TextStyle::Caption);

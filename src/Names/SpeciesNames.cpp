@@ -8,7 +8,7 @@
 // NanoVG fallback, which is what makes the gender signs drawable, and the console's
 // shared fonts cover the Japanese, Korean and Chinese tables below.
 //
-// Index 0 is "None" (PKSE's empty slot), where PKHeX has "Egg".
+// Index 0 is "없음" (PKSE's empty slot), where PKHeX has "Egg".
 #include <cstdint>
 #include <cstddef>
 
@@ -16,7 +16,7 @@
 
 namespace Names {
     static const char* const SPECIES_NAMES_JA[] = {
-        "None",
+        "없음",
         "フシギダネ",
         "フシギソウ",
         "フシギバナ",
@@ -1044,7 +1044,7 @@ namespace Names {
         "モモワロウ",
     };
     static const char* const SPECIES_NAMES_EN[] = {
-        "None",
+        "없음",
         "Bulbasaur",
         "Ivysaur",
         "Venusaur",
@@ -2072,7 +2072,7 @@ namespace Names {
         "Pecharunt",
     };
     static const char* const SPECIES_NAMES_FR[] = {
-        "None",
+        "없음",
         "Bulbizarre",
         "Herbizarre",
         "Florizarre",
@@ -3100,7 +3100,7 @@ namespace Names {
         "Pêchaminus",
     };
     static const char* const SPECIES_NAMES_IT[] = {
-        "None",
+        "없음",
         "Bulbasaur",
         "Ivysaur",
         "Venusaur",
@@ -4128,7 +4128,7 @@ namespace Names {
         "Pecharunt",
     };
     static const char* const SPECIES_NAMES_DE[] = {
-        "None",
+        "없음",
         "Bisasam",
         "Bisaknosp",
         "Bisaflor",
@@ -5156,7 +5156,7 @@ namespace Names {
         "Infamomo",
     };
     static const char* const SPECIES_NAMES_ES[] = {
-        "None",
+        "없음",
         "Bulbasaur",
         "Ivysaur",
         "Venusaur",
@@ -6184,7 +6184,7 @@ namespace Names {
         "Pecharunt",
     };
     static const char* const SPECIES_NAMES_KO[] = {
-        "None",
+        "없음",
         "이상해씨",
         "이상해풀",
         "이상해꽃",
@@ -7212,7 +7212,7 @@ namespace Names {
         "복숭악동",
     };
     static const char* const SPECIES_NAMES_ZH_HANS[] = {
-        "None",
+        "없음",
         "妙蛙种子",
         "妙蛙草",
         "妙蛙花",
@@ -8240,7 +8240,7 @@ namespace Names {
         "桃歹郎",
     };
     static const char* const SPECIES_NAMES_ZH_HANT[] = {
-        "None",
+        "없음",
         "妙蛙種子",
         "妙蛙草",
         "妙蛙花",

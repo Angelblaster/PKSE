@@ -54,7 +54,7 @@ namespace UI
         // so label it honestly rather than always promising a new backup.
         BackupInfo newBackupOption;
         newBackupOption.timestamp = "";
-        newBackupOption.displayName = g_autoBackupEnabled ? "Load from Title (Create New Backup)" : "Load from Title (Working Copy)";
+        newBackupOption.displayName = g_autoBackupEnabled ? "게임에서 불러오기 (새 백업 만들기)" : "게임에서 불러오기 (작업용 사본)";
         backups.push_back(newBackupOption);
 
         for (const auto &timestamp : backupDirs)
@@ -219,18 +219,18 @@ namespace UI
         // the card edge. (Was a bare "- 46", which sat flush against the taller bar.)
         const int cardH = framebuffer.getHeight() - CARD_Y - NAV_BAR_HEIGHT - 12;
         framebuffer.drawCard(CARD_X, CARD_Y, CARD_W, cardH);
-        framebuffer.drawText(CARD_X + 18, CARD_Y + 14, "Save Backups", Colors::Text, TextStyle::Heading);
+        framebuffer.drawText(CARD_X + 18, CARD_Y + 14, "세이브 백업", Colors::Text, TextStyle::Heading);
         framebuffer.drawHDivider(CARD_X + 18, CARD_Y + 50, CARD_W - 36);
 
         drawBackupList(framebuffer);
 
         if (selectedIndex > 0)
         {
-            drawNavBar(framebuffer, "A: Select  |  X: Delete  |  B: Back");
+            drawNavBar(framebuffer, "A: 선택  |  X: 삭제  |  B: 뒤로");
         }
         else
         {
-            drawNavBar(framebuffer, "A: Select  |  B: Back");
+            drawNavBar(framebuffer, "A: 선택  |  B: 뒤로");
         }
 
         // Transient failure notice, centred just above the nav bar (same treatment as the editor's).
@@ -275,8 +275,8 @@ namespace UI
         const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
         const int dialogY = (framebuffer.getHeight() - h) / 2;
 
-        int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "Delete Backup?", Colors::Warning);
-        framebuffer.drawText(dialogX + 24, centerY, "This action cannot be undone.", Colors::TextDim);
+        int centerY = Dialogs::drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "백업을 삭제할까요?", Colors::Warning);
+        framebuffer.drawText(dialogX + 24, centerY, "되돌릴 수 없습니다.", Colors::TextDim);
         if (deleteConfirmationIndex >= 0 && deleteConfirmationIndex < (int)backups.size())
         {
             framebuffer.drawText(dialogX + 24, centerY + 28, backups[deleteConfirmationIndex].displayName, Colors::Text);
@@ -286,8 +286,8 @@ namespace UI
         // update() can hit-test taps next frame.
         const int buttonHeight = TouchTargetMin, by = dialogY + h - buttonHeight - 16, bw = (dialogWidth - 48 - 16) / 2;
         const int cancelX = dialogX + 24, delX = dialogX + dialogWidth - 24 - bw;
-        drawGlyphButton(framebuffer, cancelX, by, bw, buttonHeight, "B", "Cancel", Colors::PanelAlt, Colors::Text, pendingTapButtonId == 0);
-        drawGlyphButton(framebuffer, delX, by, bw, buttonHeight, "A", "Delete", Colors::Red, Colors::White, pendingTapButtonId == 1);
+        drawGlyphButton(framebuffer, cancelX, by, bw, buttonHeight, "B", "취소", Colors::PanelAlt, Colors::Text, pendingTapButtonId == 0);
+        drawGlyphButton(framebuffer, delX, by, bw, buttonHeight, "A", "삭제", Colors::Red, Colors::White, pendingTapButtonId == 1);
         deleteCancelBtn = {cancelX, by, bw, buttonHeight};
         deleteDeleteBtn = {delX, by, bw, buttonHeight};
     }

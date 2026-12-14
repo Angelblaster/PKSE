@@ -547,17 +547,17 @@ namespace Save
     const char *describeUnreadableSaveContainer(const std::vector<uint8_t> &fileBytes) noexcept
     {
         if (startsWith(fileBytes, RETROARCH_RZIP_MAGIC))
-            return "was compressed by RetroArch. Turn off Settings > Saving > SaveRAM Compression, then save in the game again";
+            return "RetroArch로 압축된 세이브입니다. RetroArch의 설정 > 저장 > SaveRAM 압축을 끄고 게임에서 다시 저장해 주세요";
         if (startsWith(fileBytes, NOCASH_GBA_MAGIC) && startsWith(fileBytes, NOCASH_SAVE_ENTRY_ID, NOCASH_GBA_HEADER_SIZE) && fileBytes.size() >= NOCASH_GBA_HEADER_SIZE + NOCASH_ENTRY_HEADER_SIZE && readUInt32At(fileBytes, NOCASH_GBA_HEADER_SIZE + 4) == NOCASH_LZ)
-            return "was compressed by no$gba. Set its SAV/SNA File Format option to Uncompressed, then save in the game again";
+            return "no$gba로 압축된 세이브입니다. SAV/SNA File Format 옵션을 Uncompressed로 바꾸고 게임에서 다시 저장해 주세요";
         if (fileBytes.size() >= 4 && std::find(std::begin(GOOMBA_STATE_IDS), std::end(GOOMBA_STATE_IDS), readUInt32At(fileBytes, 0)) != std::end(GOOMBA_STATE_IDS))
-            return "is a Goomba Color save, which keeps the game's save compressed. PKSE cannot read those yet";
+            return "Goomba Color 세이브입니다. 게임 세이브를 압축해 두는 형식이라 PKSE에서 아직 읽을 수 없습니다";
         if (startsWith(fileBytes, RETRON_5_MAGIC))
-            return "is a Retron 5 save, which keeps the game's save compressed. PKSE cannot read those yet";
+            return "Retron 5 세이브입니다. 게임 세이브를 압축해 두는 형식이라 PKSE에서 아직 읽을 수 없습니다";
         if (startsWith(fileBytes, ZIP_MAGIC))
-            return "is a ZIP archive. Extract the save from it, then open that";
+            return "ZIP 압축 파일입니다. 안의 세이브 파일을 풀어서 그 파일을 열어 주세요";
         if (startsWith(fileBytes, DISA_MAGIC, DISA_MAGIC_OFFSET))
-            return "is a whole 3DS save container. Export the save with Checkpoint or JKSM and open its main file";
+            return "3DS 세이브 컨테이너 전체입니다. Checkpoint나 JKSM으로 세이브를 내보낸 뒤 main 파일을 열어 주세요";
         return nullptr;
     }
 }

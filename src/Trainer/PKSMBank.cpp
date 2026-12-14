@@ -358,27 +358,27 @@ namespace Trainer
         switch (static_cast<PKSMGen>(bankTag))
         {
         case PKSMGen::Gen1:
-            return "Gen 1";
+            return "1세대";
         case PKSMGen::Gen2:
-            return "Gen 2";
+            return "2세대";
         case PKSMGen::Gen3:
-            return "Gen 3";
+            return "3세대";
         case PKSMGen::Gen4:
-            return "Gen 4";
+            return "4세대";
         case PKSMGen::Gen5:
-            return "Gen 5";
+            return "5세대";
         case PKSMGen::Gen6:
-            return "Gen 6";
+            return "6세대";
         case PKSMGen::Gen7:
-            return "Gen 7";
+            return "7세대";
         case PKSMGen::LGPE:
             return "Let's Go";
         case PKSMGen::Gen8:
-            return "Gen 8";
+            return "8세대";
         case PKSMGen::Gen9:
-            return "Gen 9";
+            return "9세대";
         default:
-            return "Unknown";
+            return "알 수 없음";
         }
     }
 
@@ -407,11 +407,11 @@ namespace Trainer
             // just back-to-back Gen 6 box records -- so name it rather than calling the file garbage.
             if (size >= LEGACY_BIN_RECORD && size % LEGACY_BIN_RECORD == 0 && (size / LEGACY_BIN_RECORD) % SLOTS_PER_BOX == 0)
             {
-                importReport.error = "This is a pre-2019 PKSM bank.bin. It holds Gen 6 records only, which PKSE has no format for.";
+                importReport.error = "2019년 이전 PKSM의 bank.bin입니다. 6세대 기록만 들어 있어 PKSE에 해당 형식이 없습니다.";
             }
             else
             {
-                importReport.error = "Not a PKSM bank file (the PKSMBANK marker is missing).";
+                importReport.error = "PKSM 뱅크 파일이 아닙니다 (PKSMBANK 표시가 없습니다).";
             }
             return false;
         }
@@ -440,7 +440,7 @@ namespace Trainer
             boxes = ((size - V1_HEADER) / V12_ENTRY + SLOTS_PER_BOX - 1) / SLOTS_PER_BOX;
             break;
         default:
-            importReport.error = "Unsupported PKSM bank version " + std::to_string(version) + " -- it was written by a newer PKSM than this build knows about.";
+            importReport.error = "지원하지 않는 PKSM 뱅크 버전 " + std::to_string(version) + "입니다 -- 이 빌드보다 새로운 PKSM으로 만든 파일입니다.";
             return false;
         }
         importReport.containerVersion = version;
@@ -457,7 +457,7 @@ namespace Trainer
 
         if (boxes == 0)
         {
-            importReport.error = "The bank file is empty or truncated -- it holds no Pokemon records.";
+            importReport.error = "뱅크 파일이 비었거나 잘려 있습니다 -- 포켓몬 기록이 없습니다.";
             return false;
         }
 

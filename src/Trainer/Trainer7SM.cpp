@@ -251,7 +251,7 @@ namespace Trainer
         for (size_t boxIndex = 0; boxIndex < getBoxCount(); ++boxIndex)
         {
             const std::u16string name = readUtf16Field(l + boxIndex * BL_NAME_BYTES, BL_NAME_BYTES / 2, false);
-            boxNames[boxIndex] = name.empty() ? ("Box " + std::to_string(boxIndex + 1)) : utf16ToUtf8(name);
+            boxNames[boxIndex] = name.empty() ? ("박스 " + std::to_string(boxIndex + 1)) : utf16ToUtf8(name);
         }
     }
 

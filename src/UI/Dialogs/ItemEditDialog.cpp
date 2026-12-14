@@ -25,7 +25,7 @@ namespace UI
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - h) / 2;
 
-            int centerY = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "Edit Item", Colors::Text);
+            int centerY = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "도구 편집", Colors::Text);
 
             // Resolve the item name via the visible list (selectedItemIndex indexes visible items).
             // Gen 3 ids are a SEPARATE id space from the modern one -- resolving a FireRed bag item
@@ -33,7 +33,7 @@ namespace UI
             // already branched; this dialog did not, so the two disagreed on screen.
             // The item id space is per-generation; the group decides which table names it.
             const Enums::GameVersion itemGroup = screen.trainer.getGameGroup();
-            std::string itemName = "Unknown Item";
+            std::string itemName = "알 수 없는 도구";
             if (screen.selectedCategory >= 0 && screen.selectedCategory < static_cast<int>(screen.trainer.items.size()))
             {
                 const auto &pouch = screen.trainer.items[screen.selectedCategory];
@@ -49,9 +49,9 @@ namespace UI
 
             // ITEM label + the pouch's max stack (so the cap is visible instead of the value just refusing
             // to rise -- e.g. a key item stuck at "1 / max 1").
-            framebuffer.drawText(dialogX + 24, centerY, "ITEM", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(dialogX + 24, centerY, "도구", Colors::TextDim, TextStyle::Caption);
             {
-                const std::string capacity = "max " + std::to_string(screen.currentItemMaxCount());
+                const std::string capacity = "최대 " + std::to_string(screen.currentItemMaxCount());
                 int captionWidth, ch;
                 framebuffer.measureText(capacity, captionWidth, ch, TextStyle::Caption);
                 framebuffer.drawText(dialogX + dialogWidth - 24 - captionWidth, centerY, capacity, Colors::TextDim, TextStyle::Caption);
@@ -82,9 +82,9 @@ namespace UI
             drawEditStepRow(screen, framebuffer, dialogX, dialogWidth, cby - 58 - 14, 58);
 
             const int choiceButtonWidth = 160, gap = 16;
-            drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, choiceButtonHeight, "B", "Cancel", 0);
-            drawEditChoiceButton(screen, framebuffer, dialogX + 24 + choiceButtonWidth + gap, cby, choiceButtonWidth, choiceButtonHeight, "Y", "Remove", 2);
-            drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, choiceButtonHeight, "A", "Confirm", 1);
+            drawEditChoiceButton(screen, framebuffer, dialogX + 24, cby, choiceButtonWidth, choiceButtonHeight, "B", "취소", 0);
+            drawEditChoiceButton(screen, framebuffer, dialogX + 24 + choiceButtonWidth + gap, cby, choiceButtonWidth, choiceButtonHeight, "Y", "빼기", 2);
+            drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, cby, choiceButtonWidth, choiceButtonHeight, "A", "확인", 1);
         }
 
         // Confirm before deleting the selected item from the Items list. Mirrors the storage
@@ -94,7 +94,7 @@ namespace UI
         {
             // The item id space is per-generation; the group decides which table names it.
             const Enums::GameVersion itemGroup = screen.trainer.getGameGroup();
-            std::string itemName = "this item";
+            std::string itemName = "이 도구";
             if (screen.selectedCategory >= 0 && screen.selectedCategory < static_cast<int>(screen.trainer.items.size()))
             {
                 const auto &pouch = screen.trainer.items[screen.selectedCategory];
@@ -109,16 +109,16 @@ namespace UI
             constexpr int dialogWidth = 540, h = 226;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - h) / 2;
-            int centerY = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "Remove Item", Colors::Red);
-            framebuffer.drawText(dialogX + 28, centerY, "Remove " + itemName + "?", Colors::Text);
-            framebuffer.drawText(dialogX + 28, centerY + 34, "It will be taken out of this pocket.", Colors::TextDim, TextStyle::Caption);
+            int centerY = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "도구 빼기", Colors::Red);
+            framebuffer.drawText(dialogX + 28, centerY, itemName + "을(를) 뺄까요?", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY + 34, "이 포켓에서 빠집니다.", Colors::TextDim, TextStyle::Caption);
 
             screen.touchButtons.clear();
             const int boxWidth = 190, bh = TouchTargetMin, by = dialogY + h - bh - 18;
             const int remX = dialogX + dialogWidth - boxWidth - 20;   // right = Remove (id 1 -> A)
             const int cancelX = remX - boxWidth - 16; // left  = Cancel (id 0 -> B)
-            drawEditChoiceButton(screen, framebuffer, cancelX, by, boxWidth, bh, "B", "Cancel", 0, Colors::PanelAlt);
-            drawEditChoiceButton(screen, framebuffer, remX, by, boxWidth, bh, "A", "Remove", 1, Colors::Red, Colors::White);
+            drawEditChoiceButton(screen, framebuffer, cancelX, by, boxWidth, bh, "B", "취소", 0, Colors::PanelAlt);
+            drawEditChoiceButton(screen, framebuffer, remX, by, boxWidth, bh, "A", "빼기", 1, Colors::Red, Colors::White);
         }
 
         void drawAddAllItemsDialog(TrainerViewScreen &screen, PKSEFramebuffer &framebuffer)
@@ -126,16 +126,16 @@ namespace UI
             constexpr int dialogWidth = 600, dialogHeight = 440;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - dialogHeight) / 2;
-            const int contentTop = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "Add All Items", Colors::Text);
+            const int contentTop = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "모든 도구 추가", Colors::Text);
 
             screen.touchButtons.clear();
 
-            framebuffer.drawText(dialogX + 24, contentTop, "AMOUNT TO ADD TO EACH ITEM", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(dialogX + 24, contentTop, "도구마다 추가할 개수", Colors::TextDim, TextStyle::Caption);
             const std::string amountText = std::to_string(screen.addAllItemsAmount);
             int amountWidth, amountHeight;
             framebuffer.measureText(amountText, amountWidth, amountHeight, TextStyle::Title);
             framebuffer.drawText(dialogX + (dialogWidth - amountWidth) / 2, contentTop + 24, amountText, Colors::Accent, TextStyle::Title);
-            const std::string limitText = "Each item stops at the most the game allows.";
+            const std::string limitText = "각 도구는 게임이 허용하는 최대 개수까지만 늘어납니다.";
             int limitWidth, limitHeight;
             framebuffer.measureText(limitText, limitWidth, limitHeight, TextStyle::Caption);
             framebuffer.drawText(dialogX + (dialogWidth - limitWidth) / 2, contentTop + 24 + amountHeight + 4, limitText, Colors::TextDim, TextStyle::Caption);
@@ -144,9 +144,9 @@ namespace UI
             const int switchX = dialogX + 24, switchY = contentTop + 110, switchWidth = dialogWidth - 48, switchHeight = 42;
             framebuffer.drawFilledRoundedRect(switchX, switchY, switchWidth, switchHeight, 8, Colors::PanelAlt);
             framebuffer.drawRoundedRect(switchX, switchY, switchWidth, switchHeight, 8, Colors::Border, 1);
-            framebuffer.drawText(switchX + 16, switchY + (switchHeight - framebuffer.lineHeight(TextStyle::Body)) / 2, "Include Key Items", Colors::Text);
+            framebuffer.drawText(switchX + 16, switchY + (switchHeight - framebuffer.lineHeight(TextStyle::Body)) / 2, "중요한 물건 포함", Colors::Text);
             {
-                const char *switchStateText = screen.addAllItemsIncludesKeyItems ? "On" : "Off";
+                const char *switchStateText = screen.addAllItemsIncludesKeyItems ? "켬" : "끔";
                 int stateWidth, stateHeight;
                 framebuffer.measureText(switchStateText, stateWidth, stateHeight, TextStyle::Body);
                 const int glyphWidth = buttonGlyphWidth(framebuffer, "X");
@@ -157,19 +157,19 @@ namespace UI
             screen.touchButtons.push_back({41, switchX, switchY, switchWidth, switchHeight});
             if (screen.addAllItemsIncludesKeyItems)
             {
-                framebuffer.drawText(switchX, switchY + switchHeight + 8, "Key items given early can skip or break story events.", Colors::Warning, TextStyle::Caption);
+                framebuffer.drawText(switchX, switchY + switchHeight + 8, "중요한 물건을 미리 얻으면 스토리 이벤트를 건너뛰거나 망가뜨릴 수 있습니다.", Colors::Warning, TextStyle::Caption);
             }
             else
             {
-                framebuffer.drawText(switchX, switchY + switchHeight + 8, "Key items are left out.", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(switchX, switchY + switchHeight + 8, "중요한 물건은 제외합니다.", Colors::TextDim, TextStyle::Caption);
             }
 
             const int choiceButtonHeight = TouchTargetMin, choiceButtonTop = dialogY + dialogHeight - choiceButtonHeight - 14;
             drawEditStepRow(screen, framebuffer, dialogX, dialogWidth, choiceButtonTop - 58 - 14, 58);
 
             const int choiceButtonWidth = 180;
-            drawEditChoiceButton(screen, framebuffer, dialogX + 24, choiceButtonTop, choiceButtonWidth, choiceButtonHeight, "B", "Cancel", 0);
-            drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, choiceButtonTop, choiceButtonWidth, choiceButtonHeight, "A", "Add", 1);
+            drawEditChoiceButton(screen, framebuffer, dialogX + 24, choiceButtonTop, choiceButtonWidth, choiceButtonHeight, "B", "취소", 0);
+            drawEditChoiceButton(screen, framebuffer, dialogX + dialogWidth - 24 - choiceButtonWidth, choiceButtonTop, choiceButtonWidth, choiceButtonHeight, "A", "추가", 1);
         }
     }
 }

@@ -93,13 +93,13 @@ namespace Trainer
         // Short enough to sit in the details row that shows them -- that column is the only place
         // a refusal is displayed, and a sentence there would run into the label beside it.
         case TradeDonorRefusal::NoHandler:
-            return "No handler field";
+            return "소유자 필드 없음";
         case TradeDonorRefusal::CannotTrade:
-            return "Game cannot trade";
+            return "교환할 수 없는 게임";
         case TradeDonorRefusal::SameTrainer:
-            return "That is the OT";
+            return "어버이와 같은 트레이너";
         case TradeDonorRefusal::NameUnstorable:
-            return "Name will not fit";
+            return "이름을 저장할 수 없음";
         }
         return "";
     }

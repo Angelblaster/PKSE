@@ -60,6 +60,16 @@ namespace Enums
         return languageId < (sizeof(names) / sizeof(names[0])) ? names[languageId] : "-";
     }
 
+    /// Korean name for a stored language id, for the SCREEN only. getLanguageName() stays English
+    /// because the event log writes it, and a log is read against PKSE's English sources.
+    inline const char *getLanguageDisplayName(uint8_t languageId)
+    {
+        static const char *const names[] = {
+            "-", "일본어", "영어", "프랑스어", "이탈리아어", "독일어",
+            "-", "스페인어", "한국어", "중국어(간체)", "중국어(번체)", "스페인어(중남미)"};
+        return languageId < (sizeof(names) / sizeof(names[0])) ? names[languageId] : "-";
+    }
+
     /**
      * Whether a game in `group` was ever released in `languageId`.
      *

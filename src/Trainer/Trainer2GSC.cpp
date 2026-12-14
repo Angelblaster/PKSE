@@ -43,11 +43,11 @@ namespace Trainer
         // Indexed by the GEN2_POUCH_* constants. Stacks stop at 99 (PKHeX PlayerBag2). Key Items
         // are 1: the pouch stores ids only, so a count has nowhere to go.
         constexpr PouchInfo2GSC POUCHES2_GSC[] = {
-            {"TMs/HMs", CAP_TMHM, 99},
-            {"Items", CAP_ITEM, 99},
-            {"Key Items", CAP_KEY, 1},
-            {"Balls", CAP_BALL, 99},
-            {"PC Items", CAP_PC, 99},
+            {"기술머신·비전머신", CAP_TMHM, 99},
+            {"도구", CAP_ITEM, 99},
+            {"중요한 물건", CAP_KEY, 1},
+            {"몬스터볼", CAP_BALL, 99},
+            {"PC 도구", CAP_PC, 99},
         };
         constexpr int POUCH_COUNT2_GSC = static_cast<int>(std::size(POUCHES2_GSC));
 
@@ -194,7 +194,7 @@ namespace Trainer
 
     std::string Trainer2GSC::gameTitle() const
     {
-        return offsets && offsets->crystal ? "Pokemon Crystal" : "Pokemon Gold/Silver";
+        return offsets && offsets->crystal ? "포켓몬스터 크리스탈" : "포켓몬스터 금/은";
     }
 
     GameVersion Trainer2GSC::getGameVersion() const noexcept
@@ -371,7 +371,7 @@ namespace Trainer
             if (nameOffset + boxNameWidth() > saveData.size())
                 break;
             std::string name = readText(&saveData[nameOffset], boxNameWidth(), offset.japanese);
-            boxNames[boxIndex] = name.empty() ? ("Box " + std::to_string(boxIndex + 1)) : name;
+            boxNames[boxIndex] = name.empty() ? ("박스 " + std::to_string(boxIndex + 1)) : name;
         }
     }
 

@@ -12,6 +12,9 @@
  * picker's search from having to learn the file browser's -- same key, same matching rule, same box
  * on screen, across the set.
  *
+ * KOREAN: a term typed in Hangul also matches by 초성 ("ㅍㅋㅊ" finds 피카츄) and while its last
+ * syllable is still being composed ("핔" on the way to "피카") -- see Utils/HangulText.h.
+ *
  * HOW A QUERY MATCHES. Case-insensitively, and EVERY whitespace-separated term must appear
  * somewhere in the label -- order-independent, so "couple nursery" finds "Nursery Couple". Someone
  * who half-remembers a name should not have to remember its word order too. Substring rather than

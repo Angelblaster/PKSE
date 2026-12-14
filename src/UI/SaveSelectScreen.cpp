@@ -70,13 +70,13 @@ namespace UI
                 }
                 else
                 {
-                    entry.name = "Unknown User";
+                    entry.name = "알 수 없는 사용자";
                 }
                 accountProfileClose(&profile);
             }
             else
             {
-                entry.name = "Unknown User";
+                entry.name = "알 수 없는 사용자";
             }
 
             loadTitlesForUser(entry);
@@ -107,7 +107,7 @@ namespace UI
         if (users.empty())
         {
             UserEntry defaultUser;
-            defaultUser.name = "No users found";
+            defaultUser.name = "사용자를 찾을 수 없습니다";
             memset(&defaultUser.accountUid, 0, sizeof(AccountUid));
             users.push_back(std::move(defaultUser));
         }
@@ -460,7 +460,7 @@ namespace UI
         userRects.clear();
 
         framebuffer.clear(Colors::Background);
-        drawTitleBar(framebuffer, "Pokémon Save Editor   v" + VERSION_STRING);
+        drawTitleBar(framebuffer, "포켓몬 세이브 에디터   v" + VERSION_STRING);
 
         const UserEntry *u = currentUser();
 
@@ -483,7 +483,7 @@ namespace UI
             int nameLineHeight = framebuffer.lineHeight(TextStyle::Title);
             framebuffer.drawText(nameX, avY + 6, u->name, Colors::Text, TextStyle::Title);
             int saveCount = (int)u->titles.size();
-            std::string subtitleText = std::to_string(saveCount) + (saveCount == 1 ? " Pokémon save" : " Pokémon saves");
+            std::string subtitleText = "포켓몬 세이브 " + std::to_string(saveCount) + "개";
             framebuffer.drawText(nameX, avY + 6 + nameLineHeight + 4, subtitleText, Colors::TextDim, TextStyle::Caption);
         }
 
@@ -513,7 +513,7 @@ namespace UI
         int count = titleCount();
         if (count == 0)
         {
-            const char *message = "No Pokémon saves found for this user";
+            const char *message = "이 사용자의 포켓몬 세이브를 찾을 수 없습니다";
             int messageWidth, mh;
             framebuffer.measureText(message, messageWidth, mh, TextStyle::Body);
             framebuffer.drawText((framebuffer.getWidth() - messageWidth) / 2, GRID_Y + 120, message, Colors::TextDim, TextStyle::Body);
@@ -582,13 +582,13 @@ namespace UI
         if (const Dialogs::KeyboardState *keyboard = Dialogs::activeKeyboard())
             drawNavBar(framebuffer, keyboard->navHint());
         else if (fileBrowser.active && fileBrowser.showFavorites)
-            drawNavBar(framebuffer, "Up/Down: Move  |  A: Go to Folder  |  ZR: Remove Favorite  |  B: Back");
+            drawNavBar(framebuffer, "Up/Down: 이동  |  A: 폴더로 가기  |  ZR: 즐겨찾기 해제  |  B: 뒤로");
         else if (fileBrowser.active)
-            drawNavBar(framebuffer, fileBrowser.isCurrentFolderFavorite() ? "Up/Down: Move  |  L/R: Page  |  A: Open  |  Y: Search  |  X: All Files  |  ZL: Favorites  |  ZR: Unfavorite  |  B: Up / Close" : "Up/Down: Move  |  L/R: Page  |  A: Open  |  Y: Search  |  X: All Files  |  ZL: Favorites  |  ZR: Add Favorite  |  B: Up / Close");
+            drawNavBar(framebuffer, fileBrowser.isCurrentFolderFavorite() ? "Up/Down: 이동  |  L/R: 페이지  |  A: 열기  |  Y: 검색  |  X: 모든 파일  |  ZL: 즐겨찾기  |  ZR: 즐겨찾기 해제  |  B: 위로 / 닫기" : "Up/Down: 이동  |  L/R: 페이지  |  A: 열기  |  Y: 검색  |  X: 모든 파일  |  ZL: 즐겨찾기  |  ZR: 즐겨찾기 추가  |  B: 위로 / 닫기");
         else if (users.size() > 1)
-            drawNavBar(framebuffer, SELF_TEST_AVAILABLE ? "A: Select  |  L/R: Switch User  |  Y: Open Save File  |  -: Self Test  |  +: Exit" : "A: Select  |  L/R: Switch User  |  Y: Open Save File  |  +: Exit");
+            drawNavBar(framebuffer, SELF_TEST_AVAILABLE ? "A: 선택  |  L/R: 사용자 전환  |  Y: 세이브 파일 열기  |  -: 자체 테스트  |  +: 종료" : "A: 선택  |  L/R: 사용자 전환  |  Y: 세이브 파일 열기  |  +: 종료");
         else
-            drawNavBar(framebuffer, SELF_TEST_AVAILABLE ? "A: Select  |  Y: Open Save File  |  -: Self Test  |  +: Exit" : "A: Select  |  Y: Open Save File  |  +: Exit");
+            drawNavBar(framebuffer, SELF_TEST_AVAILABLE ? "A: 선택  |  Y: 세이브 파일 열기  |  -: 자체 테스트  |  +: 종료" : "A: 선택  |  Y: 세이브 파일 열기  |  +: 종료");
     }
 
     void SaveSelectScreen::openFileBrowser()
@@ -596,7 +596,7 @@ namespace UI
         // Start where the last save was picked, else where a Game Boy save plausibly is. Emulators
         // on the Switch keep saves beside their ROMs, and PKSE's own backup tree is the other
         // likely home; the browser falls through to the first of these that exists.
-        fileBrowser.open("Open a Save File", "Save files", {Utils::lastFolder(Utils::LastFolderKind::SaveFiles), "sdmc:/PKSE/saves/", "sdmc:/PKSE/", "sdmc:/roms/", "sdmc:/retroarch/saves/", "sdmc:/emulators/", "sdmc:/"}, Save::saveFileExtensions(), Save::saveFileExactNames());
+        fileBrowser.open("세이브 파일 열기", "세이브 파일", {Utils::lastFolder(Utils::LastFolderKind::SaveFiles), "sdmc:/PKSE/saves/", "sdmc:/PKSE/", "sdmc:/roms/", "sdmc:/retroarch/saves/", "sdmc:/emulators/", "sdmc:/"}, Save::saveFileExtensions(), Save::saveFileExactNames());
         logEventToFile("OPENSAVE action=BROWSE dir=\"" + fileBrowser.directory + "\"");
     }
 
@@ -632,7 +632,7 @@ namespace UI
             // Search. refresh() re-lists the folder through the query, so an empty
             // query -- the shared "clear" gesture -- simply lists it all again. Not while typing:
             // refresh() re-reads the folder off the card, which a big folder cannot do per key.
-            if (fileBrowser.search.promptForQuery("Files", ListSearch::FilterTiming::OnAccept))
+            if (fileBrowser.search.promptForQuery("파일", ListSearch::FilterTiming::OnAccept))
             {
                 fileBrowser.returnTo.clear();
                 fileBrowser.refresh();
@@ -682,7 +682,7 @@ namespace UI
         uint8_t *bytes = Utils::readAllBytes(picked.c_str(), &length);
         if (!bytes)
         {
-            fileBrowser.status = "Couldn't read \"" + pickedName + "\".";
+            fileBrowser.status = "\"" + pickedName + "\" 파일을 읽을 수 없습니다.";
             logEventToFile("OPENSAVE action=PICK file=\"" + picked + "\" result=UNREADABLE");
             return;
         }
@@ -692,7 +692,7 @@ namespace UI
         std::unique_ptr<Trainer::Trainer> openedTrainer = Save::openExternalSave(std::move(fileBytes), picked, &selectedFileLabel, &refusalText);
         if (!openedTrainer)
         {
-            fileBrowser.status = "\"" + pickedName + "\" " + refusalText + ".";
+            fileBrowser.status = "\"" + pickedName + "\": " + refusalText + ".";
             logEventToFile("OPENSAVE action=PICK file=\"" + picked + "\" size=" + std::to_string(length) + " result=UNRECOGNISED reason=\"" + refusalText + "\"");
             return;
         }

@@ -156,14 +156,14 @@ namespace Trainer
     inline const PouchInfo8BDSP &getPouchInfo8BDSP(PouchType8BDSP type)
     {
         static const PouchInfo8BDSP pouches[] = {
-            {PouchType8BDSP::Medicine, "Medicines"},
-            {PouchType8BDSP::Balls, "Poké Balls"},
-            {PouchType8BDSP::BattleItems, "Battle Items"},
-            {PouchType8BDSP::Berries, "Berries"},
-            {PouchType8BDSP::Items, "Other Items"},
-            {PouchType8BDSP::TMs, "TMs"},
-            {PouchType8BDSP::Treasure, "Treasures"},
-            {PouchType8BDSP::KeyItems, "Key Items"}};
+            {PouchType8BDSP::Medicine, "회복 도구"},
+            {PouchType8BDSP::Balls, "몬스터볼"},
+            {PouchType8BDSP::BattleItems, "배틀 도구"},
+            {PouchType8BDSP::Berries, "나무열매"},
+            {PouchType8BDSP::Items, "기타 도구"},
+            {PouchType8BDSP::TMs, "기술머신"},
+            {PouchType8BDSP::Treasure, "보물"},
+            {PouchType8BDSP::KeyItems, "중요한 물건"}};
         return pouches[static_cast<int>(type)];
     }
 }

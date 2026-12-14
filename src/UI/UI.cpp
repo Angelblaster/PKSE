@@ -178,12 +178,12 @@ namespace UI
                         // Tell the user and stay put. Returning here (the old behaviour) dropped them
                         // back at the save picker with no message, which is exactly what pressing B
                         // does -- so a failed backup was indistinguishable from a cancel.
-                        backupScreen.reportFailure("Couldn't create the backup. Check SD card space and try again.");
+                        backupScreen.reportFailure("백업을 만들지 못했습니다. SD 카드 용량을 확인하고 다시 시도해 주세요.");
                         continue;
                     }
                     if (!handleTrainerView(userUid, titleId, titleName, backupPath, true)) // read from the live save
                     {
-                        backupScreen.reportFailure("Couldn't read this save - it is damaged, incomplete or was never saved in-game. Nothing was opened or written.");
+                        backupScreen.reportFailure("이 세이브를 읽지 못했습니다. 손상되었거나 불완전하거나 게임에서 한 번도 저장하지 않은 세이브입니다. 아무것도 열거나 쓰지 않았습니다.");
                         continue;
                     }
                 }
@@ -192,7 +192,7 @@ namespace UI
                     logInfoToFile("Loading existing backup", backupScreen.getSelectedBackupPath().c_str());
                     if (!handleTrainerView(userUid, titleId, titleName, backupScreen.getSelectedBackupPath(), false))
                     {
-                        backupScreen.reportFailure("Couldn't read the save in that backup - it is damaged or incomplete. Nothing was opened or written.");
+                        backupScreen.reportFailure("그 백업의 세이브를 읽지 못했습니다. 손상되었거나 불완전합니다. 아무것도 열거나 쓰지 않았습니다.");
                         continue;
                     }
                 }

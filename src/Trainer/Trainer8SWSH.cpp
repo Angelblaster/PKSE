@@ -215,14 +215,14 @@ namespace Trainer
 
                 if (boxName.empty())
                 {
-                    boxName = "Box " + std::to_string(boxIndex + 1);
+                    boxName = "박스 " + std::to_string(boxIndex + 1);
                 }
 
                 boxNames[boxIndex] = boxName;
             }
             else
             {
-                boxNames[boxIndex] = "Box " + std::to_string(boxIndex + 1);
+                boxNames[boxIndex] = "박스 " + std::to_string(boxIndex + 1);
             }
         }
     }

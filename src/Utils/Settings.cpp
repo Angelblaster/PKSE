@@ -90,7 +90,12 @@ namespace Utils
         // explicit `language=` line below then overrides it, so a choice once made is kept even if
         // it happens to equal the system language. A console set to a language the Pokemon games
         // have never shipped in (Dutch, Portuguese, Russian) falls back to English, as they do.
-        Names::setDisplayLanguage(Names::systemLanguageIndex());
+        //
+        // KOREAN BUILD: the default is Korean, whatever the console is set to. The whole interface is
+        // Korean here, and English species and move names inside a Korean screen read as untranslated
+        // rather than as a choice -- so the name tables follow the interface until the user picks
+        // another language from Settings.
+        Names::setDisplayLanguage(static_cast<size_t>(Names::NameLanguage::Korean));
 
         // No config yet -> keep the compiled-in defaults, but still fall through to the language
         // pin below. Returning early here skipped it, which is the FIRST run on every console --
@@ -163,7 +168,10 @@ namespace Utils
                 if (*value != '\0' && !isFavoriteFolder(value))
                     g_favoriteFolders.push_back(value);
             }
-            else if (strcmp(key, "language") == 0)
+            // `nameLanguage`, not the upstream `language` key. Upstream PKSE pins English and still
+            // WRITES `language=en` on every save, so that line records no choice at all -- honouring
+            // it would turn the names back to English for everyone who ran upstream PKSE first.
+            else if (strcmp(key, "nameLanguage") == 0)
             {
                 // Stored as the PKHeX resource suffix ("fr", "zh-Hant") rather than an index, so
                 // the file stays readable and a future reordering of the table cannot silently
@@ -181,7 +189,8 @@ namespace Utils
         if (f)
             fclose(f);
 
-        // Pin English while the language is not user-selectable. Everything above still runs --
+        // Pin English while the language is not user-selectable (it IS selectable in the Korean
+        // build, so this never fires there). Everything above still runs --
         // the console is still asked, an existing `language=` line is still honoured -- so
         // re-enabling the feature is deleting this block and nothing else. See NameLanguage.h for
         // why a manual override was the wrong control and what replaces it.
@@ -207,7 +216,7 @@ namespace Utils
         fprintf(f, "moveWarn=%d\n", g_moveWarn ? 1 : 0);
         fprintf(f, "injectToGame=%d\n", g_injectToGameSave ? 1 : 0);
         fprintf(f, "debugLogging=%d\n", g_debugLogging ? 1 : 0);
-        fprintf(f, "language=%s\n", Names::nameLanguageSuffix(Names::displayLanguageIndex()));
+        fprintf(f, "nameLanguage=%s\n", Names::nameLanguageSuffix(Names::displayLanguageIndex()));
         if (!g_lastSaveFolder.empty())
             fprintf(f, "lastSaveFolder=%s\n", g_lastSaveFolder.c_str());
         if (!g_lastImportFolder.empty())

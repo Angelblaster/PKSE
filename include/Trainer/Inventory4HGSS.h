@@ -29,14 +29,14 @@ namespace Trainer
     inline constexpr int POUCH_COUNT4_HGSS = 8;
 
     inline constexpr PouchLayout4HGSS POUCHES4_HGSS[POUCH_COUNT4_HGSS] = {
-        {"Items", 0x000, 165, 999},
-        {"Key Items", 0x294, 50, 1},
-        {"TMs/HMs", 0x35c, 100, 99},
-        {"Mail", 0x4f0, 12, 999},
-        {"Medicine", 0x520, 40, 999},
-        {"Berries", 0x5c0, 64, 999},
-        {"Poke Balls", 0x6c0, 24, 999},
-        {"Battle Items", 0x720, 30, 999},
+        {"도구", 0x000, 165, 999},
+        {"중요한 물건", 0x294, 50, 1},
+        {"기술머신·비전머신", 0x35c, 100, 99},
+        {"메일", 0x4f0, 12, 999},
+        {"회복 도구", 0x520, 40, 999},
+        {"나무열매", 0x5c0, 64, 999},
+        {"몬스터볼", 0x6c0, 24, 999},
+        {"배틀 도구", 0x720, 30, 999},
     };
 
 }

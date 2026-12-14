@@ -27,11 +27,11 @@ namespace Trainer
     inline constexpr int POUCH_COUNT6_ORAS = 5;
 
     inline constexpr PouchLayout6ORAS POUCHES6_ORAS[POUCH_COUNT6_ORAS] = {
-        {"Items", 0x000, 400, 999},
-        {"Key Items", 0x640, 96, 1},
-        {"TMs/HMs", 0x7c0, 108, 1},
-        {"Medicine", 0x970, 64, 999},
-        {"Berries", 0xa70, 67, 999}, // PKHeX ItemStorage6XY.Berry: the bytes after it are not the pouch
+        {"도구", 0x000, 400, 999},
+        {"중요한 물건", 0x640, 96, 1},
+        {"기술머신·비전머신", 0x7c0, 108, 1},
+        {"회복 도구", 0x970, 64, 999},
+        {"나무열매", 0xa70, 67, 999}, // PKHeX ItemStorage6XY.Berry: the bytes after it are not the pouch
     };
 
 }

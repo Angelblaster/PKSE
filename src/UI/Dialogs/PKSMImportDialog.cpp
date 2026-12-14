@@ -43,7 +43,7 @@ namespace UI
                         continue;
                     const bool isImportable = Trainer::pksmGenImportable(static_cast<uint32_t>(pKSM_GENIndex));
                     const std::string label = std::string("   ") + Trainer::pksmGenName(static_cast<uint32_t>(pKSM_GENIndex));
-                    const std::string value = std::to_string(report.perGen[pKSM_GENIndex]) + (isImportable ? "   import" : "   no PKSE format");
+                    const std::string value = std::to_string(report.perGen[pKSM_GENIndex]) + (isImportable ? "   가져옴" : "   PKSE 형식 없음");
                     used += statRow(framebuffer, genTableX, genTableY + used, genTableWidth, label, value, isImportable ? Colors::Text : Colors::TextDim, isImportable ? Colors::Text : Colors::TextDim);
                 }
                 return used;
@@ -86,13 +86,13 @@ namespace UI
             const int cardX = (framebuffer.getWidth() - cardWidth) / 2;
             const int cardY = cardTop(framebuffer, cardHeight);
 
-            int centerY = drawDialogFrame(framebuffer, cardX, cardY, cardWidth, cardHeight, "Import from PKSM Bank", Colors::Text);
+            int centerY = drawDialogFrame(framebuffer, cardX, cardY, cardWidth, cardHeight, "PKSM 뱅크에서 가져오기", Colors::Text);
             const int centerX = cardX + 28, cw = cardWidth - 56;
 
             framebuffer.drawText(centerX, centerY, screen.pksmImport.fileName, Colors::Accent, TextStyle::Body);
             centerY += 34;
 
-            framebuffer.drawText(centerX, centerY, "PKSM bank v" + std::to_string(r.containerVersion) + "  -  " + std::to_string(r.sourceBoxes) + " boxes, " + std::to_string(r.occupied) + " Pokemon stored", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(centerX, centerY, "PKSM 뱅크 v" + std::to_string(r.containerVersion) + "  -  박스 " + std::to_string(r.sourceBoxes) + "개, 포켓몬 " + std::to_string(r.occupied) + "마리 보관", Colors::TextDim, TextStyle::Caption);
             centerY += 26;
 
             centerY += drawGenTable(framebuffer, centerX, centerY, cw, r);
@@ -103,41 +103,41 @@ namespace UI
             // The headline: how many arrive, and into how many boxes. Each PKSM box that holds anything
             // is copied whole into an empty bank box, so the box count is what decides whether it fits --
             // not the Pokemon count.
-            framebuffer.drawText(centerX, centerY, std::to_string(r.importable) + " Pokemon will be added, filling " + std::to_string(r.sourceBoxesUsed) + (r.sourceBoxesUsed == 1 ? " empty bank box." : " empty bank boxes."), Colors::Text, TextStyle::Body);
+            framebuffer.drawText(centerX, centerY, "포켓몬 " + std::to_string(r.importable) + "마리를 추가해 빈 뱅크 박스 " + std::to_string(r.sourceBoxesUsed) + "개를 채웁니다.", Colors::Text, TextStyle::Body);
             centerY += 30;
 
             if (r.sourceBoxesUsed > screen.emptyBankBoxCount())
             {
-                framebuffer.drawText(centerX, centerY, "Only " + std::to_string(screen.emptyBankBoxCount()) + " bank boxes are empty; the rest will go into any free slots.", Colors::Warning, TextStyle::Caption);
+                framebuffer.drawText(centerX, centerY, "빈 뱅크 박스가 " + std::to_string(screen.emptyBankBoxCount()) + "개뿐이라 나머지는 아무 빈 슬롯에나 들어갑니다.", Colors::Warning, TextStyle::Caption);
                 centerY += 24;
             }
 
             if (noteSkip)
             {
-                framebuffer.drawText(centerX, centerY, std::to_string(r.unsupported) + " will be skipped - PKSE has no format for their generation.", Colors::Warning, TextStyle::Caption);
+                framebuffer.drawText(centerX, centerY, std::to_string(r.unsupported) + "마리는 건너뜁니다 - PKSE에 해당 세대 형식이 없습니다.", Colors::Warning, TextStyle::Caption);
                 centerY += 24;
             }
             if (noteDamage)
             {
-                framebuffer.drawText(centerX, centerY, std::to_string(r.damaged) + " records could not be read and will be skipped.", Colors::Warning, TextStyle::Caption);
+                framebuffer.drawText(centerX, centerY, "기록 " + std::to_string(r.damaged) + "개는 읽을 수 없어 건너뜁니다.", Colors::Warning, TextStyle::Caption);
                 centerY += 24;
             }
             if (noteG3)
             {
-                framebuffer.drawText(centerX, centerY, std::to_string(r.gen3NonFRLG) + " Gen 3 records list an origin other than FireRed/LeafGreen.", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(centerX, centerY, "3세대 기록 " + std::to_string(r.gen3NonFRLG) + "개의 출신이 파이어레드·리프그린이 아닙니다.", Colors::TextDim, TextStyle::Caption);
                 centerY += 24;
-                framebuffer.drawText(centerX, centerY, "They import and behave normally; PKSE has no encounter data for them.", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(centerX, centerY, "정상적으로 가져와지고 동작하지만, PKSE에 해당 인카운터 데이터가 없습니다.", Colors::TextDim, TextStyle::Caption);
                 centerY += 24;
             }
 
             centerY += 4;
-            framebuffer.drawText(centerX, centerY, "Nothing is written until you choose Save when leaving Storage.", Colors::TextDim, TextStyle::Caption);
+            framebuffer.drawText(centerX, centerY, "보관함을 나갈 때 저장을 선택하기 전까지는 아무것도 기록되지 않습니다.", Colors::TextDim, TextStyle::Caption);
 
             // Buttons. Ids match the storage dialogs' convention: 0 = cancel, 1 = confirm.
             const int buttonY = cardY + cardHeight - BUTTON_HEIGHT - 16, bw = (cw - 16) / 2;
             screen.touchButtons.clear();
-            drawEditChoiceButton(screen, framebuffer, centerX, buttonY, bw, BUTTON_HEIGHT, "B", "Cancel", 0);
-            drawEditChoiceButton(screen, framebuffer, centerX + bw + 16, buttonY, bw, BUTTON_HEIGHT, "A", "Import", 1, Colors::Primary, Colors::PrimaryText);
+            drawEditChoiceButton(screen, framebuffer, centerX, buttonY, bw, BUTTON_HEIGHT, "B", "취소", 0);
+            drawEditChoiceButton(screen, framebuffer, centerX + bw + 16, buttonY, bw, BUTTON_HEIGHT, "A", "가져오기", 1, Colors::Primary, Colors::PrimaryText);
         }
 
         void drawPKSMImportResult(TrainerViewScreen &screen, PKSEFramebuffer &framebuffer)
@@ -151,18 +151,18 @@ namespace UI
             std::string title, headline;
             if (failed)
             {
-                title = "Can't Import This File";
+                title = "이 파일은 가져올 수 없습니다";
                 headline = r.error;
             }
             else if (!state.committed)
             {
-                title = "Nothing to Import";
-                headline = "This bank holds no Pokemon in a format PKSE can store.";
+                title = "가져올 것이 없습니다";
+                headline = "이 뱅크에는 PKSE가 저장할 수 있는 형식의 포켓몬이 없습니다.";
             }
             else
             {
-                title = "Import Complete";
-                headline = std::to_string(r.placed) + " Pokemon added to the bank.";
+                title = "가져오기 완료";
+                headline = "포켓몬 " + std::to_string(r.placed) + "마리를 뱅크에 추가했습니다.";
             }
 
             struct Row
@@ -175,18 +175,18 @@ namespace UI
             {
                 if (state.committed)
                 {
-                    rows.push_back({"Bank boxes used", std::to_string(r.boxesUsed), false});
+                    rows.push_back({"사용한 뱅크 박스", std::to_string(r.boxesUsed), false});
                     if (r.namesCarried)
-                        rows.push_back({"Box names carried over", std::to_string(r.namesCarried), false});
+                        rows.push_back({"가져온 박스 이름", std::to_string(r.namesCarried), false});
                     if (r.scattered)
-                        rows.push_back({"Placed in free slots (no empty box left)", std::to_string(r.scattered), true});
+                        rows.push_back({"빈 슬롯에 배치 (빈 박스 없음)", std::to_string(r.scattered), true});
                     if (r.overflow)
-                        rows.push_back({"Didn't fit - bank is full", std::to_string(r.overflow), true});
+                        rows.push_back({"들어가지 못함 - 뱅크가 가득 참", std::to_string(r.overflow), true});
                 }
                 if (r.unsupported)
-                    rows.push_back({"Skipped - no PKSE format", std::to_string(r.unsupported), true});
+                    rows.push_back({"건너뜀 - PKSE 형식 없음", std::to_string(r.unsupported), true});
                 if (r.damaged)
-                    rows.push_back({"Skipped - unreadable record", std::to_string(r.damaged), true});
+                    rows.push_back({"건너뜀 - 읽을 수 없는 기록", std::to_string(r.damaged), true});
             }
 
             // Wrap the headline by hand: an error string can be a sentence and a half.
@@ -244,7 +244,7 @@ namespace UI
             if (tail)
             {
                 centerY += 8;
-                framebuffer.drawText(centerX, centerY, "Choose Save when you leave Storage to keep them.", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(centerX, centerY, "보관함을 나갈 때 저장을 선택해야 유지됩니다.", Colors::TextDim, TextStyle::Caption);
             }
 
             const int buttonY = cardY + cardHeight - BUTTON_HEIGHT - 16, bw = 220;
@@ -252,7 +252,7 @@ namespace UI
             screen.touchButtons.clear();
             // The only button on this dialog, so it takes the cancel id -- there is nothing to
             // confirm, just an outcome to dismiss.
-            drawEditChoiceButton(screen, framebuffer, boxX, buttonY, bw, BUTTON_HEIGHT, "A", "OK", 0, Colors::Primary, Colors::PrimaryText);
+            drawEditChoiceButton(screen, framebuffer, boxX, buttonY, bw, BUTTON_HEIGHT, "A", "확인", 0, Colors::Primary, Colors::PrimaryText);
         }
     }
 }

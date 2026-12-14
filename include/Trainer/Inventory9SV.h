@@ -101,16 +101,16 @@ namespace Trainer
     inline const PouchInfo9SV &getPouchInfo9SV(PouchType9SV type)
     {
         static const PouchInfo9SV pouches[] = {
-            {PouchType9SV::Medicine, "Medicines"},
-            {PouchType9SV::Balls, "Poké Balls"},
-            {PouchType9SV::BattleItems, "Battle Items"},
-            {PouchType9SV::Berries, "Berries"},
-            {PouchType9SV::Other, "Other Items"},
-            {PouchType9SV::TMs, "TMs"},
-            {PouchType9SV::Material, "TM Materials"},
-            {PouchType9SV::Treasure, "Treasures"},
-            {PouchType9SV::Ingredients, "Picnic Items"},
-            {PouchType9SV::KeyItems, "Key Items"}};
+            {PouchType9SV::Medicine, "회복 도구"},
+            {PouchType9SV::Balls, "몬스터볼"},
+            {PouchType9SV::BattleItems, "배틀 도구"},
+            {PouchType9SV::Berries, "나무열매"},
+            {PouchType9SV::Other, "기타 도구"},
+            {PouchType9SV::TMs, "기술머신"},
+            {PouchType9SV::Material, "기술머신 재료"},
+            {PouchType9SV::Treasure, "보물"},
+            {PouchType9SV::Ingredients, "피크닉 도구"},
+            {PouchType9SV::KeyItems, "중요한 물건"}};
         return pouches[static_cast<int>(type)];
     }
 }

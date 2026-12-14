@@ -132,7 +132,7 @@ namespace UI
         {
             title = windowTitle;
             this->filterLabel = filterLabel;
-            noFilteredFilesMessage = "No " + toLower(filterLabel) + " here. Press X to show every file.";
+            noFilteredFilesMessage = "여기에는 " + toLower(filterLabel) + "이 없습니다. X를 누르면 모든 파일을 표시합니다.";
             extensions.clear();
             for (const auto &e : exts)
                 extensions.push_back(toLower(e));
@@ -203,7 +203,7 @@ namespace UI
             DIR *d = opendir(directory.c_str());
             if (!d)
             {
-                status = "Couldn't open that folder.";
+                status = "그 폴더를 열 수 없습니다.";
                 selectedIndex = scroll = 0;
                 return;
             }
@@ -348,7 +348,7 @@ namespace UI
                 // favorites list gone, and the way back to it would be ZL with nothing said.
                 if (!directoryExists(e.name))
                 {
-                    status = "That folder isn't on the SD card. ZR removes it from your favorites.";
+                    status = "그 폴더가 SD 카드에 없습니다. ZR을 누르면 즐겨찾기에서 지웁니다.";
                     return false;
                 }
                 directory = e.name;
@@ -458,7 +458,7 @@ namespace UI
             // folder carries a star in front of it, which is all ZR changes on screen.
             if (entryStatus.showFavorites)
             {
-                framebuffer.drawText(dialogX + 24, dialogY + 54, "Favorite folders", Colors::TextDim, TextStyle::Caption);
+                framebuffer.drawText(dialogX + 24, dialogY + 54, "즐겨찾기 폴더", Colors::TextDim, TextStyle::Caption);
             }
             else
             {
@@ -474,7 +474,7 @@ namespace UI
                 framebuffer.drawText(pathLeft, dialogY + 54, fitPathFromLeft(framebuffer, entryStatus.directory, dialogWidth - 220 - (pathLeft - dialogX - 24)), Colors::TextDim, TextStyle::Caption);
             }
             {
-                const std::string mode = entryStatus.showFavorites ? "Favorites" : entryStatus.showAllFiles ? "All files" : entryStatus.filterLabel;
+                const std::string mode = entryStatus.showFavorites ? "즐겨찾기" : entryStatus.showAllFiles ? "모든 파일" : entryStatus.filterLabel;
                 int messageWidth, mh;
                 framebuffer.measureText(mode, messageWidth, mh, TextStyle::Caption);
                 const int panelWidth = messageWidth + 26, ph = 26;
@@ -497,17 +497,17 @@ namespace UI
                 const int messageY = listY + (hasParentRow ? rowH : 0);
                 if (entryStatus.showFavorites)
                 {
-                    framebuffer.drawText(dialogX + 32, messageY + 14, "No favorite folders yet.", Colors::TextDim);
-                    framebuffer.drawText(dialogX + 32, messageY + 14 + framebuffer.lineHeight(TextStyle::Body) + 4, "Open a folder and press ZR to add it here.", Colors::TextDim, TextStyle::Caption);
+                    framebuffer.drawText(dialogX + 32, messageY + 14, "아직 즐겨찾기한 폴더가 없습니다.", Colors::TextDim);
+                    framebuffer.drawText(dialogX + 32, messageY + 14 + framebuffer.lineHeight(TextStyle::Body) + 4, "폴더를 열고 ZR을 누르면 여기에 추가됩니다.", Colors::TextDim, TextStyle::Caption);
                 }
                 else if (entryStatus.search.isFiltering())
                 {
-                    framebuffer.drawText(dialogX + 32, messageY + 14, "Nothing here matches that search.", Colors::TextDim);
-                    framebuffer.drawText(dialogX + 32, messageY + 14 + framebuffer.lineHeight(TextStyle::Body) + 4, "Y: change it, or clear it to see the whole folder.", Colors::TextDim, TextStyle::Caption);
+                    framebuffer.drawText(dialogX + 32, messageY + 14, "검색과 일치하는 항목이 없습니다.", Colors::TextDim);
+                    framebuffer.drawText(dialogX + 32, messageY + 14 + framebuffer.lineHeight(TextStyle::Body) + 4, "Y로 검색어를 바꾸거나, 지우면 폴더 전체를 볼 수 있습니다.", Colors::TextDim, TextStyle::Caption);
                 }
                 else
                 {
-                    const char *message = entryStatus.status.empty() ? (entryStatus.showAllFiles ? "This folder is empty." : entryStatus.noFilteredFilesMessage.c_str()) : entryStatus.status.c_str();
+                    const char *message = entryStatus.status.empty() ? (entryStatus.showAllFiles ? "빈 폴더입니다." : entryStatus.noFilteredFilesMessage.c_str()) : entryStatus.status.c_str();
                     framebuffer.drawText(dialogX + 32, messageY + 16, message, Colors::TextDim, TextStyle::Body);
                 }
             }
@@ -539,7 +539,7 @@ namespace UI
 
                 int textWidth, th;
                 // A favorite is a whole path, so it is trimmed from the left like the header's.
-                const std::string label = e.isParent ? "..  (up one folder)" : entryStatus.showFavorites ? fitPathFromLeft(framebuffer, e.name, dialogWidth - 62 - 32, TextStyle::Body) : e.name;
+                const std::string label = e.isParent ? "..  (상위 폴더)" : entryStatus.showFavorites ? fitPathFromLeft(framebuffer, e.name, dialogWidth - 62 - 32, TextStyle::Body) : e.name;
                 framebuffer.measureText(label, textWidth, th, TextStyle::Body);
                 framebuffer.drawText(dialogX + 62, rectY + (rowH - th) / 2, label, selected ? Colors::Text : (e.isDir ? Colors::Text : Colors::TextDim), TextStyle::Body);
 
@@ -557,7 +557,7 @@ namespace UI
 
             if (entryStatus.truncated)
             {
-                framebuffer.drawText(dialogX + 24, dialogY + dialogHeight - footerH - 24, "Folder has more than " + std::to_string(FileBrowserState::MAX_DIRECTORY_ENTRIES) + " entries; the rest are not listed.", Colors::Warning, TextStyle::Caption);
+                framebuffer.drawText(dialogX + 24, dialogY + dialogHeight - footerH - 24, "폴더 항목이 " + std::to_string(FileBrowserState::MAX_DIRECTORY_ENTRIES) + "개를 넘어 나머지는 표시하지 않습니다.", Colors::Warning, TextStyle::Caption);
             }
 
         }

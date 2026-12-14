@@ -35,12 +35,12 @@ namespace UI
                 switch (ribbon.kind)
                 {
                 case Names::RibbonKind::ContestRank:
-                    return ribbonValue == 0 ? "Not won" : "Rank " + std::to_string(ribbonValue) + " of " + std::to_string(ribbon.maxCount);
+                    return ribbonValue == 0 ? "미획득" : "랭크 " + std::to_string(ribbonValue) + " / " + std::to_string(ribbon.maxCount);
                 case Names::RibbonKind::MemoryCount:
-                    return "Count " + std::to_string(ribbonValue) + " of " + std::to_string(ribbon.maxCount);
+                    return "횟수 " + std::to_string(ribbonValue) + " / " + std::to_string(ribbon.maxCount);
                 case Names::RibbonKind::Flag:
                 default:
-                    return ribbonValue != 0 ? "Owned" : "Not owned";
+                    return ribbonValue != 0 ? "보유" : "미보유";
                 }
             }
         }
@@ -64,7 +64,7 @@ namespace UI
             const int dialogHeight = HEADER_HEIGHT + RIBBON_GRID_VISIBLE_ROWS * TILE_PITCH + FOOTER_HEIGHT;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = std::max(0, (framebuffer.getHeight() - NAV_BAR_HEIGHT - dialogHeight) / 2);
-            const int gridTop = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "Ribbons & Marks", Colors::Text);
+            const int gridTop = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, dialogHeight, "리본 & 증표", Colors::Text);
             const int gridLeft = dialogX + GRID_PADDING;
 
             screen.touchButtons.clear(); // the editor owns every tap while it is open
@@ -76,7 +76,7 @@ namespace UI
                     ++ownedCount;
             }
             {
-                const std::string ownedText = std::to_string(ownedCount) + " of " + std::to_string(ribbonCount) + " owned";
+                const std::string ownedText = std::to_string(ribbonCount) + "개 중 " + std::to_string(ownedCount) + "개 보유";
                 int ownedTextWidth = 0, ownedTextHeight = 0;
                 framebuffer.measureText(ownedText, ownedTextWidth, ownedTextHeight, TextStyle::Caption);
                 framebuffer.drawText(dialogX + dialogWidth - 24 - ownedTextWidth, dialogY + 26, ownedText, Colors::TextDim, TextStyle::Caption);
@@ -135,12 +135,12 @@ namespace UI
                 framebuffer.drawText(gridLeft, footerTop + 8, Names::getRibbonName(selectedRibbon, selectedValue), Colors::Text, TextStyle::Heading);
                 std::string statusText = describeRibbonValue(selectedRibbon, selectedValue);
                 if (affixedIndex >= 0 && Names::getRibbonAffixIndex(selectedRibbon) == affixedIndex)
-                    statusText += "  |  Affixed";
+                    statusText += "  |  달고 있음";
                 framebuffer.drawText(gridLeft, footerTop + 46, statusText, Colors::TextDim, TextStyle::Caption);
             }
             else
             {
-                framebuffer.drawText(gridLeft, footerTop + 8, "This format stores no ribbons.", Colors::TextDim);
+                framebuffer.drawText(gridLeft, footerTop + 8, "이 형식에는 리본이 저장되지 않습니다.", Colors::TextDim);
             }
         }
     }

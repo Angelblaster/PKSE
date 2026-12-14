@@ -72,13 +72,13 @@ namespace UI
             framebuffer.drawFilledRect(itemsX, itemsY + headerHeight - 16, itemsWidth, 16, Colors::AccentDim);
             GameVersion gameGroup = screen.trainer.getGameGroup();
             const char *pouchName = pouchDisplayName(screen.trainer, screen.selectedCategory);
-            framebuffer.drawText(itemsX + 22, itemsY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, std::string("Items - ") + pouchName, Colors::Text, TextStyle::Heading);
+            framebuffer.drawText(itemsX + 22, itemsY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, std::string("도구 - ") + pouchName, Colors::Text, TextStyle::Heading);
 
             screen.touchButtons.clear();
 
             if (screen.selectedCategory < 0 || screen.selectedCategory >= static_cast<int>(screen.trainer.items.size()))
             {
-                framebuffer.drawText(itemsX + 24, itemsY + headerHeight + 30, "Invalid category", Colors::TextDim);
+                framebuffer.drawText(itemsX + 24, itemsY + headerHeight + 30, "잘못된 분류입니다", Colors::TextDim);
                 return;
             }
             const auto &pouch = screen.trainer.items[screen.selectedCategory];
@@ -88,7 +88,7 @@ namespace UI
             if (visible.empty())
             {
                 // A filter that hides everything must not read as an empty pocket.
-                framebuffer.drawText(itemsX + 24, itemsY + headerHeight + listSearchBoxHeight() + 26, screen.itemSearch.isFiltering() ? "Nothing in this pocket matches that search." : "No items in this category", Colors::TextDim);
+                framebuffer.drawText(itemsX + 24, itemsY + headerHeight + listSearchBoxHeight() + 26, screen.itemSearch.isFiltering() ? "이 포켓에는 검색과 일치하는 도구가 없습니다." : "이 포켓에는 도구가 없습니다", Colors::TextDim);
                 return;
             }
             const int total = static_cast<int>(visible.size());
@@ -101,9 +101,9 @@ namespace UI
             const int tileW = std::min(itemsWidth - 60, 860);
             const int tileX = itemsX + (itemsWidth - tileW) / 2;
 
-            std::string countText = std::to_string(total) + " items";
+            std::string countText = std::to_string(total) + "종";
             if (totalPages > 1)
-                countText += "      Page " + std::to_string(screen.currentPage + 1) + " / " + std::to_string(totalPages);
+                countText += "      페이지 " + std::to_string(screen.currentPage + 1) + " / " + std::to_string(totalPages);
             framebuffer.drawText(tileX, itemsY + headerHeight + listSearchBoxHeight() + 6, countText, Colors::TextDim, TextStyle::Caption);
 
             const int startIdx = screen.currentPage * itemsPerPage;

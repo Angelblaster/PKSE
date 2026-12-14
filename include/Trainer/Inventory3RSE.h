@@ -65,21 +65,21 @@ namespace Trainer
     {
         // Ruby/Sapphire: bag 0x498..0x7F8. Nothing is keyed -- there is no key.
         static const PouchInfo3RSE rubySapphire[] = {
-            {PouchType3RSE::Items, "Items", 0x560, 20, false},
-            {PouchType3RSE::KeyItems, "Key Items", 0x5B0, 20, false},
-            {PouchType3RSE::Balls, "Poké Balls", 0x600, 16, false},
-            {PouchType3RSE::TMHM, "TMs & HMs", 0x640, 64, false},
-            {PouchType3RSE::Berries, "Berries", 0x740, 46, false},
-            {PouchType3RSE::PCItems, "PC Items", 0x498, 50, false},
+            {PouchType3RSE::Items, "도구", 0x560, 20, false},
+            {PouchType3RSE::KeyItems, "중요한 물건", 0x5B0, 20, false},
+            {PouchType3RSE::Balls, "몬스터볼", 0x600, 16, false},
+            {PouchType3RSE::TMHM, "기술머신·비전머신", 0x640, 64, false},
+            {PouchType3RSE::Berries, "나무열매", 0x740, 46, false},
+            {PouchType3RSE::PCItems, "PC 도구", 0x498, 50, false},
         };
         // Emerald: bag 0x498..0x848. Keyed like FR/LG, PC Items excepted.
         static const PouchInfo3RSE emerald[] = {
-            {PouchType3RSE::Items, "Items", 0x560, 30, true},
-            {PouchType3RSE::KeyItems, "Key Items", 0x5D8, 30, true},
-            {PouchType3RSE::Balls, "Poké Balls", 0x650, 16, true},
-            {PouchType3RSE::TMHM, "TMs & HMs", 0x690, 64, true},
-            {PouchType3RSE::Berries, "Berries", 0x790, 46, true},
-            {PouchType3RSE::PCItems, "PC Items", 0x498, 50, false},
+            {PouchType3RSE::Items, "도구", 0x560, 30, true},
+            {PouchType3RSE::KeyItems, "중요한 물건", 0x5D8, 30, true},
+            {PouchType3RSE::Balls, "몬스터볼", 0x650, 16, true},
+            {PouchType3RSE::TMHM, "기술머신·비전머신", 0x690, 64, true},
+            {PouchType3RSE::Berries, "나무열매", 0x790, 46, true},
+            {PouchType3RSE::PCItems, "PC 도구", 0x498, 50, false},
         };
         int index = static_cast<int>(type);
         if (index < 0 || index >= static_cast<int>(POUCH_COUNT3_RSE))

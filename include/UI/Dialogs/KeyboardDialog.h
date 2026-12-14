@@ -30,10 +30,12 @@ namespace UI
 
     namespace Dialogs
     {
-        /// Which keys the card is showing. Digits is a number prompt's pad; the other three are the
-        /// text pages ZL/ZR cycle through.
+        /// Which keys the card is showing. Digits is a number prompt's pad; the other four are the
+        /// text pages ZL/ZR cycle through. Hangul is the Korean build's 두벌식 page, and a text prompt
+        /// opens on it while the names are shown in Korean (see KeyboardState::open).
         enum class KeyboardPage : uint8_t
         {
+            Hangul,
             Letters,
             Symbols,
             Accents,
@@ -52,6 +54,7 @@ namespace UI
             ShowLetters,
             ShowSymbols,
             ShowAccents,
+            ShowHangul,
             SystemKeyboard // hands the text to the console's keyboard, for scripts with no keys here
         };
 
@@ -136,6 +139,11 @@ namespace UI
             /// Set when the console's keyboard hands back control: the buttons used to answer it may
             /// still be held, and must not arrive here as fresh presses.
             bool waitingForRelease = false;
+            /// The character before the caret is a Hangul syllable still being composed, so the next
+            /// jamo may join it (가 + ㄱ -> 각) and backspace takes it apart one jamo at a time. Set by
+            /// a Hangul key; cleared by anything else that touches the text or the caret, so a
+            /// syllable finished earlier is never reopened by a later key.
+            bool hangulComposing = false;
 
         private:
             void buildPage(KeyboardPage newPage);
@@ -143,6 +151,8 @@ namespace UI
             void moveSelection(int rowStep, int columnStep);
             u64 repeatedPresses(u64 pressedButtons, u64 heldButtons);
             bool insertText(const std::string &characters);
+            void typeHangulJamo(const std::string &jamo);
+            bool replaceCharacterBeforeCaret(const std::u16string &replacement);
             void deleteBeforeCaret();
             void moveCaret(int characterStep);
             void textEdited();

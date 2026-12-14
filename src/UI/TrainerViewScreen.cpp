@@ -20,6 +20,7 @@
 
 #include "Globals.h"
 #include "Save/GetSaveFileContents.h"
+#include "Save/TitleFolder.h" // directorySafeName -> the New Backup prompt's default name
 #include "UI/TrainerViewScreen.h"
 #include "UI/TouchInput.h"
 #include "UI/Common.h"
@@ -623,7 +624,7 @@ namespace UI
         constexpr int headerHeight = 46;
         framebuffer.drawFilledRoundedRect(settingsViewX, settingsViewY, settingsViewWidth, headerHeight, 16, Colors::AccentDim);
         framebuffer.drawFilledRect(settingsViewX, settingsViewY + headerHeight - 16, settingsViewWidth, 16, Colors::AccentDim);
-        framebuffer.drawText(settingsViewX + 22, settingsViewY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, "Settings", Colors::Text, TextStyle::Heading);
+        framebuffer.drawText(settingsViewX + 22, settingsViewY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, "설정", Colors::Text, TextStyle::Heading);
 
         screen.touchButtons.clear();
         // Every row DEFINED, including the Language row the loop below stops short of. Sizing the
@@ -634,22 +635,22 @@ namespace UI
         // back to the cart -- that is always allowed. It only unlocks writing an OLDER BACKUP over
         // the live save, which is the case that can roll a game backwards.
         const char *labels[rowCount] = {
-            "Auto-Backup on Load",
-            "Theme",
-            "Allow Illegal Values",
-            "Auto-Legalize Unsupported Transfers",
-            "Bank Storage Move Warning",
-            "Allow Inject Backups to Game Save",
-            "Enable Debug Logging",
-            "Language"};
+            "불러올 때 자동 백업",
+            "테마",
+            "부적법한 값 허용",
+            "지원되지 않는 이동은 자동 적법화",
+            "뱅크 보관함 이동 경고",
+            "백업을 게임 세이브에 덮어쓰기 허용",
+            "디버그 로그 기록",
+            "이름 표시 언어"};
         std::string values[rowCount] = {
-            g_autoBackupEnabled ? "On" : "Off",
-            (g_themeMode == ThemeMode::Dark) ? "Dark" : "Light",
-            g_allowIllegalEdits ? "On" : "Off",
-            g_autoLegalizeTransfers ? "On" : "Off",
-            g_moveWarn ? "On" : "Off",
-            g_injectToGameSave ? "On" : "Off",
-            g_debugLogging ? "On" : "Off",
+            g_autoBackupEnabled ? "켬" : "끔",
+            (g_themeMode == ThemeMode::Dark) ? "다크" : "라이트",
+            g_allowIllegalEdits ? "켬" : "끔",
+            g_autoLegalizeTransfers ? "켬" : "끔",
+            g_moveWarn ? "켬" : "끔",
+            g_injectToGameSave ? "켬" : "끔",
+            g_debugLogging ? "켬" : "끔",
             Names::nameLanguageLabel(Names::displayLanguageIndex()),
         };
         // Whether each row reads "On" (so its pill lights up), and which of those are the two that can
@@ -707,7 +708,7 @@ namespace UI
             screen.touchButtons.push_back({index, rowX, rectY, rowW, rowH});
             rectY += rowH + rowGap;
         }
-        framebuffer.drawText(rowX, rectY + 8, "A: toggle     B: back", Colors::TextDim, TextStyle::Caption);
+        framebuffer.drawText(rowX, rectY + 8, "A: 전환     B: 뒤로", Colors::TextDim, TextStyle::Caption);
     }
 
     // Trainer view (HOME-style ID card), reached from the HOME menu's Trainer icon. The first two
@@ -721,7 +722,7 @@ namespace UI
         constexpr int headerHeight = 46;
         framebuffer.drawFilledRoundedRect(trainerViewX, trainerViewY, trainerViewWidth, headerHeight, 16, Colors::AccentDim);
         framebuffer.drawFilledRect(trainerViewX, trainerViewY + headerHeight - 16, trainerViewWidth, 16, Colors::AccentDim);
-        framebuffer.drawText(trainerViewX + 22, trainerViewY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, "Trainer", Colors::Text, TextStyle::Heading);
+        framebuffer.drawText(trainerViewX + 22, trainerViewY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, "트레이너", Colors::Text, TextStyle::Heading);
 
         screen.touchButtons.clear();
 
@@ -732,10 +733,10 @@ namespace UI
         // Gender is display-only, so it sits with the identity rows below rather than leaving a hole
         // the cursor has to jump over. ---
         constexpr int editRowCount = 2;
-        const char *labels[editRowCount] = {"Name", "Money"};
+        const char *labels[editRowCount] = {"이름", "소지금"};
         const std::string values[editRowCount] = {
-            t.trainerName.empty() ? "(none)" : t.trainerName,
-            "$" + std::to_string(t.money),
+            t.trainerName.empty() ? "(없음)" : t.trainerName,
+            std::to_string(t.money) + "원",
         };
         const int rowH = 60;
         for (int index = 0; index < editRowCount; ++index)
@@ -769,10 +770,10 @@ namespace UI
             framebuffer.drawText(cardX + cardW - 24 - valueWidth, centerY + (46 - vh) / 2, value, Colors::Text, TextStyle::Body);
             centerY += 54;
         };
-        infoRow("Gender", t.trainerGender == 0 ? "Male" : "Female");
-        infoRow("Trainer ID", std::to_string(t.TID16) + " / " + std::to_string(t.SID16));
-        infoRow("Full TID", std::to_string(t.TID));
-        infoRow("Full SID", std::to_string(t.SID));
+        infoRow("성별", t.trainerGender == 0 ? "남자" : "여자");
+        infoRow("트레이너 ID", std::to_string(t.TID16) + " / " + std::to_string(t.SID16));
+        infoRow("전체 TID", std::to_string(t.TID));
+        infoRow("전체 SID", std::to_string(t.SID));
     }
 
     TrainerViewScreen::TrainerViewScreen(Trainer::Trainer &trainer, const std::string &titleName, const std::string &backupDir, u64 titleId, AccountUid userUid, bool loadedFromCart) : trainer(trainer), titleName(titleName), backupDir(backupDir), gameVersion(Utils::getTitleVersion(titleId)), titleId(titleId), userUid(userUid)
@@ -812,7 +813,7 @@ namespace UI
         }
         else if (bank && bank->lastLoadRejects() > 0)
         {
-            postStatus(std::to_string(bank->lastLoadRejects()) + " damaged bank slot(s) could not be read and were skipped.", 480);
+            postStatus("손상된 뱅크 슬롯 " + std::to_string(bank->lastLoadRejects()) + "개를 읽을 수 없어 건너뛰었습니다.", 480);
         }
 
         // Open the test trace with everything needed to interpret the rest of the run: which build,
@@ -923,7 +924,7 @@ namespace UI
             return true;
         }
         postPickup();
-        postStatus(std::to_string(strandedCount) + " Pokemon couldn't be put back - there is no free slot. Still in hand.", 300);
+        postStatus("빈 슬롯이 없어 포켓몬 " + std::to_string(strandedCount) + "마리를 되돌리지 못했습니다. 아직 잡고 있습니다.", 300);
         Utils::logEventToFile("MOVE result=PUT-BACK-STRANDED count=" + std::to_string(strandedCount));
         return false;
     }
@@ -933,11 +934,11 @@ namespace UI
         switch (rowIndex)
         {
         case STORAGE_EXIT_ROW_SAVE:
-            return "Save & Exit";
+            return "저장하고 나가기";
         case STORAGE_EXIT_ROW_DISCARD:
-            return "Discard changes";
+            return "변경 사항 버리기";
         default:
-            return "Cancel";
+            return "취소";
         }
     }
 
@@ -992,54 +993,54 @@ namespace UI
         if (const Dialogs::KeyboardState *keyboard = Dialogs::activeKeyboard())
             return keyboard->navHint();
         if (pksmImport.resultActive)
-            return "A: OK";
+            return "A: 확인";
         if (pksmImport.previewActive)
-            return "A: Import  |  B: Cancel";
+            return "A: 가져오기  |  B: 취소";
         if (fileBrowser.active && fileBrowser.showFavorites)
-            return "Up/Down: Move  |  A: Go to Folder  |  ZR: Remove Favorite  |  B: Back";
+            return "Up/Down: 이동  |  A: 폴더로 가기  |  ZR: 즐겨찾기 해제  |  B: 뒤로";
         if (fileBrowser.active) // the PKSM bank picker -- no search here, unlike the save picker's
-            return fileBrowser.isCurrentFolderFavorite() ? "Up/Down: Move  |  L/R: Page  |  A: Open  |  X: All Files  |  ZL: Favorites  |  ZR: Unfavorite  |  B: Up / Close" : "Up/Down: Move  |  L/R: Page  |  A: Open  |  X: All Files  |  ZL: Favorites  |  ZR: Add Favorite  |  B: Up / Close";
+            return fileBrowser.isCurrentFolderFavorite() ? "Up/Down: 이동  |  L/R: 페이지  |  A: 열기  |  X: 모든 파일  |  ZL: 즐겨찾기  |  ZR: 즐겨찾기 해제  |  B: 위로 / 닫기" : "Up/Down: 이동  |  L/R: 페이지  |  A: 열기  |  X: 모든 파일  |  ZL: 즐겨찾기  |  ZR: 즐겨찾기 추가  |  B: 위로 / 닫기";
         if (pickerActive)
-            return "Up/Down: Move  |  L/R: Page  |  A: Select  |  Y: Search  |  B: Cancel";
+            return "Up/Down: 이동  |  L/R: 페이지  |  A: 선택  |  Y: 검색  |  B: 취소";
         // The save dialog's handler runs before the stat and item dialogs', and in exit mode A
         // discards: naming it "Save" there is what sent edits away unsaved.
         if (saveConfirmActive)
-            return exitingWithUnsavedChanges ? "A: Discard & Exit  |  B: Cancel" : "Up/Down: Choose  |  A: Save  |  B: Cancel";
+            return exitingWithUnsavedChanges ? "A: 버리고 나가기  |  B: 취소" : "Up/Down: 고르기  |  A: 저장  |  B: 취소";
         if (statEdit.dialogActive)
         {
             if (statEdit.mode == Dialogs::StatEditMode::HyperTrain)
-                return "Up/Down: Row  |  Left/Right: Toggle Hyper Training  |  A: Confirm  |  B: Cancel";
-            return statEdit.mode != Dialogs::StatEditMode::IV ? "Up/Down: IV/AV-EV  |  Arrows: +/- Value  |  ZL/ZR: +/-100  |  A: Confirm  |  B: Cancel" : "Up/Down: IV/AV-EV  |  Arrows: +/- Value  |  A: Confirm  |  B: Cancel";
+                return "Up/Down: 행 선택  |  Left/Right: 대단한 특훈 전환  |  A: 확인  |  B: 취소";
+            return statEdit.mode != Dialogs::StatEditMode::IV ? "Up/Down: 개체값/노력치  |  Arrows: 값 증감  |  ZL/ZR: ±100  |  A: 확인  |  B: 취소" : "Up/Down: 개체값/노력치  |  Arrows: 값 증감  |  A: 확인  |  B: 취소";
         }
         if (itemEditDialogActive)
-            return "Left/Right: +/-1  |  Up/Down: +/-10  |  ZL/ZR: +/-100  |  A: Confirm  |  B: Cancel";
+            return "Left/Right: ±1  |  Up/Down: ±10  |  ZL/ZR: ±100  |  A: 확인  |  B: 취소";
         if (itemRemoveConfirmActive)
-            return "A: Remove  |  B: Cancel";
+            return "A: 빼기  |  B: 취소";
         if (addAllItemsDialogActive)
-            return "Left/Right: +/-1  |  L/R: +/-10  |  ZL/ZR: +/-100  |  X: Key Items  |  A: Add  |  B: Cancel";
+            return "Left/Right: ±1  |  L/R: ±10  |  ZL/ZR: ±100  |  X: 중요한 물건  |  A: 추가  |  B: 취소";
         if (releaseConfirmActive)
-            return "A: Release  |  B: Cancel";
+            return "A: 놓아주기  |  B: 취소";
         // The popup menus, which the Boxes view raises as well as the Storage view.
         if (storageMenuActive || boxMenuActive || groupMenuActive)
-            return "Up/Down: Choose  |  A: Select  |  B: Cancel";
+            return "Up/Down: 고르기  |  A: 선택  |  B: 취소";
         if (storageExitConfirmActive)
-            return "Up/Down: Choose  |  A: Confirm  |  B: Stay";
+            return "Up/Down: 고르기  |  A: 확인  |  B: 머무르기";
         // The lossy-transfer notices. These had no entry at all, so the bar behind them kept
         // advertising the storage controls while a Cancel/Continue prompt held input.
         if (moveConfirmActive())
-            return "A: Continue  |  B: Cancel";
+            return "A: 계속  |  B: 취소";
         if (creator.keepConfirmActive)
-            return "A: Keep  |  Y: Discard  |  B: Back";
+            return "A: 유지  |  Y: 버리기  |  B: 뒤로";
         if (details.discardConfirmActive)
-            return "A: Save  |  Y: Discard  |  B: Back";
+            return "A: 저장  |  Y: 버리기  |  B: 뒤로";
         if (tradeEvolveChoiceActive)
-            return "A: Choose  |  B: Cancel";
+            return "A: 고르기  |  B: 취소";
         if (tradeEvolveConfirmActive)
-            return "A: Use a save  |  Y: Generate  |  B: Cancel";
+            return "A: 세이브 사용  |  Y: 생성  |  B: 취소";
         if (tradePartnerTitles.active)
-            return "A: Choose  |  B: Cancel";
+            return "A: 고르기  |  B: 취소";
         if (details.ribbonOverlay)
-            return details.ribbonAffixAvailable ? "Arrows: Move  |  A: Toggle  |  L/R: -/+1  |  X: Affix  |  ZL: Remove All  |  ZR: Give All  |  B: Back" : "Arrows: Move  |  A: Toggle  |  L/R: -/+1  |  ZL: Remove All  |  ZR: Give All  |  B: Back";
+            return details.ribbonAffixAvailable ? "Arrows: 이동  |  A: 전환  |  L/R: -/+1  |  X: 달기  |  ZL: 모두 빼기  |  ZR: 모두 주기  |  B: 뒤로" : "Arrows: 이동  |  A: 전환  |  L/R: -/+1  |  ZL: 모두 빼기  |  ZR: 모두 주기  |  B: 뒤로";
         // The legality list is deliberately NOT here. It dims the whole page, nav bar included, and
         // carries its own "B / tap: close" line inside the card -- naming it on a bar the overlay has
         // just dimmed would be the second hint this function exists to remove.
@@ -1686,7 +1687,7 @@ namespace UI
             {
                 if (Names::getRibbonValue(entityData, selectedRibbon) == 0)
                 {
-                    postStatus("Only a ribbon the Pokemon owns can be affixed.", 200);
+                    postStatus("포켓몬이 가진 리본만 달 수 있습니다.", 200);
                 }
                 else
                 {
@@ -1738,7 +1739,7 @@ namespace UI
             return;
 
         const std::string current = trainer.boxNames[boxIndex];
-        const Utils::KeyboardResult promptResult = Utils::promptText("Rename Box", "Box name", current, static_cast<int>(maxChars));
+        const Utils::KeyboardResult promptResult = Utils::promptText("박스 이름 바꾸기", "박스 이름", current, static_cast<int>(maxChars));
         // cancel means "leave it alone", NOT "clear it"
         if (!promptResult.accepted) return;
         if (promptResult.text == current)
@@ -1749,7 +1750,7 @@ namespace UI
         if (!trainer.canStoreBoxName(promptResult.text))
         {
             Utils::logTest("BOXNAME  box=" + std::to_string(boxIndex + 1) + " new=\"" + promptResult.text + "\" result=REFUSED_CHARSET");
-            storageStatus = "This game can't store one of those characters.";
+            storageStatus = "이 게임에서는 저장할 수 없는 문자가 있습니다.";
             storageStatusFrames = 240;
             return;
         }
@@ -1762,7 +1763,7 @@ namespace UI
         // the save leaves unnamed, and persisting those would invent names the player never set.
         trainer.markBoxNameDirty(static_cast<size_t>(boxIndex));
         hasUnsavedChanges = true;
-        storageStatus = promptResult.text.empty() ? "Box name cleared." : ("Box renamed to \"" + promptResult.text + "\".");
+        storageStatus = promptResult.text.empty() ? "박스 이름을 지웠습니다." : ("박스 이름을 \"" + promptResult.text + "\"(으)로 바꿨습니다.");
         storageStatusFrames = 180;
     }
 
@@ -1775,7 +1776,7 @@ namespace UI
         if (!bank || box < 0 || box >= static_cast<int>(Trainer::Bank::BANK_BOX_COUNT))
             return;
         const std::string current = bank->boxNames[box];
-        const Utils::KeyboardResult promptResult = Utils::promptText("Rename Bank Box", "Bank box name", current, static_cast<int>(Trainer::Bank::MAX_BOX_NAME_LEN));
+        const Utils::KeyboardResult promptResult = Utils::promptText("뱅크 박스 이름 바꾸기", "뱅크 박스 이름", current, static_cast<int>(Trainer::Bank::MAX_BOX_NAME_LEN));
         // cancel = leave it alone
         if (!promptResult.accepted) return;
         if (promptResult.text == current)
@@ -1786,7 +1787,7 @@ namespace UI
         // storage view now raises the Save/Discard prompt just like a deposit does. (Not tied to the
         // trainer's hasUnsavedChanges, which is the save file's dirty flag.)
         Utils::logTest("BANKBOXNAME  box=" + std::to_string(box + 1) + " new=\"" + promptResult.text + "\" result=OK");
-        storageStatus = promptResult.text.empty() ? "Bank box name reset to default." : ("Bank box renamed to \"" + promptResult.text + "\".");
+        storageStatus = promptResult.text.empty() ? "뱅크 박스 이름을 기본값으로 되돌렸습니다." : ("뱅크 박스 이름을 \"" + promptResult.text + "\"(으)로 바꿨습니다.");
         storageStatusFrames = 180;
     }
 
@@ -1822,7 +1823,7 @@ namespace UI
         std::vector<std::string> importExtensions = Trainer::PokemonFile::extensions();
         importExtensions.push_back(".bnk");
         importExtensions.push_back(".bin"); // hand-copied pre-2019 PKSM bank.bin
-        fileBrowser.open("Import Pokemon / PKSM Bank", "Pokemon or bank files", {Utils::lastFolder(Utils::LastFolderKind::ImportFiles), "sdmc:/3ds/PKSM/banks",
+        fileBrowser.open("포켓몬 / PKSM 뱅크 가져오기", "포켓몬·뱅크 파일", {Utils::lastFolder(Utils::LastFolderKind::ImportFiles), "sdmc:/3ds/PKSM/banks",
                           "sdmc:/3ds/PKSM/extDataBackup/banks",
                           "sdmc:/3ds/PKSM",
                           "sdmc:/PKSM/banks",
@@ -1838,7 +1839,7 @@ namespace UI
         fileBrowserPurpose = FileBrowserPurpose::TradePartner;
         // The same filters the save picker uses, so the list is exactly what openExternalSave can
         // open -- including a 3DS `main`, which has no extension and is matched by whole name.
-        fileBrowser.open("Select a Save to Trade With", "Save files", {Utils::lastFolder(Utils::LastFolderKind::SaveFiles), "sdmc:/PKSE/saves/", "sdmc:/PKSE/", "sdmc:/roms/", "sdmc:/retroarch/saves/",
+        fileBrowser.open("교환할 세이브 선택", "세이브 파일", {Utils::lastFolder(Utils::LastFolderKind::SaveFiles), "sdmc:/PKSE/saves/", "sdmc:/PKSE/", "sdmc:/roms/", "sdmc:/retroarch/saves/",
                           "sdmc:/emulators/", "sdmc:/"}, Save::saveFileExtensions(), Save::saveFileExactNames());
         Utils::logEventToFile("TRADEPARTNER action=BROWSE dir=\"" + fileBrowser.directory + "\"");
     }
@@ -1857,7 +1858,7 @@ namespace UI
         {
             if (file)
                 delete[] file;
-            tradePartnerPick.refusalText = "Could not read";
+            tradePartnerPick.refusalText = "읽을 수 없음";
             Utils::logErrorToFile("trade partner: could not read file", path.c_str());
             return;
         }
@@ -1868,7 +1869,7 @@ namespace UI
         std::unique_ptr<Trainer::Trainer> donorSave = Save::openExternalSave(std::move(bytes), path, &label);
         if (!donorSave)
         {
-            tradePartnerPick.refusalText = "Not a save PKSE opens";
+            tradePartnerPick.refusalText = "PKSE가 열 수 없는 세이브";
             return;
         }
 
@@ -1930,13 +1931,13 @@ namespace UI
         Utils::deleteDirectoryRecursive(scratchDirectory.c_str()); // never read a previous attempt
         if (mkdir(scratchDirectory.c_str(), 0777) != 0 && errno != EEXIST)
         {
-            tradePartnerPick.refusalText = "Could not read that save";
+            tradePartnerPick.refusalText = "그 세이브를 읽을 수 없음";
             Utils::logErrorToFile("trade partner: could not create the scratch directory", scratchDirectory.c_str());
             return;
         }
         if (!Utils::copySaveDataTo(entry.accountUid, entry.titleId, scratchDirectory.c_str()))
         {
-            tradePartnerPick.refusalText = "Could not read that save";
+            tradePartnerPick.refusalText = "그 세이브를 읽을 수 없음";
             Utils::deleteDirectoryRecursive(scratchDirectory.c_str());
             return;
         }
@@ -1944,7 +1945,7 @@ namespace UI
         std::unique_ptr<Trainer::Trainer> donorSave = Save::readTitleSaveAsTrainer(scratchDirectory.c_str(), entry.titleId);
         if (!donorSave)
         {
-            tradePartnerPick.refusalText = "Could not read that save";
+            tradePartnerPick.refusalText = "그 세이브를 읽을 수 없음";
         }
         else
         {
@@ -2016,7 +2017,7 @@ namespace UI
         const bool evolved = Pokemon::applyTradeEvolution(pokemon, tradeEvolveCandidateIndex);
         if (!evolved)
         {
-            tradePartnerPick.refusalText = traded ? "Traded, but did not evolve" : "Could not apply";
+            tradePartnerPick.refusalText = traded ? "교환했지만 진화하지 않음" : "적용할 수 없음";
             // The round trip already wrote the handler block, so the record changed either way.
             if (traded)
             {
@@ -2042,7 +2043,7 @@ namespace UI
         {
             if (file)
                 delete[] file;
-            pksmImport.importer.fail("Couldn't read that file from the SD card.");
+            pksmImport.importer.fail("SD 카드에서 그 파일을 읽을 수 없습니다.");
             pksmImport.resultActive = true;
             Utils::logErrorToFile("PKSM import: could not read file", path.c_str());
             return;
@@ -2103,7 +2104,7 @@ namespace UI
                 // The bank is not on disk yet, and the exit prompt is easy to dismiss out of habit,
                 // so say plainly that saving is still required.
                 if (committed && placed > 0)
-                    postStatus(std::to_string(placed) + " Pokemon imported - choose Save when you leave Storage.", 480);
+                    postStatus("포켓몬 " + std::to_string(placed) + "마리를 가져왔습니다 - 보관함을 나갈 때 저장을 선택하세요.", 480);
             }
             return;
         }
@@ -2200,7 +2201,7 @@ namespace UI
                     storageFocusPane = 1;
                     fileBrowser.close();
                     pksmImport.reset();
-                    postStatus("Pokemon imported - choose Save when you leave Storage.", 480);
+                    postStatus("포켓몬을 가져왔습니다 - 보관함을 나갈 때 저장을 선택하세요.", 480);
                     if (g_debugLogging)
                     {
                         Utils::logEventToFile("POKEMONFILE action=IMPORT result=OK " + Utils::logField("file", leafName(picked)) + " " + Utils::logSlot("to", 1, stBankBox, stBankSlot) + " " + Utils::describePokemon(*bank->boxes[importBox][importSlot], trainer));
@@ -2209,8 +2210,8 @@ namespace UI
                 else
                 {
                     if (!bank)
-                        error = "the Bank is not loaded";
-                    postStatus("Import failed: " + error, 480);
+                        error = "뱅크를 불러오지 않았습니다";
+                    postStatus("가져오기 실패: " + error, 480);
                     Utils::logEventToFile("POKEMONFILE action=IMPORT result=FAILED " + Utils::logField("file", leafName(picked)) + " " + Utils::logField("reason", error));
                 }
             }
@@ -2328,7 +2329,7 @@ namespace UI
     static std::string withOtRestampNote(std::string message, int count)
     {
         if (count > 0)
-            message += " Updated OT on " + std::to_string(count) + " of your Pokemon.";
+            message += " 내 포켓몬 " + std::to_string(count) + "마리의 어버이 정보를 갱신했습니다.";
         return message;
     }
 
@@ -2358,7 +2359,7 @@ namespace UI
     void TrainerViewScreen::editTrainerName()
     {
         const std::string current = trainer.trainerName;
-        const Utils::KeyboardResult promptResult = Utils::promptText("Trainer Name", "OT name", current, static_cast<int>(trainer.getMaxTrainerNameLength()));
+        const Utils::KeyboardResult promptResult = Utils::promptText("트레이너 이름", "어버이 이름", current, static_cast<int>(trainer.getMaxTrainerNameLength()));
         // cancel means "leave it alone", not "clear it"
         if (!promptResult.accepted) return;
         if (promptResult.text == current)
@@ -2366,14 +2367,14 @@ namespace UI
         if (!trainer.canStoreBoxName(promptResult.text))
         {
             Utils::logTest("TRAINERNAME new=\"" + promptResult.text + "\" result=REFUSED_CHARSET");
-            postStatus("This game can't store one of those characters.", 240);
+            postStatus("이 게임에서는 저장할 수 없는 문자가 있습니다.", 240);
             return;
         }
         const int maxDigits = trainer.getMaxTrainerNameDigits();
         if (nameHasTooManyDigits(Utils::utf8ToUtf16(promptResult.text), maxDigits))
         {
             Utils::logTest("TRAINERNAME new=\"" + promptResult.text + "\" result=REFUSED_DIGITS");
-            postStatus("This game allows at most " + std::to_string(maxDigits) + " numbers in a trainer name.", 240);
+            postStatus("이 게임은 트레이너 이름에 숫자를 최대 " + std::to_string(maxDigits) + "개까지만 쓸 수 있습니다.", 240);
             return;
         }
         Utils::logTest("TRAINERNAME old=\"" + current + "\" new=\"" + promptResult.text + "\" result=OK");
@@ -2383,14 +2384,14 @@ namespace UI
         const int count = restampCaughtPokemonIdentity(caughtName);
         hasUnsavedChanges = true;
         Utils::logTest("TRAINERNAME restamped=" + std::to_string(count));
-        postStatus(withOtRestampNote(promptResult.text.empty() ? "Trainer name cleared." : "Trainer name updated.", count), 200);
+        postStatus(withOtRestampNote(promptResult.text.empty() ? "트레이너 이름을 지웠습니다." : "트레이너 이름을 바꿨습니다.", count), 200);
     }
 
     // Edit the trainer's money via the number pad, clamped to this game's cap. promptNumber both
     // widths the keypad to the max and clamps the returned value, so an out-of-range entry can't slip in.
     void TrainerViewScreen::editTrainerMoney()
     {
-        const Utils::NumberResult promptResult = Utils::promptNumber("Money", static_cast<int>(trainer.money), 0, static_cast<int>(trainer.getMaxMoney()));
+        const Utils::NumberResult promptResult = Utils::promptNumber("소지금", static_cast<int>(trainer.money), 0, static_cast<int>(trainer.getMaxMoney()));
         if (!promptResult.accepted)
             return;
         const uint32_t newMoney = static_cast<uint32_t>(promptResult.value);
@@ -2399,7 +2400,7 @@ namespace UI
         Utils::logTest("TRAINERMONEY old=" + std::to_string(trainer.money) + " new=" + std::to_string(newMoney) + " result=OK");
         trainer.money = newMoney;
         hasUnsavedChanges = true;
-        postStatus("Money set to $" + std::to_string(newMoney) + ".", 150);
+        postStatus("소지금을 " + std::to_string(newMoney) + "원으로 설정했습니다.", 150);
     }
 
     // NOTE: there was once a scanForDlcContent() here, warning at save time when a save held
@@ -2440,7 +2441,7 @@ namespace UI
             creator.keepConfirmActive = false; // committed by the save
             // Name the destination back to the user: with three of them, "saved" alone is ambiguous
             // and the whole point of the picker is knowing WHERE it went.
-            postStatus(injectToTitle ? "Written to the game save." : ("Written to backup \"" + leafName(destDir) + "\"."), 200);
+            postStatus(injectToTitle ? "게임 세이브에 저장했습니다." : ("백업 \"" + leafName(destDir) + "\"에 저장했습니다."), 200);
             // The game save writes the GAME only. The bank is separate and is saved only from the
             // bank's own prompt (Save & Exit when leaving the bank). Never write it from here.
             // A new backup becomes the session's working copy, so a second save goes to the same
@@ -2451,7 +2452,7 @@ namespace UI
         {
             // Without this the failure is INDISTINGUISHABLE from a successful save. It cannot claim
             // nothing was written: the files go to the folder first, and only then into the game.
-            postStatus(injectToTitle ? ("SAVE FAILED - the game save may not have been updated. Your edits are still open; the folder \"" + leafName(destDir) + "\" may hold them partly.") : ("SAVE FAILED - your edits are still open; the backup \"" + leafName(destDir) + "\" may be incomplete."), 480);
+            postStatus(injectToTitle ? ("저장 실패 - 게임 세이브가 갱신되지 않았을 수 있습니다. 편집 내용은 아직 열려 있으며, 폴더 \"" + leafName(destDir) + "\"에는 일부만 기록되었을 수 있습니다.") : ("저장 실패 - 편집 내용은 아직 열려 있습니다. 백업 \"" + leafName(destDir) + "\"은(는) 불완전할 수 있습니다."), 480);
             hasUnsavedChanges = true;
         }
     }
@@ -2596,11 +2597,11 @@ namespace UI
         // The grids highlight straight from the query, so matches light up while it is typed. The
         // cursor jumps only once it is accepted: jumping per key would move the bank's current box,
         // which is an unsaved bank change.
-        const char *searchTitle = selectedMode == ViewMode::Storage ? "Box and Bank" : "Boxes";
+        const char *searchTitle = selectedMode == ViewMode::Storage ? "박스와 뱅크" : "박스";
         if (storageSearch.promptForQuery(searchTitle, ListSearch::FilterTiming::WhileTyping))
         {
             if (storageSearch.isFiltering() && !jumpToFirstStorageMatch())
-                postStatus("No Pokemon here match that search.", 240);
+                postStatus("검색과 일치하는 포켓몬이 없습니다.", 240);
         }
     }
 
@@ -3185,7 +3186,7 @@ namespace UI
         if (remove && carriedCount() > 0 && pane == 0)
             hasUnsavedChanges = true;
         if (lockedLeft > 0)
-            postStatus(std::to_string(lockedLeft) + " locked slot(s) stayed behind.", 180);
+            postStatus("잠긴 슬롯 " + std::to_string(lockedLeft) + "개는 그대로 남았습니다.", 180);
 
         // Trim first, THEN put the cursor on the block's top-left cell -- scrunching moves that
         // corner, and a cursor left on the untrimmed corner would draw the block offset from the
@@ -3316,7 +3317,7 @@ namespace UI
         const int slots = paneSlots(pane);
         if (!checkPutDownBounds())
         {
-            postStatus("That group doesn't fit here - move to a slot with room for it.", 180);
+            postStatus("그 묶음은 여기에 들어가지 않습니다 - 자리가 있는 슬롯으로 옮기세요.", 180);
             return;
         }
 
@@ -3356,7 +3357,7 @@ namespace UI
                         if (!firstWhy)
                         {
                             firstName = Names::getDisplayName(moveMon[index]->speciesID(), moveMon[index]->form(), Trainer::getSpeciesName(moveMon[index]->speciesID()), moveMon[index]->getGameGroup());
-                            firstWhy = routed ? "conversion failed" : Conversion::resultMessage(conversionResult);
+                            firstWhy = routed ? "변환 실패" : Conversion::resultMessage(conversionResult);
                         }
                         if (g_debugLogging)
                         {
@@ -3401,11 +3402,11 @@ namespace UI
 
         if (blocked > 0)
         {
-            postStatus(firstName + ": " + (firstWhy ? firstWhy : "no transfer route") + (blocked > 1 ? "  (+" + std::to_string(blocked - 1) + " more)" : "") + " - still in hand", 240);
+            postStatus(firstName + ": " + (firstWhy ? firstWhy : "이동 경로 없음") + (blocked > 1 ? "  (외 " + std::to_string(blocked - 1) + "마리)" : "") + " - 아직 잡고 있음", 240);
         }
         else if (lockedHit > 0)
         {
-            postStatus(std::to_string(lockedHit) + " couldn't land on a locked slot - still in hand", 240);
+            postStatus("잠긴 슬롯에 놓을 수 없는 포켓몬 " + std::to_string(lockedHit) + "마리 - 아직 잡고 있음", 240);
         }
     }
 
@@ -3457,7 +3458,7 @@ namespace UI
         }
         if (mons.empty())
         {
-            storageStatus = "Nothing to sort in this box";
+            storageStatus = "이 박스에는 정렬할 포켓몬이 없습니다";
             storageStatusFrames = 120;
             return;
         }
@@ -3474,7 +3475,7 @@ namespace UI
 
         if (pane == 0)
             hasUnsavedChanges = true;
-        storageStatus = "Box sorted by Dex No. (" + std::to_string(mons.size()) + ")";
+        storageStatus = "도감 번호순으로 정렬했습니다 (" + std::to_string(mons.size()) + "마리)";
         storageStatusFrames = 120;
     }
 
@@ -3673,7 +3674,7 @@ namespace UI
             {
                 grabSelection(false);
                 if (carrying())
-                    postStatus("Copied " + std::to_string(carriedCount()) + " - originals left in place.", 180);
+                    postStatus(std::to_string(carriedCount()) + "마리를 복사했습니다 - 원본은 그대로 있습니다.", 180);
                 return;
             }
             if (!holding)
@@ -4423,7 +4424,7 @@ namespace UI
                                 const std::string editedDir = createNamedBackupDir(editedName);
                                 if (editedDir.empty())
                                 {
-                                    postStatus("Couldn't make a working copy beside the pre-edit backup, so nothing was written. Check SD card space.", 480);
+                                    postStatus("편집 전 백업 옆에 작업용 사본을 만들지 못해 아무것도 쓰지 않았습니다. SD 카드 용량을 확인하세요.", 480);
                                     return;
                                 }
                                 Utils::logEventToFile("SAVE action=WORKING-COPY " + Utils::logField("snapshot", leafName(backupDir)) + " " + Utils::logField("copy", leafName(editedDir)));
@@ -4440,18 +4441,24 @@ namespace UI
                     std::string destDir = backupDir;
                     if (chosenDest == DestinationNewBackup)
                     {
-                        const Utils::KeyboardResult promptResult = Utils::promptText("New Backup", "Backup name", titleName, 40);
+                        // The DEFAULT NAME IS THE ENGLISH TITLE, not titleName. titleName is the Korean
+                        // display name now, and a backup folder keeps only ASCII letters, digits, spaces,
+                        // '-' and '_' (backupFolderLeaf) -- offered as the default, "포켓몬스터 소드" would
+                        // be refused as having no usable characters before the user had typed a thing.
+                        const Enums::GameVersion titleGameVersion = Enums::getGameVersion(titleId) != Enums::GameVersion::Invalid ? Enums::getGameVersion(titleId) : trainer.getGameGroup();
+                        const std::string defaultBackupName = "Pokemon " + Save::directorySafeName(Enums::getGameVersionName(titleGameVersion));
+                        const Utils::KeyboardResult promptResult = Utils::promptText("새 백업", "백업 이름", defaultBackupName, 40);
                         // cancelled: leave the dialog up, nothing written
                         if (!promptResult.accepted) return;
                         if (!backupNameIsUsable(promptResult.text))
                         {
-                            postStatus("That name has no usable characters. Use letters, numbers, spaces or -.", 480);
+                            postStatus("사용할 수 있는 문자가 없습니다. 영문자, 숫자, 공백, -만 쓸 수 있습니다.", 480);
                             return;
                         }
                         destDir = createNamedBackupDir(promptResult.text);
                         if (destDir.empty())
                         {
-                            postStatus("Couldn't create that backup folder. Check SD card space.", 480);
+                            postStatus("백업 폴더를 만들 수 없습니다. SD 카드 용량을 확인하세요.", 480);
                             return;
                         }
                     }
@@ -5230,7 +5237,7 @@ namespace UI
                 { // Nickname (blocking text keyboard)
                     // Field width is the format's, not a constant: Gen 3 holds 10 characters, the rest 12.
                     std::string currentText = Utils::utf16ToUtf8(pokemon->nickname());
-                    Utils::KeyboardResult keyboardResult = Utils::promptText("Nickname", "Nickname", currentText, pokemon->getMaxNicknameLength());
+                    Utils::KeyboardResult keyboardResult = Utils::promptText("닉네임", "닉네임", currentText, pokemon->getMaxNicknameLength());
                     if (keyboardResult.accepted)
                     {
                         if (!keyboardResult.text.empty())
@@ -5240,7 +5247,7 @@ namespace UI
                             // its encoder would end the name at the first character it can't map.
                             if (!pokemon->canStoreNickname(want))
                             {
-                                postStatus("This game can't store one of those characters.");
+                                postStatus("이 게임에서는 저장할 수 없는 문자가 있습니다.");
                             }
                             else
                             {
@@ -5261,7 +5268,7 @@ namespace UI
                 else if (fieldIndex == 24)
                 { // EXP (blocking numeric keypad)
                     uint32_t maxExp = Pokemon::getExpForLevel(100, Pokemon::getGrowthRate(pokemon->speciesID()));
-                    Utils::NumberResult numberResult = Utils::promptNumber("EXP", static_cast<int>(pokemon->exp()), 0, static_cast<int>(maxExp));
+                    Utils::NumberResult numberResult = Utils::promptNumber("경험치", static_cast<int>(pokemon->exp()), 0, static_cast<int>(maxExp));
                     if (numberResult.accepted)
                     {
                         pokemon->setExp(static_cast<uint32_t>(numberResult.value));
@@ -5273,7 +5280,7 @@ namespace UI
                     // Chaining several swkbd launches inside a single frame crashes on hardware (a library
                     // applet can't be relaunched back-to-back), so the whole date is one field.
                     int currentText = (2000 + pokemon->metYear()) * 10000 + (pokemon->metMonth() ? pokemon->metMonth() : 1) * 100 + (pokemon->metDay() ? pokemon->metDay() : 1);
-                    Utils::NumberResult dateResult = Utils::promptNumber("Met Date (YYYYMMDD)", currentText, 20000101, 20991231);
+                    Utils::NumberResult dateResult = Utils::promptNumber("만난 날짜 (YYYYMMDD)", currentText, 20000101, 20991231);
                     if (dateResult.accepted)
                     {
                         int year = dateResult.value / 10000, mm = (dateResult.value / 100) % 100, dd = dateResult.value % 100;
@@ -5286,7 +5293,7 @@ namespace UI
                         }
                         else
                         {
-                            postStatus("Invalid date -- use YYYYMMDD.", 200);
+                            postStatus("잘못된 날짜입니다 -- YYYYMMDD 형식으로 입력하세요.", 200);
                         }
                     }
                 }
@@ -5325,13 +5332,13 @@ namespace UI
                     }
                     else
                     {
-                        postStatus("No met-location list for this game.", 200);
+                        postStatus("이 게임의 만난 장소 목록이 없습니다.", 200);
                     }
                 }
                 else if (fieldIndex == 30)
                 { // Egg Date -- ONE numeric keypad (YYYYMMDD), see Met Date.
                     int currentText = (2000 + pokemon->eggYear()) * 10000 + (pokemon->eggMonth() ? pokemon->eggMonth() : 1) * 100 + (pokemon->eggDay() ? pokemon->eggDay() : 1);
-                    Utils::NumberResult dateResult = Utils::promptNumber("Egg Date (YYYYMMDD)", currentText, 20000101, 20991231);
+                    Utils::NumberResult dateResult = Utils::promptNumber("알 받은 날짜 (YYYYMMDD)", currentText, 20000101, 20991231);
                     if (dateResult.accepted)
                     {
                         int year = dateResult.value / 10000, mm = (dateResult.value / 100) % 100, dd = dateResult.value % 100;
@@ -5344,7 +5351,7 @@ namespace UI
                         }
                         else
                         {
-                            postStatus("Invalid date -- use YYYYMMDD.", 200);
+                            postStatus("잘못된 날짜입니다 -- YYYYMMDD 형식으로 입력하세요.", 200);
                         }
                     }
                 }
@@ -5443,7 +5450,7 @@ namespace UI
                     }
                     else
                     {
-                        postStatus("No met-location list for this game.", 200);
+                        postStatus("이 게임의 만난 장소 목록이 없습니다.", 200);
                     }
                 }
                 else if (fieldIndex >= 15)
@@ -5601,7 +5608,7 @@ namespace UI
                     }
                     else
                     {
-                        postStatus("No other item types available in this pocket.", 240);
+                        postStatus("이 포켓에 추가할 수 있는 다른 도구가 없습니다.", 240);
                     }
                 }
                 return;
@@ -5633,7 +5640,7 @@ namespace UI
                         const int visibleIndices = static_cast<int>(visibleItemIndices().size());
                         if (selectedItemIndex >= visibleIndices)
                             selectedItemIndex = std::max(0, visibleIndices - 1);
-                        postStatus("Item removed.", 200);
+                        postStatus("도구를 뺐습니다.", 200);
                     }
                 }
                 itemEditDialogActive = false;
@@ -5762,7 +5769,7 @@ namespace UI
                         const int visibleIndices = static_cast<int>(visibleItemIndices().size());
                         if (selectedItemIndex >= visibleIndices)
                             selectedItemIndex = std::max(0, visibleIndices - 1);
-                        postStatus("Item removed.", 200);
+                        postStatus("도구를 뺐습니다.", 200);
                     }
                 }
                 itemRemoveConfirmActive = false;
@@ -5853,10 +5860,10 @@ namespace UI
                 {
                     selectedItemIndex = std::max(0, visibleItemCount - 1);
                 }
-                std::string addAllStatus = addAllResult.changedItemCount > 0 ? "Added or topped up " + std::to_string(addAllResult.changedItemCount) + (addAllResult.changedItemCount == 1 ? " item." : " items.") : std::string("Every item is already at its limit.");
+                std::string addAllStatus = addAllResult.changedItemCount > 0 ? "도구 " + std::to_string(addAllResult.changedItemCount) + "종을 추가하거나 채웠습니다." : std::string("모든 도구가 이미 최대 개수입니다.");
                 if (addAllResult.noRoomItemCount > 0)
                 {
-                    addAllStatus += " " + std::to_string(addAllResult.noRoomItemCount) + (addAllResult.noRoomItemCount == 1 ? " item did not fit." : " items did not fit.");
+                    addAllStatus += " 도구 " + std::to_string(addAllResult.noRoomItemCount) + "종은 자리가 없어 넣지 못했습니다.";
                 }
                 postStatus(addAllStatus, 360);
                 return;
@@ -6010,7 +6017,7 @@ namespace UI
                             }
                             if (!placed)
                             {
-                                postStatus("No free slot to clone into.", 240);
+                                postStatus("복제할 빈 슬롯이 없습니다.", 240);
                                 if (g_debugLogging)
                                 {
                                     Utils::logEventToFile("CLONE result=REFUSED reason=no-free-slot " + Utils::logSlot("from", menuPane, menuBox, menuSlot) + " " + Utils::briefPokemon(*source));
@@ -6025,10 +6032,10 @@ namespace UI
                         std::string error;
                         const std::string path = Trainer::PokemonFile::defaultExportPath(*source);
                         if (path.empty())
-                            error = "no free file name in " + POKEMON_EXPORT_DIRECTORY;
+                            error = POKEMON_EXPORT_DIRECTORY + "에 사용할 수 있는 파일 이름이 없습니다";
                         if (!path.empty() && Trainer::PokemonFile::write(*source, path, &error))
                         {
-                            postStatus("Exported " + leafName(path) + " to " + POKEMON_EXPORT_DIRECTORY + ".", 360);
+                            postStatus(leafName(path) + "을(를) " + POKEMON_EXPORT_DIRECTORY + "에 내보냈습니다.", 360);
                             if (g_debugLogging)
                             {
                                 Utils::logEventToFile("POKEMONFILE action=EXPORT result=OK " + Utils::logField("file", leafName(path)) + " " + Utils::logSlot("from", menuPane, menuBox, menuSlot) + " " + Utils::briefPokemon(*source));
@@ -6036,7 +6043,7 @@ namespace UI
                         }
                         else
                         {
-                            postStatus("Export failed: " + error, 480);
+                            postStatus("내보내기 실패: " + error, 480);
                             if (g_debugLogging)
                             {
                                 Utils::logEventToFile("POKEMONFILE action=EXPORT result=FAILED " + Utils::logField("reason", error) + " " + Utils::logSlot("from", menuPane, menuBox, menuSlot) + " " + Utils::briefPokemon(*source));
@@ -6178,7 +6185,7 @@ namespace UI
                     // leaving the view, or the deposits vanish with no indication.
                     if (bank && !bank->save())
                     {
-                        postStatus("Couldn't save the bank - staying in storage so nothing is lost.", 480);
+                        postStatus("뱅크를 저장하지 못했습니다 - 데이터를 잃지 않도록 보관함에 머무릅니다.", 480);
                         Utils::logEventToFile("BANK action=SAVE result=FAILED");
                         return;
                     }
@@ -6191,7 +6198,7 @@ namespace UI
                     // is a PKSE bug rather than a write failure, so it warns instead of blocking.
                     if (bank && bank->lastVerifyFailures() > 0)
                     {
-                        postStatus(std::to_string(bank->lastVerifyFailures()) + " bank slot(s) failed the integrity check - see the PKSE log.", 480);
+                        postStatus("뱅크 슬롯 " + std::to_string(bank->lastVerifyFailures()) + "개가 무결성 검사에 실패했습니다 - PKSE 로그를 확인하세요.", 480);
                     }
                     detailViewActive = false;
                     answered = true;
@@ -6371,7 +6378,7 @@ namespace UI
                         currentPage = 0;
                     };
                     // Typing resets the cursor as it goes; a query that ends where it began puts it back.
-                    if (!itemSearch.promptForQuery("Items", ListSearch::FilterTiming::WhileTyping, resetCursor))
+                    if (!itemSearch.promptForQuery("도구", ListSearch::FilterTiming::WhileTyping, resetCursor))
                     {
                         selectedItemIndex = itemIndexBeforeSearch;
                         currentPage = pageBeforeSearch;
@@ -6500,11 +6507,11 @@ namespace UI
                         {
                             // A slot-based pocket (FRLG / GG / SWSH / PLA) that's full -- say so rather
                             // than a silent no-op. The id-indexed games never hit this (entries preexist).
-                            postStatus("This pocket is full.", 300);
+                            postStatus("이 포켓이 가득 찼습니다.", 300);
                         }
                         else
                         {
-                            postStatus("You already have every item this pocket can hold.", 300);
+                            postStatus("이 포켓에 넣을 수 있는 도구를 이미 모두 가지고 있습니다.", 300);
                         }
                         return;
                     }
@@ -6751,11 +6758,11 @@ namespace UI
                         // swapBoxSlots repoints Let's Go's party, but nothing repoints a battle team.
                         if (trainer.isBoxSlotLocked(static_cast<size_t>(selectedBoxIndex), static_cast<size_t>(selectedItemIndex)))
                         {
-                            postStatus("That slot is in a battle team, so it stays where it is.", 200);
+                            postStatus("배틀팀에 있는 슬롯이라 그대로 둡니다.", 200);
                         }
                         else if (trainer.isBoxSlotUnmapped(static_cast<size_t>(selectedBoxIndex), static_cast<size_t>(selectedItemIndex)))
                         {
-                            postStatus("That slot holds an unknown species, so it stays where it is.", 200);
+                            postStatus("알 수 없는 종이 있는 슬롯이라 그대로 둡니다.", 200);
                         }
                         else
                         {
@@ -6883,7 +6890,7 @@ namespace UI
                         // set those by hand gets an obvious placeholder instead. It never alters a
                         // level, and never touches a transfer the games themselves support.
                         g_autoLegalizeTransfers = !g_autoLegalizeTransfers;
-                        postStatus(g_autoLegalizeTransfers ? "Transfers with no official route will be rebuilt as legal natives." : "Transfers will be left as-is for you to correct by hand.", 300);
+                        postStatus(g_autoLegalizeTransfers ? "공식 경로가 없는 이동은 해당 게임의 적법한 포켓몬으로 재구성합니다." : "이동한 포켓몬을 그대로 두므로 직접 수정해야 합니다.", 300);
                     }
                     else if (settingsSelectedRow == SETTINGS_ROW_MOVE_WARNING)
                     {
@@ -6893,7 +6900,7 @@ namespace UI
                         // other two warned regardless, so a user who had turned warnings off was
                         // still stopped on every FireRed drop.
                         g_moveWarn = !g_moveWarn;
-                        postStatus(g_moveWarn ? "Lossy bank transfers will ask before converting." : "Lossy bank transfers will convert without asking.", 300);
+                        postStatus(g_moveWarn ? "손실이 있는 뱅크 이동은 변환 전에 물어봅니다." : "손실이 있는 뱅크 이동도 묻지 않고 변환합니다.", 300);
                     }
                     else if (settingsSelectedRow == SETTINGS_ROW_INJECT_TO_GAME)
                     {
@@ -6901,7 +6908,7 @@ namespace UI
                         // makes the "Game save" destination available in the save dialog -- it never
                         // makes a save destructive on its own, so no confirmation is needed here.
                         g_injectToGameSave = !g_injectToGameSave;
-                        postStatus(g_injectToGameSave ? "An older backup can now be written over your live game save." : "Backups can no longer be written over your live game save.", 300);
+                        postStatus(g_injectToGameSave ? "이제 예전 백업을 현재 게임 세이브에 덮어쓸 수 있습니다." : "이제 백업을 현재 게임 세이브에 덮어쓸 수 없습니다.", 300);
                     }
                     else if (settingsSelectedRow == SETTINGS_ROW_DEBUG_LOGGING)
                     {
@@ -6909,7 +6916,7 @@ namespace UI
                         // names the path because the whole point of the toggle is handing that file
                         // to someone else: turn it on, reproduce the problem, send the log.
                         g_debugLogging = !g_debugLogging;
-                        postStatus(g_debugLogging ? "Debug logging on. Logs are written to sdmc:/PKSE/logs." : "Debug logging off. No new log files will be written.", 300);
+                        postStatus(g_debugLogging ? "디버그 로그를 켰습니다. 로그는 sdmc:/PKSE/logs에 기록됩니다." : "디버그 로그를 껐습니다. 새 로그 파일을 만들지 않습니다.", 300);
                     }
                     else if (settingsSelectedRow == SETTINGS_ROW_LANGUAGE)
                     {
@@ -6928,7 +6935,7 @@ namespace UI
                         // settings screen operable without opening anything.
                         const size_t nextLanguage = (Names::displayLanguageIndex() + 1) % Names::LANGUAGE_COUNT;
                         Names::setDisplayLanguage(nextLanguage);
-                        postStatus(std::string("Names now shown in ") + Names::nameLanguageLabel(nextLanguage) + ".", 240);
+                        postStatus(std::string("이제 이름을 ") + Names::nameLanguageLabel(nextLanguage) + "(으)로 표시합니다.", 240);
                     }
                     Utils::saveSettings(); // persist the change to settings.cfg
                 }
@@ -7167,21 +7174,21 @@ namespace UI
         }
         else if (swapActive)
         {
-            instructions = "HOLDING  |  Arrows: Move Cursor  |  L/R: Change Box  |  Y: Drop Here  |  B: Cancel";
+            instructions = "잡는 중  |  Arrows: 커서 이동  |  L/R: 박스 변경  |  Y: 여기에 놓기  |  B: 취소";
         }
         else if (details.active)
         {
-            instructions = "Up/Down: Select  |  A: Edit  |  Y: Change View  |  B: Close  |  X: Save";
+            instructions = "Up/Down: 선택  |  A: 편집  |  Y: 보기 전환  |  B: 닫기  |  X: 저장";
         }
         else if (detailViewActive && selectedMode == ViewMode::Settings)
         {
-            instructions = "Up/Down: Select  |  A: Toggle  |  B: Back";
+            instructions = "Up/Down: 선택  |  A: 전환  |  B: 뒤로";
         }
         else if (detailViewActive)
         {
             if (selectedMode == ViewMode::Items)
             {
-                instructions = "Up/Down: Select  |  A: Edit Amount  |  Y: Search  |  -: Add Item  |  ZR: Add All  |  X: Remove Item  |  Left/Right: Page  |  L/R: Category  |  B: Back";
+                instructions = "Up/Down: 선택  |  A: 개수 편집  |  Y: 검색  |  -: 도구 추가  |  ZR: 모두 추가  |  X: 도구 빼기  |  Left/Right: 페이지  |  L/R: 포켓  |  B: 뒤로";
             }
             else if (selectedMode == ViewMode::Boxes)
             {
@@ -7189,15 +7196,15 @@ namespace UI
                 {
                     if (details.category == 0)
                     { // Main
-                        instructions = details.editing ? details.selectedField == 3 ? "Up/Down: Select Field | A: Edit Field |  B: Back  |  X: Save  |  +: Exit App" : "Up/Down: Select Field | B: Back  |  X: Save  |  +: Exit App" : "Up/Down: Select Category | A: Select Category  |  B: Close  |  X: Save  |  +: Exit App";
+                        instructions = details.editing ? details.selectedField == 3 ? "Up/Down: 항목 선택 | A: 항목 편집 |  B: 뒤로  |  X: 저장  |  +: 앱 종료" : "Up/Down: 항목 선택 | B: 뒤로  |  X: 저장  |  +: 앱 종료" : "Up/Down: 분류 선택 | A: 분류 선택  |  B: 닫기  |  X: 저장  |  +: 앱 종료";
                     }
                     else if (details.category == 2)
                     { // Stats
-                        instructions = details.editing ? "Up/Down: Select Field  |  A: Edit Field |  B: Back  |  X: Save  |  +: Exit App" : "Up/Down: Select Category  |  A: Select Category  |  B: Close  |  X: Save  |  +: Exit App";
+                        instructions = details.editing ? "Up/Down: 항목 선택  |  A: 항목 편집 |  B: 뒤로  |  X: 저장  |  +: 앱 종료" : "Up/Down: 분류 선택  |  A: 분류 선택  |  B: 닫기  |  X: 저장  |  +: 앱 종료";
                     }
                     else
                     {
-                        instructions = "Up/Down: Select Category  |  B: Close  |  X: Save  |  +: Exit App";
+                        instructions = "Up/Down: 분류 선택  |  B: 닫기  |  X: 저장  |  +: 앱 종료";
                     }
                 }
                 else
@@ -7213,11 +7220,11 @@ namespace UI
                     // to rename" hint -- it's discoverable (the pill highlights) and just adds clutter.
                     if (selectedItemIndex == -1)
                     {
-                        instructions = "L/R: Box  |  A: Rename  |  X: Sort/Search  |  B: Back";
+                        instructions = "L/R: 박스  |  A: 이름 바꾸기  |  X: 정렬/검색  |  B: 뒤로";
                     }
                     else
                     {
-                        instructions = anyOccupied ? "Arrows: Navigate  |  L/R: Box  |  A: Details  |  Y: Menu  |  X: Sort/Search  |  B: Back" : "Arrows: Navigate  |  L/R: Box  |  A: Create  |  X: Sort/Search  |  B: Back";
+                        instructions = anyOccupied ? "Arrows: 이동  |  L/R: 박스  |  A: 상세  |  Y: 메뉴  |  X: 정렬/검색  |  B: 뒤로" : "Arrows: 이동  |  L/R: 박스  |  A: 만들기  |  X: 정렬/검색  |  B: 뒤로";
                     }
                 }
             }
@@ -7228,63 +7235,63 @@ namespace UI
                 {
                     if (details.category == 0)
                     { // Main
-                        instructions = details.editing ? details.selectedField == 3 ? "Up/Down: Select Field | A: Edit Field |  B: Back  |  X: Save  |  +: Exit App" : "Up/Down: Select Field | B: Back  |  X: Save  |  +: Exit App" : "Up/Down: Select Category | A: Select Category  |  B: Close  |  X: Save  |  +: Exit App";
+                        instructions = details.editing ? details.selectedField == 3 ? "Up/Down: 항목 선택 | A: 항목 편집 |  B: 뒤로  |  X: 저장  |  +: 앱 종료" : "Up/Down: 항목 선택 | B: 뒤로  |  X: 저장  |  +: 앱 종료" : "Up/Down: 분류 선택 | A: 분류 선택  |  B: 닫기  |  X: 저장  |  +: 앱 종료";
                     }
                     else if (details.category == 2)
                     { // Stats
-                        instructions = details.editing ? "Up/Down: Select Field  |  A: Edit Field |  B: Back  |  X: Save  |  +: Exit App" : "Up/Down: Select Category  |  A: Select Category  |  B: Close  |  X: Save  |  +: Exit App";
+                        instructions = details.editing ? "Up/Down: 항목 선택  |  A: 항목 편집 |  B: 뒤로  |  X: 저장  |  +: 앱 종료" : "Up/Down: 분류 선택  |  A: 분류 선택  |  B: 닫기  |  X: 저장  |  +: 앱 종료";
                     }
                     else
                     {
-                        instructions = "Up/Down: Select Category  |  B: Close  |  X: Save  |  +: Exit App";
+                        instructions = "Up/Down: 분류 선택  |  B: 닫기  |  X: 저장  |  +: 앱 종료";
                     }
                 }
                 else
                 {
-                    instructions = "Arrows: Navigate Grid  |  A: View Details  |  B: Back  |  +: Exit App";
+                    instructions = "Arrows: 이동  |  A: 상세 보기  |  B: 뒤로  |  +: 앱 종료";
                 }
             }
             else if (selectedMode == ViewMode::Storage)
             {
                 if (details.active)
                 {
-                    instructions = "Up/Down: Category  |  A: Edit  |  B: Close";
+                    instructions = "Up/Down: 포켓  |  A: 편집  |  B: 닫기";
                 }
                 else if (releaseConfirmActive)
                 {
-                    instructions = "A: Release  |  B: Cancel";
+                    instructions = "A: 놓아주기  |  B: 취소";
                 }
                 else if (currentlySelecting)
                 {
-                    instructions = "Arrows: Size Selection  |  A: Grab Group  |  X: Copy Group  |  B: Cancel";
+                    instructions = "Arrows: 범위 조절  |  A: 묶음 집기  |  X: 묶음 복사  |  B: 취소";
                 }
                 else if (carrying())
                 {
-                    instructions = carriedCount() > 1 ? "Arrows: Move Group (cross panes at edge)  |  L/R: Box  |  A: Place Here  |  Minus: Options  |  B: Put Back" : "Arrows: Move (cross panes at edge)  |  L/R: Box  |  A: Drop / Swap  |  Minus: Options  |  B: Put Back";
+                    instructions = carriedCount() > 1 ? "Arrows: 묶음 이동 (끝에서 패널 전환)  |  L/R: 박스  |  A: 여기에 놓기  |  Minus: 옵션  |  B: 되돌리기" : "Arrows: 이동 (끝에서 패널 전환)  |  L/R: 박스  |  A: 놓기 / 교체  |  Minus: 옵션  |  B: 되돌리기";
                 }
                 else if (cursorMode == CursorMode::Menu)
                 {
-                    instructions = "Arrows: Move  |  L/R: Box  |  ZL/ZR: +/-10  |  Y: Mode (Menu)  |  A: Menu  |  X: Sort/Search  |  Minus: Import  |  B: Back";
+                    instructions = "Arrows: 이동  |  L/R: 박스  |  ZL/ZR: ±10  |  Y: 모드 (메뉴)  |  A: 메뉴  |  X: 정렬/검색  |  Minus: 가져오기  |  B: 뒤로";
                 }
                 else if (cursorMode == CursorMode::Move)
                 {
-                    instructions = "Arrows: Move  |  L/R: Box  |  ZL/ZR: +/-10  |  Y: Mode (Move)  |  A: Pick Up  |  X: Sort/Search  |  Minus: Import  |  B: Back";
+                    instructions = "Arrows: 이동  |  L/R: 박스  |  ZL/ZR: ±10  |  Y: 모드 (이동)  |  A: 집기  |  X: 정렬/검색  |  Minus: 가져오기  |  B: 뒤로";
                 }
                 else
                 {
-                    instructions = "Arrows: Move  |  L/R: Box  |  ZL/ZR: +/-10  |  Y: Mode (Multi)  |  A: Select  |  X: Sort/Search  |  Minus: Import  |  B: Back";
+                    instructions = "Arrows: 이동  |  L/R: 박스  |  ZL/ZR: ±10  |  Y: 모드 (여러 마리)  |  A: 선택  |  X: 정렬/검색  |  Minus: 가져오기  |  B: 뒤로";
                 }
             }
             else if (selectedMode == ViewMode::Trainer)
             {
                 // X saves only from the HOME menu (see the X handler), so the flow is edit -> B -> X.
-                instructions = "Up/Down: Select  |  A: Edit  |  B: Back  |  +: Exit App";
+                instructions = "Up/Down: 선택  |  A: 편집  |  B: 뒤로  |  +: 앱 종료";
             }
         }
         else
         {
             // HOME main menu.
-            instructions = "Arrows: Navigate  |  A: Open  |  B: Go Back  |  X: Save  |  +: Exit App";
+            instructions = "Arrows: 이동  |  A: 열기  |  B: 뒤로  |  X: 저장  |  +: 앱 종료";
         }
         // Skipped when the details page is up: that page is full-screen, paints an opaque gradient
         // over everything including this strip, and draws its own bar (with these same hints when an

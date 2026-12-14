@@ -37,7 +37,7 @@ namespace UI
             const std::vector<size_t> unmappedPartySlots = trainer.getUnmappedPartySlots();
 
             framebuffer.drawCard(partyPokemonX, partyPokemonY, partyPokemonWidth, partyPokemonHeight);
-            framebuffer.drawText(partyPokemonX + 16, partyPokemonY + 12, "Party", Colors::Text, TextStyle::Heading);
+            framebuffer.drawText(partyPokemonX + 16, partyPokemonY + 12, "파티", Colors::Text, TextStyle::Heading);
             framebuffer.drawHDivider(partyPokemonX + 16, partyPokemonY + 48, partyPokemonWidth - 32);
 
             // Two columns of three slots (1-3 left, 4-6 right).
@@ -74,7 +74,7 @@ namespace UI
                 if (!pokemon || pokemon->speciesID() == 0)
                 {
                     const bool unmapped = std::find(unmappedPartySlots.begin(), unmappedPartySlots.end(), static_cast<size_t>(index)) != unmappedPartySlots.end();
-                    framebuffer.drawText(cardX + pad, cardY + slotH / 2 - 12, "Slot " + std::to_string(index + 1) + ":  " + (unmapped ? UNMAPPED_SLOT_LABEL : "Empty"), Colors::TextDim);
+                    framebuffer.drawText(cardX + pad, cardY + slotH / 2 - 12, "슬롯 " + std::to_string(index + 1) + ":  " + (unmapped ? UNMAPPED_SLOT_LABEL : "비어 있음"), Colors::TextDim);
                     continue;
                 }
 
@@ -127,15 +127,15 @@ namespace UI
                 };
                 const StatRow rows[6] = {
                     {"HP", pokemon->baseHP(), pokemon->ivHP(), usesAwakeningValues ? pokemon->avHP() : pokemon->evHP(), pokemon->statHPMax()},
-                    {"Atk", pokemon->baseATK(), pokemon->ivATK(),
+                    {"공격", pokemon->baseATK(), pokemon->ivATK(),
                      usesAwakeningValues ? pokemon->avATK() : pokemon->evATK(), pokemon->statATK()},
-                    {"Def", pokemon->baseDEF(), pokemon->ivDEF(),
+                    {"방어", pokemon->baseDEF(), pokemon->ivDEF(),
                      usesAwakeningValues ? pokemon->avDEF() : pokemon->evDEF(), pokemon->statDEF()},
-                    {"SpA", pokemon->baseSPA(), pokemon->ivSPA(),
+                    {"특공", pokemon->baseSPA(), pokemon->ivSPA(),
                      usesAwakeningValues ? pokemon->avSPA() : pokemon->evSPA(), pokemon->statSPA()},
-                    {"SpD", pokemon->baseSPD(), pokemon->ivSPD(),
+                    {"특방", pokemon->baseSPD(), pokemon->ivSPD(),
                      usesAwakeningValues ? pokemon->avSPD() : pokemon->evSPD(), pokemon->statSPD()},
-                    {"Spe", pokemon->baseSPE(), pokemon->ivSPE(),
+                    {"스피드", pokemon->baseSPE(), pokemon->ivSPE(),
                      usesAwakeningValues ? pokemon->avSPE() : pokemon->evSPE(), pokemon->statSPE()},
                 };
 
@@ -148,10 +148,10 @@ namespace UI
                 constexpr int lineH = 16;
 
                 const Color colHdr = selected ? Colors::Text : Colors::TextDim;
-                framebuffer.drawText(cBase, statRowY, "Base", colHdr, TextStyle::Caption);
-                framebuffer.drawText(ivColumnX, statRowY, "IV", colHdr, TextStyle::Caption);
-                framebuffer.drawText(evColumnX, statRowY, usesAwakeningValues ? "AV" : "EV", colHdr, TextStyle::Caption);
-                framebuffer.drawText(cStat, statRowY, "Stat", colHdr, TextStyle::Caption);
+                framebuffer.drawText(cBase, statRowY, "종족", colHdr, TextStyle::Caption);
+                framebuffer.drawText(ivColumnX, statRowY, "개체", colHdr, TextStyle::Caption);
+                framebuffer.drawText(evColumnX, statRowY, usesAwakeningValues ? "각성" : "노력", colHdr, TextStyle::Caption);
+                framebuffer.drawText(cStat, statRowY, "능력", colHdr, TextStyle::Caption);
                 statRowY += lineH;
 
                 for (int statIndex = 0; statIndex < 6; ++statIndex)

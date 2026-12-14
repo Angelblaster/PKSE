@@ -486,7 +486,7 @@ namespace Trainer
     {
         if (box < BANK_BOX_COUNT && !boxNames[box].empty())
             return boxNames[box];
-        return "Bank " + std::to_string(box + 1); // default, 1-indexed
+        return "뱅크 " + std::to_string(box + 1); // default, 1-indexed
     }
 
     std::vector<uint8_t> Bank::serialize() const
@@ -597,13 +597,13 @@ namespace Trainer
             if (std::rename(path.c_str(), aside.c_str()) == 0)
             {
                 logErrorToFile("Bank: unreadable file preserved as bank.dat.unreadable", why);
-                loadProblem = "The bank file could not be read. It was kept as bank.dat.unreadable and the bank opened empty.";
+                loadProblem = "뱅크 파일을 읽을 수 없습니다. 파일은 bank.dat.unreadable로 보관하고 빈 뱅크로 열었습니다.";
             }
             else
             {
                 logErrorToFile("Bank: unreadable file could NOT be preserved", why);
                 fileUntouchable = true;
-                loadProblem = "The bank file could not be read, so the bank opened empty and will not be saved over it.";
+                loadProblem = "뱅크 파일을 읽을 수 없어 빈 뱅크로 열었으며, 그 파일 위에는 저장하지 않습니다.";
             }
             delete[] file;
             savedImage = serialize();
@@ -750,13 +750,13 @@ namespace Trainer
             if (copied && closed)
             {
                 logErrorToFile("Bank: original file preserved as bank.dat.damaged", damagedPath.c_str());
-                loadProblem = "Some Pokemon in the bank file were damaged and could not be loaded. The original file was kept as bank.dat.damaged.";
+                loadProblem = "뱅크 파일의 일부 포켓몬이 손상되어 불러오지 못했습니다. 원본 파일은 bank.dat.damaged로 보관했습니다.";
             }
             else
             {
                 logErrorToFile("Bank: damaged bank file could NOT be preserved", damagedPath.c_str());
                 fileUntouchable = true;
-                loadProblem = "Some Pokemon in the bank file were damaged and could not be loaded, so the bank will not be saved over it.";
+                loadProblem = "뱅크 파일의 일부 포켓몬이 손상되어 불러오지 못했으므로, 그 파일 위에는 저장하지 않습니다.";
             }
         }
         delete[] file;

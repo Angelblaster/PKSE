@@ -1,7 +1,7 @@
 // AUTO-GENERATED from PKHeX's abilities text (id = array index).
 // Source: PKHeX.Core/Resources/text/other/{lang}/text_Abilities_{lang}.txt, one table per language.
 // Regenerate with tools/gen_simplenames.py (see tools/pkhex_source.py).
-// Index 0 is "None" (PKSE's spelling), where PKHeX has an em dash.
+// Index 0 is "없음" (PKSE's spelling), where PKHeX has an em dash.
 #include <cstdint>
 #include <cstddef>
 
@@ -10,7 +10,7 @@
 namespace Names
 {
     static const char* const ABILITY_NAMES_JA[] = {
-        "None",
+        "없음",
         "あくしゅう",
         "あめふらし",
         "かそく",
@@ -323,7 +323,7 @@ namespace Names
         "どくくぐつ",
     };
     static const char* const ABILITY_NAMES_EN[] = {
-        "None",
+        "없음",
         "Stench",
         "Drizzle",
         "Speed Boost",
@@ -636,7 +636,7 @@ namespace Names
         "Poison Puppeteer",
     };
     static const char* const ABILITY_NAMES_FR[] = {
-        "None",
+        "없음",
         "Puanteur",
         "Crachin",
         "Turbo",
@@ -949,7 +949,7 @@ namespace Names
         "Emprise Toxique",
     };
     static const char* const ABILITY_NAMES_IT[] = {
-        "None",
+        "없음",
         "Tanfo",
         "Piovischio",
         "Acceleratore",
@@ -1262,7 +1262,7 @@ namespace Names
         "Malia Tossica",
     };
     static const char* const ABILITY_NAMES_DE[] = {
-        "None",
+        "없음",
         "Duftnote",
         "Niesel",
         "Temposchub",
@@ -1575,7 +1575,7 @@ namespace Names
         "Giftpuppenspiel",
     };
     static const char* const ABILITY_NAMES_ES[] = {
-        "None",
+        "없음",
         "Hedor",
         "Llovizna",
         "Impulso",
@@ -1888,7 +1888,7 @@ namespace Names
         "Títere Tóxico",
     };
     static const char* const ABILITY_NAMES_KO[] = {
-        "None",
+        "없음",
         "악취",
         "잔비",
         "가속",
@@ -2201,7 +2201,7 @@ namespace Names
         "독조종",
     };
     static const char* const ABILITY_NAMES_ZH_HANS[] = {
-        "None",
+        "없음",
         "恶臭",
         "降雨",
         "加速",
@@ -2514,7 +2514,7 @@ namespace Names
         "毒傀儡",
     };
     static const char* const ABILITY_NAMES_ZH_HANT[] = {
-        "None",
+        "없음",
         "惡臭",
         "降雨",
         "加速",

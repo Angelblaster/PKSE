@@ -42,7 +42,7 @@ namespace UI
             };
 
             bool active = false;
-            std::string title = "Select a File";
+            std::string title = "파일 선택";
             std::string directory = SD_ROOT;  // current directory; the root keeps its trailing slash
             std::vector<Entry> entries; // ".." first (when not at the root), then dirs, then files
             int selectedIndex = 0;

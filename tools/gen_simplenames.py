@@ -48,7 +48,7 @@ TYPE_NOTES = [
 #  index-0 override or None, extra header comment lines)
 TABLES = [
     ("AbilityNames.cpp", "Abilities", "ABILITY_NAMES", "getAbilityName", "uint16_t",
-     "Unknown", "None", []),
+     "Unknown", "없음", []),  # index 0 is PKSE's own UI label; Korean build spells it in Korean
     ("NatureNames.cpp", "Natures", "NATURE_NAMES", "getNatureName", "uint8_t",
      "Unknown", None, []),
     ("TypeNames.cpp", "Types", "TYPE_NAMES", "getTypeName", "uint8_t",
