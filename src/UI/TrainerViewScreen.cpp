@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <cstdio>
 #include <span>
 #include <sys/stat.h>
 
@@ -34,6 +35,7 @@
 #include "UI/Dialogs/SaveConfirmDialog.h"
 #include "UI/Dialogs/StatEditDialog.h"
 #include "UI/Dialogs/RibbonEditDialog.h"
+#include "UI/Dialogs/PIDEditDialog.h"
 #include "UI/Dialogs/FileBrowserDialog.h"
 #include "UI/Dialogs/PKSMImportDialog.h"
 #include "UI/Dialogs/KeyboardDialog.h"
@@ -63,6 +65,7 @@
 #include "Pokemon/FormInfo.h"    // isBattleOnlyForm -> filters the Form picker
 #include "Pokemon/Evolution.h"  // getTradeEvolutionOffer / applyTradeEvolution -> the Trade Evolve row
 #include "Pokemon/Trade.h"      // applyTradeRoundTrip -> the handler block a trade leaves
+#include "Pokemon/PIDSearch.h"  // rerollPIDHoldingTraits / rerollEncryptionConstant -> the PID editor
 #include "Trainer/TradeDonor.h" // buildTradeDonor -> may this save stand in as the partner?
 #include "Save/SaveFileName.h"  // the same filters the save picker browses with
 #include "Pokemon/LearnsetTable.h"
@@ -1034,6 +1037,10 @@ namespace UI
             return "A: 유지  |  Y: 버리기  |  B: 뒤로";
         if (details.discardConfirmActive)
             return "A: 저장  |  Y: 버리기  |  B: 뒤로";
+        if (details.pidEditorActive)
+        {
+            return "A: 무작위  |  Y: 직접 입력  |  B: 닫기";
+        }
         if (tradeEvolveChoiceActive)
             return "A: 고르기  |  B: 취소";
         if (tradeEvolveConfirmActive)
@@ -1591,10 +1598,91 @@ namespace UI
         details.legalityOverlay = false;
         details.ribbonOverlay = false;
         details.discardConfirmActive = false; // never let it survive to overlay the next page
+        details.pidEditorActive = false;
         tradeEvolveConfirmActive = false;     // ...and neither may the trade-evolve choices
         tradeEvolveChoiceActive = false;
         tradePartnerTitles.active = false;    // ...nor the donor title picker
         details.editSnapshot.clear();
+    }
+
+    void TrainerViewScreen::openPIDEditor(PIDEditTarget target)
+    {
+        const Pokemon::Pokemon *pokemon = detailsTargetPokemon();
+        if (!pokemon || !pokemon->hasPID())
+        {
+            return;
+        }
+        if (target == PIDEditTarget::EncryptionConstant && !pokemon->hasEncryptionConstant())
+        {
+            return;
+        }
+        details.pidEditTarget = target;
+        details.pidEditorActive = true;
+    }
+
+    void TrainerViewScreen::handlePIDEditInput(u64 buttonsDown, int touchedButton)
+    {
+        // The buttons match the page's other prompts: B (0) closes, A (1) rerolls, Y (2) types.
+        if (touchedButton == 0 && armTap(touchedButton, HidNpadButton_B))
+        {
+            return;
+        }
+        if (touchedButton == 1 && armTap(touchedButton, HidNpadButton_A))
+        {
+            return;
+        }
+        if (touchedButton == 2 && armTap(touchedButton, HidNpadButton_Y))
+        {
+            return;
+        }
+        Pokemon::Pokemon *pokemon = detailsTargetPokemon();
+        if ((buttonsDown & HidNpadButton_B) || !pokemon)
+        {
+            details.pidEditorActive = false;
+            return;
+        }
+        const bool editsPID = details.pidEditTarget == PIDEditTarget::PID;
+        // Without an encryption constant of its own the format is Gens 3-5, where the PID can
+        // carry the nature, so the stats follow it. From Gen 6 on neither value touches a stat.
+        const bool statsFollowValue = !pokemon->hasEncryptionConstant();
+        const uint32_t previousPID = pokemon->pid();
+        const uint32_t previousEncryptionConstant = pokemon->encryptionConstant();
+        bool changed = false;
+        if (buttonsDown & HidNpadButton_A)
+        {
+            changed = editsPID ? Pokemon::rerollPIDHoldingTraits(*pokemon) : Pokemon::rerollEncryptionConstant(*pokemon);
+            if (!changed)
+            {
+                postStatus("조건에 맞는 다른 값을 찾지 못했습니다.", 200);
+            }
+        }
+        else if (buttonsDown & HidNpadButton_Y)
+        {
+            const Utils::HexadecimalResult typed = Utils::promptHexadecimal(editsPID ? "PID" : "암호화 상수", editsPID ? previousPID : previousEncryptionConstant);
+            if (typed.accepted && typed.value != (editsPID ? previousPID : previousEncryptionConstant))
+            {
+                // A Pokemon whose encryption constant is its PID keeps the two equal, whichever
+                // one was typed; anything else changes only the value the dialog is for.
+                const bool sharesValue = Pokemon::encryptionConstantIsPID(*pokemon);
+                if (editsPID || sharesValue)
+                {
+                    pokemon->setPID(typed.value);
+                }
+                if (!editsPID || sharesValue)
+                {
+                    pokemon->setEncryptionConstant(typed.value);
+                }
+                changed = true;
+            }
+        }
+        if (!changed)
+        {
+            return;
+        }
+        commitTargetEdit(statsFollowValue);
+        char changeText[96];
+        std::snprintf(changeText, sizeof(changeText), "PID editor: PID %08X -> %08X, encryption constant %08X -> %08X", static_cast<unsigned>(previousPID), static_cast<unsigned>(pokemon->pid()), static_cast<unsigned>(previousEncryptionConstant), static_cast<unsigned>(pokemon->encryptionConstant()));
+        Utils::logInfoToFile(changeText);
     }
 
     void TrainerViewScreen::openRibbonEditor()
@@ -4909,6 +4997,11 @@ namespace UI
                 }
                 return;
             }
+            if (details.pidEditorActive)
+            {
+                handlePIDEditInput(buttonsDown, touchedButton);
+                return;
+            }
 
             // Legality overlay (full issue list) intercepts input while open: B or any tap closes it.
             if (details.legalityOverlay)
@@ -4993,7 +5086,7 @@ namespace UI
                 closeDetailsModal();
                 return;
             }
-            if (touchedButton >= 0 && touchedButton <= 34)
+            if (touchedButton >= 0 && touchedButton <= 36)
             {
                 details.selectedField = touchedButton;   // draws highlighted this frame
                 // ...and opens on the next
@@ -5453,6 +5546,14 @@ namespace UI
                     {
                         postStatus("이 게임의 만난 장소 목록이 없습니다.", 200);
                     }
+                }
+                else if (fieldIndex == 35 && pokemon->hasPID())
+                { // PID -- reroll, type, or cancel
+                    openPIDEditor(PIDEditTarget::PID);
+                }
+                else if (fieldIndex == 36 && pokemon->hasPID() && pokemon->hasEncryptionConstant())
+                { // Encryption constant -- the same dialog
+                    openPIDEditor(PIDEditTarget::EncryptionConstant);
                 }
                 else if (fieldIndex >= 15)
                 {
@@ -7363,6 +7464,10 @@ namespace UI
         if (details.discardConfirmActive)
         { // "Unsaved changes" on closing an existing pokemon's editor
             Panels::drawDetailsDiscardConfirm(*this, framebuffer);
+        }
+        if (details.pidEditorActive)
+        { // the PID / encryption constant editor over the details page
+            Dialogs::drawPIDEditDialog(*this, framebuffer);
         }
         if (tradeEvolveChoiceActive)
         { // "Trade Evolve": which of two destinations -- Clamperl holding neither item

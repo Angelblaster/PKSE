@@ -1,6 +1,7 @@
 #ifndef UTILS_KEYBOARD_H
 #define UTILS_KEYBOARD_H
 
+#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -40,6 +41,7 @@ namespace Utils {
         std::string initialText;
         int maxChars = 0;           ///< characters, not bytes -- one character is up to 4 UTF-8 bytes
         bool digitsOnly = false;    ///< a number pad rather than a keyboard
+        bool hexadecimalOnly = false; ///< a hexadecimal pad (0-9, A-F) rather than a keyboard
         bool allowNegative = false; ///< digitsOnly only: offer a sign key
         /// Runs after every edit while the keyboard is open, with the text as it now stands -- how a
         /// search re-filters under the keyboard. Empty when the caller only wants the final answer.
@@ -62,6 +64,18 @@ namespace Utils {
         int value = 0;
     };
     NumberResult promptNumber(const std::string& header, int initial, int minValue, int maxValue);
+
+    /**
+     * Show the hexadecimal pad, seeded with `initial` as eight digits. For the 32-bit values a
+     * Pokemon carries as hexadecimal (the PID, the encryption constant): `accepted` is false on
+     * cancel, on an empty field, and on anything that is not one to eight hexadecimal digits.
+     */
+    struct HexadecimalResult
+    {
+        bool accepted = false;
+        uint32_t value = 0;
+    };
+    HexadecimalResult promptHexadecimal(const std::string &header, uint32_t initial);
 
     /// The console's own keyboard, whatever presenter is registered. It is the only way to type
     /// Japanese, Chinese or Korean -- PKSE's keyboard carries no input method -- and it is a library

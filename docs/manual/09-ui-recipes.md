@@ -11,12 +11,12 @@ Reserved touch ids to avoid colliding with:
 
 | Id(s) | Meaning |
 |---|---|
-| `0` / `1` | Cancel (B) / Confirm (A) in the edit dialogs |
-| `2` | Remove (Y) in the item edit dialog |
+| `0` / `1` | Cancel (B) / Confirm (A) in the edit dialogs; Close (B) / Reroll (A) in the PID editor |
+| `2` | Remove (Y) in the item edit dialog; Type a value (Y) in the PID editor |
 | `30`–`35` | The six ±1/±10/±100 step buttons |
 | `40` | Item-type drop-down in the item edit dialog |
 | `10` / `11` / `12` | IV row / EV-AV row / Hyper Trained row in the stat editor |
-| `0`–`33` | Details-modal field ids (32 = Species, 33 = Evolve) |
+| `0`–`36` | Details-modal field ids (32 = Species, 33 = Evolve, 35 = PID, 36 = Encryption constant) |
 | `94` / `99` | Open the ribbon editor / close button in the details modal |
 | `200`+ | Ribbon editor tiles: `RIBBON_TILE_BUTTON_ID_BASE` + the row's index in the format's table |
 | `100`–`105` | HOME menu pills and icons |

@@ -228,6 +228,7 @@ namespace Pokemon
         bool hasEggData() const noexcept override { return false; }
         bool hasOriginGame() const noexcept override { return false; }
         bool hasPID() const noexcept override { return false; }
+        bool hasEncryptionConstant() const noexcept override { return false; }
         bool hasStoredGender() const noexcept override { return false; } // derived from the Attack DV
 
         // Language is not stored either. The RECORD WIDTH says Japanese or not (a 59-byte list is

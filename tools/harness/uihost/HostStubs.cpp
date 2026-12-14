@@ -7,6 +7,8 @@
  * the real thing would be. Anything that would need a stub returning plausible fake DATA is not
  * stubbed at all; the screens that need it are simply not host-drivable, and the harness says so.
  */
+#include <cctype>
+#include <cstdlib>
 #include <cstdint>
 #include <cstdio>
 #include <deque>
@@ -144,6 +146,29 @@ namespace Utils
         result.accepted = true;
         result.value = answer.enteredValue < minValue ? minValue : (answer.enteredValue > maxValue ? maxValue : answer.enteredValue);
         static_cast<void>(initialValue);
+        return result;
+    }
+
+    /// The hexadecimal pad, scripted from the same queue as typed text (Driver::type). Parsed the
+    /// way the real one parses: one to eight hexadecimal digits, or no answer at all.
+    HexadecimalResult promptHexadecimal(const std::string &header, uint32_t initialValue)
+    {
+        static_cast<void>(initialValue);
+        const KeyboardResult typed = promptText(header, std::string(), std::string(), 8, nullptr);
+        HexadecimalResult result;
+        if (!typed.accepted || typed.text.empty())
+        {
+            return result;
+        }
+        for (const char character : typed.text)
+        {
+            if (!std::isxdigit(static_cast<unsigned char>(character)))
+            {
+                return result;
+            }
+        }
+        result.value = static_cast<uint32_t>(std::strtoul(typed.text.c_str(), nullptr, 16));
+        result.accepted = true;
         return result;
     }
 

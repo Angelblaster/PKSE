@@ -299,6 +299,7 @@ namespace Pokemon
         bool hasAbility() const noexcept override { return false; }
         bool hasBall() const noexcept override { return false; }
         bool hasPID() const noexcept override { return false; }
+        bool hasEncryptionConstant() const noexcept override { return false; }
         bool hasOriginGame() const noexcept override { return false; } // a PK2 stores no version
         /// Gender is DERIVED from the Attack DV against the species ratio -- readable, not
         /// writable, so the editor shows the row read-only rather than offering a dead picker.

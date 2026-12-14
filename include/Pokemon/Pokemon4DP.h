@@ -396,6 +396,8 @@ namespace Pokemon
         bool hasMetData() const noexcept override { return true; }
         bool hasOriginGame() const noexcept override { return true; }
         bool hasPID() const noexcept override { return true; }
+        /// The PID is the encryption key; there is no separate encryption constant.
+        bool hasEncryptionConstant() const noexcept override { return false; }
         bool hasStoredGender() const noexcept override { return true; }
         bool hasHyperTraining() const noexcept override { return false; } // Gen 7 onward only
 

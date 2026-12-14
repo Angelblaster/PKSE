@@ -60,6 +60,40 @@ namespace Pokemon
 
     /// The gender a Gen 3-5 PID gives a species: 0 male, 1 female, 2 genderless.
     uint8_t genderFromPID(uint32_t pidValue, uint8_t genderRatio) noexcept;
+
+    class Pokemon;
+
+    /**
+     * Is this Pokemon's encryption constant its PID? A Pokemon from Gens 3-5 that now lives in a
+     * Gen 6+ format keeps its old PID as both values -- PKHeX requires them equal, and for Gens 3
+     * and 4 the nature too is still `EC % 25` -- so the two can only change together.
+     */
+    bool encryptionConstantIsPID(const Pokemon &pokemon) noexcept;
+
+    /**
+     * Give a Pokemon a new random PID that keeps everything its PID decides.
+     *
+     * In Gens 3-5 that is the format's own reroll: shininess, gender, nature, the ability slot,
+     * Unown's letter and the Wurmple evolution all hold. From Gen 6 on the PID decides shininess
+     * alone, and the exact shiny value is held, so a square shiny stays square and a star stays a
+     * star. A Pokemon whose encryption constant is its PID (encryptionConstantIsPID) gets a PID
+     * that holds what its origin game read from it, written to both values.
+     *
+     * Returns false, with the Pokemon unchanged, when no other PID can hold all of it.
+     */
+    bool rerollPIDHoldingTraits(Pokemon &pokemon) noexcept;
+
+    /**
+     * Give a Pokemon a new random encryption constant that keeps what the constant decides: the
+     * Wurmple line's evolution (`((EC >> 16) % 10) / 5`) and the rare family roll (`EC % 100 == 0`)
+     * of Tandemaus, Maushold, Dunsparce and Dudunsparce. Never 0 and never the PID, which PKHeX
+     * flags for a Pokemon from Gen 6 on. A Pokemon whose constant is its PID gets a new PID
+     * instead (rerollPIDHoldingTraits).
+     *
+     * Returns false, with the Pokemon unchanged, when the format has no encryption constant or no
+     * other value fits.
+     */
+    bool rerollEncryptionConstant(Pokemon &pokemon) noexcept;
 }
 
 #endif

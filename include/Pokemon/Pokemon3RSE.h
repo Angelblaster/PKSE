@@ -287,6 +287,8 @@ namespace Pokemon
             refreshChecksum();
         }
         void setEncryptionConstant(uint32_t pidValue) noexcept override { setPID(pidValue); }
+        /// The PID is the encryption key; there is no separate encryption constant.
+        bool hasEncryptionConstant() const noexcept override { return false; }
         void setFriendship(uint8_t value) noexcept override
         {
             wr8(0x29, value);

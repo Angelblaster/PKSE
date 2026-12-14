@@ -72,6 +72,13 @@ namespace UI
             Box,
             Bank
         };
+        // Which value the details page's PID editor changes. The editor is the same for both: a
+        // new random value, one typed in hexadecimal, or close.
+        enum class PIDEditTarget
+        {
+            PID,
+            EncryptionConstant
+        };
 
         TrainerViewScreen(Trainer::Trainer &trainer, const std::string &titleName, const std::string &backupDir, u64 titleId, AccountUid userUid, bool loadedFromCart);
         void update(const PadState &pad, const TouchInput &touch) override;
@@ -144,6 +151,8 @@ namespace UI
         void closeDetailsModal(); // reset all details-modal / edit state and close it
         void openRibbonEditor(); // Y / the Ribbons row: open the grid on the target's first ribbon
         void handleRibbonEditInput(u64 buttonsDown, int touchedButton); // owns input while the editor is open
+        void openPIDEditor(PIDEditTarget target); // A on the PID or the encryption constant row
+        void handlePIDEditInput(u64 buttonsDown, int touchedButton); // owns input while the PID editor is open
         /// Store `ribbonValue` into the details target's ribbon and do what every edit on the page does:
         /// checksum, unsaved marker, party mirror. Clearing the affixed ribbon clears the affix with it.
         void setTargetRibbonValue(const Names::RibbonDefinition &ribbon, uint8_t ribbonValue);
@@ -591,6 +600,10 @@ namespace UI
             /// Rolling straight back to the snapshot on close loses the edits with nothing said -- the top-
             /// bar marker is the only clue, and it disappears along with the page.
             bool discardConfirmActive = false;
+            /// The PID editor, opened by A on the PID or the encryption constant row. It stays open
+            /// after each change, showing the new value, so a reroll can be repeated until B.
+            bool pidEditorActive = false;
+            PIDEditTarget pidEditTarget = PIDEditTarget::PID;
             int lastCenterField = 0;             // remembered center-column row when hopping to/from moves
             int leftScroll = 0; // left-pane vertical scroll (px); auto-follows selection, reset on (re)open
             std::vector<int> leftOrder;          // left-pane editable field ids in DRAW order (rebuilt each draw)

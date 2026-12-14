@@ -74,6 +74,7 @@
 #include "UI/Dialogs/KeyboardDialog.h"
 #include "UI/Dialogs/StatEditDialog.h"
 #include "UI/Dialogs/RibbonEditDialog.h" // the grid geometry and tile ids the ribbon test drives
+#include "Pokemon/PIDSearch.h"        // encryptionConstantIsPID -- what the PID editor test expects to move together
 #include "Names/RibbonNames.h"
 #include "Names/FormNames.h" // getDisplayName -- the party journey looks for the name the panel draws
 #include "Names/ItemNames.h" // getItemNameFor -- the held-item picker is checked against the game's own table
@@ -2234,6 +2235,125 @@ namespace
         }
     }
 
+    /// The PID editor on the details page. A on the PID row opens it; A there rerolls a PID that
+    /// keeps the shininess; Y takes a typed hexadecimal value; B closes it and leaves the page open.
+    /// Where the format stores an encryption constant its row opens the same editor for that value,
+    /// and a Pokemon from Gens 3-5 keeps the two equal whichever row changed them.
+    void testPIDEditor(Test::Context &context, TrainerViewScreen &screen, Trainer::Trainer &trainer)
+    {
+        int boxIndex = -1;
+        int boxSlot = -1;
+        for (int box = 0; box < static_cast<int>(trainer.boxes.size()) && boxSlot < 0; ++box)
+        {
+            for (int slot = 0; slot < static_cast<int>(trainer.boxes[box].size()); ++slot)
+            {
+                if (!Test::isEmptySlot(trainer.boxes[box][slot].get()) && !trainer.boxes[box][slot]->isEgg())
+                {
+                    boxIndex = box;
+                    boxSlot = slot;
+                    break;
+                }
+            }
+        }
+        if (boxSlot < 0)
+        {
+            context.note("this save's boxes hold no Pokemon, so the PID editor was not exercised", "title=\"" + Enums::getGameVersionName(context.version) + "\"");
+            return;
+        }
+
+        Driver driver(context, screen, "pid-editor");
+        driver.step("open the box view");
+        gotoHome(driver, screen, 0);
+        driver.press(Btn::A).frame();
+        if (!driver.expect(screen.detailViewActive, "could not open the box view"))
+        {
+            return;
+        }
+        screen.selectedBoxIndex = boxIndex;
+        screen.selectedItemIndex = boxSlot;
+        driver.step("open the details page").press(Btn::A).frame(2);
+        if (!driver.expect(screen.details.active, "A on an occupied slot did not open the details page"))
+        {
+            return;
+        }
+        Pokemon::Pokemon *pokemon = screen.detailsTargetPokemon();
+        if (!driver.expect(pokemon != nullptr, "the details page has no Pokemon to edit"))
+        {
+            return;
+        }
+
+        constexpr int pidField = 35;
+        constexpr int encryptionConstantField = 36;
+        const auto &leftColumnOrder = screen.details.leftOrder;
+        const bool pidRowListed = std::find(leftColumnOrder.begin(), leftColumnOrder.end(), pidField) != leftColumnOrder.end();
+        const bool encryptionConstantRowListed = std::find(leftColumnOrder.begin(), leftColumnOrder.end(), encryptionConstantField) != leftColumnOrder.end();
+        if (!pokemon->hasPID())
+        {
+            driver.expect(!pidRowListed && !encryptionConstantRowListed, "the details page offers a PID row for a format with no PID");
+            return;
+        }
+        driver.expect(pidRowListed, "the details page offers no PID row");
+        driver.expect(encryptionConstantRowListed == pokemon->hasEncryptionConstant(), "the encryption constant row does not follow hasEncryptionConstant()", "listed=" + std::to_string(encryptionConstantRowListed));
+
+        const std::span<const std::byte> originalSpan = pokemon->getData();
+        const std::vector<std::byte> originalBytes(originalSpan.begin(), originalSpan.end());
+        const bool sharesValue = Pokemon::encryptionConstantIsPID(*pokemon);
+
+        screen.details.selectedField = pidField;
+        driver.step("open the PID editor").frame(2).press(Btn::A).frame(2);
+        if (driver.expect(screen.details.pidEditorActive, "A on the PID row did not open the PID editor"))
+        {
+            pokemon = screen.detailsTargetPokemon();
+            const uint32_t originalPID = pokemon->pid();
+            const bool originalShiny = pokemon->isShiny(pokemon->id32(), "");
+            driver.step("reroll the PID with A").press(Btn::A).frame(2);
+            pokemon = screen.detailsTargetPokemon();
+            driver.expect(pokemon->pid() != originalPID, "A in the PID editor did not change the PID");
+            driver.expect(pokemon->isShiny(pokemon->id32(), "") == originalShiny, "the PID reroll changed the shininess");
+            driver.expect(screen.details.pidEditorActive, "the PID editor closed after a reroll");
+            driver.expect(screen.hasUnsavedChanges, "the PID reroll did not mark the save as changed");
+            if (sharesValue)
+            {
+                driver.expect(pokemon->encryptionConstant() == pokemon->pid(), "a Gen 3-5 Pokemon's encryption constant did not follow its PID");
+            }
+            driver.step("type a PID with Y").type("DEADBEEF").press(Btn::Y).frame(2);
+            pokemon = screen.detailsTargetPokemon();
+            driver.expect(pokemon->pid() == 0xDEADBEEFu, "the typed PID was not stored");
+            driver.step("close the PID editor with B").press(Btn::B).frame(2);
+            driver.expect(!screen.details.pidEditorActive && screen.details.active, "B did not close the PID editor back to the details page");
+        }
+
+        pokemon = screen.detailsTargetPokemon();
+        if (pokemon && pokemon->hasEncryptionConstant())
+        {
+            screen.details.selectedField = encryptionConstantField;
+            driver.step("open the encryption constant editor").frame(2).press(Btn::A).frame(2);
+            if (driver.expect(screen.details.pidEditorActive, "A on the encryption constant row did not open the PID editor"))
+            {
+                const uint32_t pidBefore = pokemon->pid();
+                const uint32_t encryptionConstantBefore = pokemon->encryptionConstant();
+                driver.step("reroll the encryption constant with A").press(Btn::A).frame(2);
+                pokemon = screen.detailsTargetPokemon();
+                driver.expect(pokemon->encryptionConstant() != encryptionConstantBefore, "A did not change the encryption constant");
+                if (sharesValue)
+                {
+                    driver.expect(pokemon->encryptionConstant() == pokemon->pid(), "a Gen 3-5 Pokemon's PID did not follow its encryption constant");
+                }
+                else
+                {
+                    driver.expect(pokemon->pid() == pidBefore, "rerolling the encryption constant changed the PID");
+                }
+                driver.press(Btn::B).frame(2);
+            }
+        }
+
+        pokemon = screen.detailsTargetPokemon();
+        if (pokemon)
+        {
+            std::memcpy(pokemon->getData().data(), originalBytes.data(), originalBytes.size());
+        }
+    }
+
     /// Hyper Training, seen and edited. The stat editor's row sets and clears one stat's flag, the
     /// stat follows it while the stored IV stays put, Cancel keeps nothing, the details page and the
     /// party card both mark a trained IV, and the row refuses what the game could not have done:
@@ -4070,6 +4190,10 @@ namespace
         {
             auto screen = fresh();
             testAlphaToggle(context, *screen, trainer);
+        }
+        {
+            auto screen = fresh();
+            testPIDEditor(context, *screen, trainer);
         }
         {
             auto screen = fresh();

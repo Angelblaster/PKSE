@@ -192,6 +192,17 @@ namespace UI
                     addTypeKeys(plans, 3, "0", "0", 6);
                     addKey(plans, 3, KeyboardKeyAction::Accept, "확인", 6);
                     break;
+                case KeyboardPage::HexadecimalDigits:
+                    // The number pad with A-F beside it, for the values a Pokemon carries as
+                    // hexadecimal. Upper case only: that is how the page prints them.
+                    addTypeKeys(plans, 0, "123AB", "123AB", 3);
+                    addKey(plans, 0, KeyboardKeyAction::Backspace, "", 3);
+                    addTypeKeys(plans, 1, "456CD", "456CD", 3);
+                    addKey(plans, 1, KeyboardKeyAction::ClearText, "지우기", 3);
+                    addTypeKeys(plans, 2, "789EF", "789EF", 3);
+                    addTypeKeys(plans, 3, "0", "0", 9);
+                    addKey(plans, 3, KeyboardKeyAction::Accept, "확인", 9);
+                    break;
                 }
                 return plans;
             }
@@ -226,7 +237,7 @@ namespace UI
             this->screenHeight = screenHeight;
             text = request.initialText;
             caretOffset = text.size();
-            textSelected = request.digitsOnly && !text.empty();
+            textSelected = (request.digitsOnly || request.hexadecimalOnly) && !text.empty();
             shift = ShiftMode::Off;
             finished = false;
             accepted = false;
@@ -251,7 +262,7 @@ namespace UI
             // search a Korean player runs is against Korean names -- and on the Latin letters
             // otherwise, so a player who switched the names to English is not made to page back.
             const bool koreanNames = Names::displayLanguageIndex() == static_cast<size_t>(Names::NameLanguage::Korean);
-            buildPage(request.digitsOnly ? KeyboardPage::Digits : koreanNames ? KeyboardPage::Hangul : KeyboardPage::Letters);
+            buildPage(request.digitsOnly ? KeyboardPage::Digits : request.hexadecimalOnly ? KeyboardPage::HexadecimalDigits : koreanNames ? KeyboardPage::Hangul : KeyboardPage::Letters);
         }
 
         void KeyboardState::buildPage(KeyboardPage newPage)
@@ -463,7 +474,7 @@ namespace UI
                     return;
                 }
             }
-            if (page != KeyboardPage::Digits)
+            if (page != KeyboardPage::Digits && page != KeyboardPage::HexadecimalDigits)
             {
                 if (buttonsDown & HidNpadButton_Y)
                     insertText(" ");
@@ -779,8 +790,10 @@ namespace UI
 
         std::string KeyboardState::navHint() const
         {
-            if (page == KeyboardPage::Digits)
+            if (page == KeyboardPage::Digits || page == KeyboardPage::HexadecimalDigits)
+            {
                 return "Arrows: 이동  |  A: 입력  |  B: 지우기  |  L/R: 커서  |  +: 확인  |  -: 취소";
+            }
             if (page == KeyboardPage::Symbols)
                 return "Arrows: 이동  |  A: 입력  |  B: 지우기  |  Y: 띄어쓰기  |  L/R: 커서  |  ZL/ZR: 자판  |  +: 확인  |  -: 취소";
             if (page == KeyboardPage::Hangul)
@@ -805,7 +818,7 @@ namespace UI
 
                 // Right-aligned: how full the field is -- or, for a number, the range it must fall in,
                 // since a count of digits says nothing useful there.
-                const std::string tally = keyboard.request.digitsOnly ? keyboard.request.guide : std::to_string(characterCount(keyboard.text)) + " / " + std::to_string(keyboard.request.maxChars);
+                const std::string tally = (keyboard.request.digitsOnly || keyboard.request.hexadecimalOnly) ? keyboard.request.guide : std::to_string(characterCount(keyboard.text)) + " / " + std::to_string(keyboard.request.maxChars);
                 int tallyWidth = 0, tallyHeight = 0;
                 framebuffer.measureText(tally, tallyWidth, tallyHeight, TextStyle::Caption);
                 const int tallyX = keyboard.fieldX + keyboard.fieldWidth - FIELD_INSET - tallyWidth;
@@ -853,8 +866,10 @@ namespace UI
                 framebuffer.setClipRect(textLeft - 2, keyboard.fieldY, textAreaWidth + 4, keyboard.fieldHeight);
                 if (keyboard.text.empty())
                 {
-                    if (!keyboard.request.digitsOnly)
+                    if (!keyboard.request.digitsOnly && !keyboard.request.hexadecimalOnly)
+                    {
                         framebuffer.drawText(textLeft, textY, keyboard.request.guide, Colors::TextDim);
+                    }
                 }
                 else
                 {

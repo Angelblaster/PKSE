@@ -192,6 +192,10 @@ namespace Pokemon
         /// Gen 1 and Gen 2 have no PID / encryption constant. Both getters return 0 there, and 0 is
         /// a value a real PID can take, so displaying one would assert something the format cannot.
         virtual bool hasPID() const noexcept { return true; }
+        /// Does the format store an encryption constant of its own? Gens 3-5 have none: there the
+        /// PID is also the encryption key, encryptionConstant() reads the PID back, and the setter
+        /// writes nothing (or the PID). Gen 1 and Gen 2 have neither value.
+        virtual bool hasEncryptionConstant() const noexcept { return true; }
         /**
          * Does the format have a gender field that can be WRITTEN?
          *

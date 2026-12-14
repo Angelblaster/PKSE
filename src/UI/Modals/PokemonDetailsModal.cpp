@@ -353,10 +353,18 @@ namespace UI
             // Stat Nature (the mint / effective-stat nature) -- modern formats only.
             if (modernFmt)
                 editRow("능력 성격", getNatureName(p->statNature()), 27);
+            // Both open the PID dialog (a reroll that keeps what the value decides, or a typed
+            // value). The encryption constant is a row of its own only where the format stores one;
+            // in Gens 3-5 the PID is the encryption key.
             if (p->hasPID())
             {
                 snprintf(buffer, sizeof(buffer), "%08X", p->pid());
-                row("PID", buffer);
+                editRow("PID", buffer, 35);
+                if (p->hasEncryptionConstant())
+                {
+                    snprintf(buffer, sizeof(buffer), "%08X", p->encryptionConstant());
+                    editRow("암호화 상수", buffer, 36);
+                }
             }
             snprintf(buffer, sizeof(buffer), "%u", p->exp());
             if (notGen3)

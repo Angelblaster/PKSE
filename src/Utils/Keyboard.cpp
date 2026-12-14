@@ -1,7 +1,9 @@
 #include "Utils/Keyboard.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <utility>
@@ -162,6 +164,57 @@ namespace Utils
             return result; // not a number at all
 
         result.value = static_cast<int>(std::clamp<long>(newValue, minValue, maxValue));
+        result.accepted = true;
+        return result;
+    }
+
+    HexadecimalResult promptHexadecimal(const std::string &header, uint32_t initial)
+    {
+        constexpr int hexadecimalDigitCount = 8;
+        HexadecimalResult result;
+        char initialText[hexadecimalDigitCount + 1];
+        std::snprintf(initialText, sizeof(initialText), "%08X", static_cast<unsigned>(initial));
+        const std::string guide = "16진수 8자리 (0-9, A-F)";
+
+        std::string text;
+        if (g_keyboardPresenter)
+        {
+            if (refusedWhileTesting(header))
+            {
+                return result;
+            }
+            KeyboardRequest request;
+            request.header = header;
+            request.guide = guide;
+            request.initialText = initialText;
+            request.hexadecimalOnly = true;
+            request.maxChars = hexadecimalDigitCount;
+            const KeyboardResult typed = g_keyboardPresenter(request);
+            if (!typed.accepted)
+            {
+                return result;
+            }
+            text = typed.text;
+        }
+        else if (!runKeyboard(SwkbdType_QWERTY, header, guide, initialText, hexadecimalDigitCount, text))
+        {
+            return result;
+        }
+
+        // Only the digits count: the console's keyboard can type anything, and a value the user
+        // did not mean must not be guessed at from the part that parses.
+        if (text.empty() || text.size() > static_cast<size_t>(hexadecimalDigitCount))
+        {
+            return result;
+        }
+        for (const char character : text)
+        {
+            if (!std::isxdigit(static_cast<unsigned char>(character)))
+            {
+                return result;
+            }
+        }
+        result.value = static_cast<uint32_t>(std::strtoul(text.c_str(), nullptr, 16));
         result.accepted = true;
         return result;
     }

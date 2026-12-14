@@ -39,7 +39,8 @@ namespace UI
             Letters,
             Symbols,
             Accents,
-            Digits
+            Digits,
+            HexadecimalDigits
         };
 
         enum class KeyboardKeyAction : uint8_t
