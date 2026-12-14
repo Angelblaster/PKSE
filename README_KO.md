@@ -19,4 +19,4 @@
 
 ## 빌드
 
-`main`이나 `korean` 브랜치에 푸시하면 GitHub Actions(`.github/workflows/build.yml`)가 devkitPro 이미지로 `PKSE.nro`를 빌드해 `PKSE-ko` 아티팩트로 올립니다. 직접 빌드하는 방법은 원본 [README](README.md)와 같습니다.
+`master`나 `korean` 브랜치에 푸시하면 GitHub Actions(`.github/workflows/build.yml`)가 devkitPro 이미지로 `PKSE.nro`를 빌드해 `PKSE-ko` 아티팩트로 올립니다. 직접 빌드하는 방법은 원본 [README](README.md)와 같습니다.

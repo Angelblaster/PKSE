@@ -7,7 +7,7 @@ name: Build PKSE (한국어)
 
 on:
   push:
-    branches: [main, korean]
+    branches: [master, korean]
   pull_request:
   workflow_dispatch:
 
