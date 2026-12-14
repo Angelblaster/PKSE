@@ -11,6 +11,7 @@
 #include "Names/ItemNames.h" // getItemNameG3 -- Gen 3 uses a separate item id space
 #include "Enums/GameVersion.h"
 #include "Utils/HelperUtilities.h"
+#include "Utils/HangulText.h" // withKoreanParticle -> 을/를, 은/는 agree with the name in the message
 
 using namespace Trainer;
 using namespace Utils;
@@ -110,7 +111,7 @@ namespace UI
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
             const int dialogY = (framebuffer.getHeight() - h) / 2;
             int centerY = drawDialogFrame(framebuffer, dialogX, dialogY, dialogWidth, h, "도구 빼기", Colors::Red);
-            framebuffer.drawText(dialogX + 28, centerY, itemName + "을(를) 뺄까요?", Colors::Text);
+            framebuffer.drawText(dialogX + 28, centerY, Utils::withKoreanParticle(itemName, Utils::KoreanParticle::Object) + " 뺄까요?", Colors::Text);
             framebuffer.drawText(dialogX + 28, centerY + 34, "이 포켓에서 빠집니다.", Colors::TextDim, TextStyle::Caption);
 
             screen.touchButtons.clear();

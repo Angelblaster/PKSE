@@ -21,6 +21,7 @@
 #include "Enums/GameVersion.h"   // getGameVersionName (Origin picker)
 #include "Names/LocationNames.h" // getMetLocationName (Met Location picker)
 #include "Names/FormNames.h"     // getFormName (Form picker)
+#include "Utils/HangulText.h" // withKoreanParticle -> 을/를, 은/는 agree with the name in the message
 
 using namespace Trainer;
 
@@ -348,7 +349,7 @@ namespace UI
                             matchedSource = eggSources.names[sourceIndex];
                     if (matchedSource)
                     {
-                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + matchedSource + "\"은(는) 장소가 아니라 알을 받은 곳입니다.", Colors::Accent, TextStyle::Caption);
+                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + matchedSource + "\"" + Utils::koreanParticleFor(std::string(matchedSource), Utils::KoreanParticle::Topic) + " 장소가 아니라 알을 받은 곳입니다.", Colors::Accent, TextStyle::Caption);
                         framebuffer.drawText(panelX + 28, emptyStateY + framebuffer.lineHeight(TextStyle::Caption) + 4, "알을 받은 장소 항목에서 설정해 주세요.", Colors::Accent, TextStyle::Caption);
                     }
                 }
@@ -360,7 +361,7 @@ namespace UI
                         });
                     if (matchedPouchItem != pouch->end())
                     {
-                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + pickerOptionLabel(kind, matchedPouchItem->itemId) + "\"은(는) 이미 이 포켓에 있습니다 (x" + std::to_string(matchedPouchItem->count) + ").", Colors::Accent, TextStyle::Caption);
+                        framebuffer.drawText(panelX + 28, emptyStateY, std::string("\"") + pickerOptionLabel(kind, matchedPouchItem->itemId) + "\"" + Utils::koreanParticleFor(std::string(pickerOptionLabel(kind, matchedPouchItem->itemId)), Utils::KoreanParticle::Topic) + " 이미 이 포켓에 있습니다 (x" + std::to_string(matchedPouchItem->count) + ").", Colors::Accent, TextStyle::Caption);
                         framebuffer.drawText(panelX + 28, emptyStateY + framebuffer.lineHeight(TextStyle::Caption) + 4, "개수는 포켓 목록에서 바꿔 주세요.", Colors::Accent, TextStyle::Caption);
                     }
                 }

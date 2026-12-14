@@ -30,6 +30,7 @@
 #include "Trainer/Bank.h"
 #include "Utils/FileUtilities.h"
 #include "Utils/Logger.h"
+#include "Utils/HangulText.h" // withKoreanParticle -> 을/를, 은/는 agree with the name in the message
 
 namespace Names
 {
@@ -324,7 +325,7 @@ namespace Trainer::PokemonFile
                 return {};
             if (consistentExtensions.empty())
                 return "이 " + extension + " 파일의 내용은 PKSE가 읽을 수 있는 형식이 아닙니다";
-            return "파일 확장자는 " + extension + "이지만 내용은 " + consistentExtensions.front() + " 포켓몬입니다 (확장자를 " + consistentExtensions.front() + "(으)로 바꿔 주세요)";
+            return "파일 확장자는 " + extension + "이지만 내용은 " + consistentExtensions.front() + " 포켓몬입니다 (확장자를 " + Utils::withKoreanParticle(consistentExtensions.front(), Utils::KoreanParticle::Direction) + " 바꿔 주세요)";
         }
 
         std::unique_ptr<Pokemon::Pokemon> parseUnchecked(std::span<const std::byte> bytes, const std::string &fileName, std::string *error)

@@ -72,7 +72,7 @@ namespace UI
             framebuffer.drawFilledRect(itemsX, itemsY + headerHeight - 16, itemsWidth, 16, Colors::AccentDim);
             GameVersion gameGroup = screen.trainer.getGameGroup();
             const char *pouchName = pouchDisplayName(screen.trainer, screen.selectedCategory);
-            framebuffer.drawText(itemsX + 22, itemsY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, std::string("도구 - ") + pouchName, Colors::Text, TextStyle::Heading);
+            framebuffer.drawText(itemsX + 22, itemsY + (headerHeight - framebuffer.lineHeight(TextStyle::Heading)) / 2, std::string("가방 - ") + pouchName, Colors::Text, TextStyle::Heading);
 
             screen.touchButtons.clear();
 

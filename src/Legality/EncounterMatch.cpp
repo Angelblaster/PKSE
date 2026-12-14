@@ -29,6 +29,7 @@
 #include "Pokemon/Gen1Tables.h"
 #include "Pokemon/Pokemon.h"
 #include "Trainer/Trainer.h"
+#include "Utils/HangulText.h" // withKoreanParticle -> 을/를, 은/는 agree with the name in the message
 
 namespace Legality
 {
@@ -676,13 +677,13 @@ namespace Legality
             }
             if (eggLocation != 0 && !giftEgg && !isBredEggLocation(egg, eggLocation))
             {
-                add(report, Severity::Warning, "알을 받은 장소 " + locationText(originVersion, eggLocation) + "은(는) " + groupName + "에서 알을 주는 곳이 아닙니다");
+                add(report, Severity::Warning, "알을 받은 장소 " + Utils::withKoreanParticle(locationText(originVersion, eggLocation), Utils::KoreanParticle::Topic) + " " + groupName + "에서 알을 주는 곳이 아닙니다");
             }
             // A gift egg is handed over directly, so the daycare's breeding rules do not apply
             // to is — Riolu is unbreedable in BDSP and Riley gives you one anyway.
             if (!giftEgg && !breedable(table, baseSpecies))
             {
-                add(report, Severity::Warning, std::string(Trainer::getSpeciesName(baseSpecies)) + "은(는) 알에서 부화할 수 없습니다");
+                add(report, Severity::Warning, Utils::withKoreanParticle(Trainer::getSpeciesName(baseSpecies), Utils::KoreanParticle::Topic) + " 알에서 부화할 수 없습니다");
             }
             // not hatched yet, no metadata to check
             if (pokemon.isEgg()) return;
@@ -690,11 +691,11 @@ namespace Legality
             const uint16_t metLocation = pokemon.metLocation();
             if (!canHatchAt(egg, metLocation, versionBit))
             {
-                add(report, Severity::Warning, locationText(originVersion, metLocation) + "은(는) " + groupName + "에서 알이 부화할 수 있는 곳이 아닙니다");
+                add(report, Severity::Warning, Utils::withKoreanParticle(locationText(originVersion, metLocation), Utils::KoreanParticle::Topic) + " " + groupName + "에서 알이 부화할 수 있는 곳이 아닙니다");
             }
             if (pokemon.metLevel() != egg.hatchLevel)
             {
-                add(report, Severity::Warning, "부화한 알의 만난 레벨은 " + std::to_string(pokemon.metLevel()) + "이(가) 아니라 " + std::to_string(egg.hatchLevel) + "입니다");
+                add(report, Severity::Warning, "부화한 알의 만난 레벨은 " + Utils::withKoreanParticle(std::to_string(pokemon.metLevel()), Utils::KoreanParticle::Subject) + " 아니라 " + std::to_string(egg.hatchLevel) + "입니다");
             }
             // A HATCHLING IS NOT BELOW THE LEVEL IT HATCHES AT. Gen 2 and Gen 3 eggs hatch at level
             // 5 and everything since at level 1, so a level 3 Gen 3 record did not come from one
@@ -702,7 +703,7 @@ namespace Legality
             // path just checked (0 in Gen 3), which is why the table carries both.
             if (pokemon.level() != 0 && pokemon.level() < egg.hatchCurrentLevel)
             {
-                add(report, Severity::Invalid, groupName + "에서 알은 레벨 " + std::to_string(egg.hatchCurrentLevel) + "로 부화하는데, 이 포켓몬은 레벨 " + std::to_string(pokemon.level()) + "입니다");
+                add(report, Severity::Invalid, groupName + "에서 알은 " + Utils::withKoreanParticle("레벨 " + std::to_string(egg.hatchCurrentLevel), Utils::KoreanParticle::Direction) + " 부화하는데, 이 포켓몬은 레벨 " + std::to_string(pokemon.level()) + "입니다");
             }
             // WHAT HATCHES IS THE BOTTOM OF THE CHAIN, so everything above it had to be evolved
             // into — and an egg gives no way round an evolution level the way a wild slot can. A
@@ -711,7 +712,7 @@ namespace Legality
             const uint8_t evolutionFloor = chain[chainLength - 1].levelFloor;
             if (evolutionFloor != 0 && pokemon.level() != 0 && pokemon.level() < evolutionFloor)
             {
-                add(report, Severity::Invalid, "알에서는 " + std::string(Trainer::getSpeciesName(baseSpecies)) + "이(가) 부화하며, " + std::string(Trainer::getSpeciesName(pokemon.speciesID())) + "이(가) 되려면 레벨 " + std::to_string(evolutionFloor) + "에 도달해야 합니다 — 이 포켓몬은 레벨 " + std::to_string(pokemon.level()) + "입니다");
+                add(report, Severity::Invalid, "알에서는 " + Utils::withKoreanParticle(Trainer::getSpeciesName(baseSpecies), Utils::KoreanParticle::Subject) + " 부화하며, " + Utils::withKoreanParticle(Trainer::getSpeciesName(pokemon.speciesID()), Utils::KoreanParticle::Subject) + " 되려면 레벨 " + std::to_string(evolutionFloor) + "에 도달해야 합니다 — 이 포켓몬은 레벨 " + std::to_string(pokemon.level()) + "입니다");
             }
         }
 
@@ -829,7 +830,7 @@ namespace Legality
             // compare against -- silence, not a finding.
             const int originGeneration = Enums::getVersionGeneration(static_cast<uint8_t>(originVersion));
             if (markCount > 0 && originGeneration > 0 && originGeneration < 8)
-                add(report, Severity::Invalid, "증표는 소드·실드에서 처음 등장했는데, " + Enums::getGameVersionDisplayName(originVersion) + " 출신인 이 포켓몬에 " + firstMark + "이(가) 있습니다");
+                add(report, Severity::Invalid, "증표는 소드·실드에서 처음 등장했는데, " + Enums::getGameVersionDisplayName(originVersion) + " 출신인 이 포켓몬에 " + Utils::withKoreanParticle(firstMark, Utils::KoreanParticle::Subject) + " 있습니다");
 
             if (pokemon.isEgg() && !fatefulEncounter)
                 add(report, Severity::Warning, "부화하지 않은 알에 리본/증표가 " + std::to_string(heldCount) + "개 있습니다 (알은 그것을 얻을 수 없습니다)");
@@ -931,7 +932,7 @@ namespace Legality
         const int formatGeneration = Enums::getVersionGeneration(Enums::getGroupRepVersion(pokemon.getGameGroup()));
         if (originGeneration != 0 && formatGeneration != 0 && originGeneration > formatGeneration)
         {
-            add(report, Severity::Invalid, "만난 게임 " + Enums::getGameVersionDisplayName(originVersion) + "은(는) " + std::to_string(originGeneration) + "세대 게임이라, 이 " + std::to_string(formatGeneration) + "세대 기록의 출신이 될 수 없습니다");
+            add(report, Severity::Invalid, "만난 게임 " + Utils::withKoreanParticle(Enums::getGameVersionDisplayName(originVersion), Utils::KoreanParticle::Topic) + " " + std::to_string(originGeneration) + "세대 게임이라, 이 " + std::to_string(formatGeneration) + "세대 기록의 출신이 될 수 없습니다");
             return;
         }
 
@@ -1034,7 +1035,7 @@ namespace Legality
         sweep(*table, chain, chainLength, capsule.versionBit, metLocation, pokemon.metLevel(), pokemon, isShiny, flawless, state, hasMetData);
         if (state.matched)
         {
-            add(report, Severity::Info, gameName + (hasMetData ? "의 " + locationText(locationNameVersion, metLocation) : "") + " " + kindText(state.bestKind) + "와(과) 일치합니다");
+            add(report, Severity::Info, gameName + (hasMetData ? "의 " + locationText(locationNameVersion, metLocation) : "") + " " + Utils::withKoreanParticle(kindText(state.bestKind), Utils::KoreanParticle::Companion) + " 일치합니다");
             return;
         }
         if (capsule.partnerTable != nullptr)
@@ -1043,7 +1044,7 @@ namespace Legality
             sweep(*capsule.partnerTable, partnerChain, partnerChainLength, 0xFF, metLocation, pokemon.metLevel(), pokemon, isShiny, flawless, partnerState, hasMetData);
             if (partnerState.matched)
             {
-                add(report, Severity::Info, Enums::getGameVersionDisplayName(capsule.partnerGroup) + "의 " + kindText(partnerState.bestKind) + "와(과) 일치합니다 (타임캡슐로 교환)");
+                add(report, Severity::Info, Enums::getGameVersionDisplayName(capsule.partnerGroup) + "의 " + Utils::withKoreanParticle(kindText(partnerState.bestKind), Utils::KoreanParticle::Companion) + " 일치합니다 (타임캡슐로 교환)");
                 return;
             }
             mergeMatchState(state, partnerState);
@@ -1099,16 +1100,16 @@ namespace Legality
         switch (state.stage)
         {
         case STAGE_NONE:
-            add(report, hard, searchedGameName + "에는 " + describe(species, pokemon.form()) + "이(가) 나오는 인카운터가 없습니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
+            add(report, hard, searchedGameName + "에는 " + Utils::withKoreanParticle(describe(species, pokemon.form()), Utils::KoreanParticle::Subject) + " 나오는 인카운터가 없습니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
             break;
         case STAGE_EVOLUTION:
-            add(report, hard, searchedGameName + "에서 레벨 " + std::to_string(pokemon.level()) + "의 " + describe(species, pokemon.form()) + "을(를) 얻을 방법이 없습니다: 레벨 " + std::to_string(state.evolutionFloor) + "의 " + std::string(Trainer::getSpeciesName(state.evolutionFrom)) + "에서 진화해야 합니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
+            add(report, hard, searchedGameName + "에서 레벨 " + std::to_string(pokemon.level()) + "의 " + Utils::withKoreanParticle(describe(species, pokemon.form()), Utils::KoreanParticle::Object) + " 얻을 방법이 없습니다: 레벨 " + std::to_string(state.evolutionFloor) + "의 " + std::string(Trainer::getSpeciesName(state.evolutionFrom)) + "에서 진화해야 합니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
             break;
         case STAGE_FORM:
-            add(report, hard, describe(species, pokemon.form()) + "은(는) " + searchedGameName + "에서 이 폼으로 나오는 인카운터가 없습니다:");
+            add(report, hard, Utils::withKoreanParticle(describe(species, pokemon.form()), Utils::KoreanParticle::Topic) + " " + searchedGameName + "에서 이 폼으로 나오는 인카운터가 없습니다:");
             break;
         case STAGE_LOCATION:
-            add(report, hard, locationText(locationNameVersion, metLocation) + "은(는) " + searchedGameName + "에서 " + std::string(Trainer::getSpeciesName(species)) + "을(를) 만날 수 있는 곳이 아닙니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
+            add(report, hard, Utils::withKoreanParticle(locationText(locationNameVersion, metLocation), Utils::KoreanParticle::Topic) + " " + searchedGameName + "에서 " + Utils::withKoreanParticle(Trainer::getSpeciesName(species), Utils::KoreanParticle::Object) + " 만날 수 있는 곳이 아닙니다" + (event ? " — 배포 포켓몬은 판정하지 않음" : ""));
             break;
         case STAGE_LEVEL:
         {
@@ -1117,10 +1118,10 @@ namespace Legality
             // the met-level wording would name a field it does not have.
             if (!hasMetData)
             {
-                add(report, Severity::Warning, searchedGameName + "에서 " + std::string(Trainer::getSpeciesName(species)) + "의 최저 레벨은 " + std::to_string(state.bestLevelMin) + "로, 이 포켓몬의 레벨 " + std::to_string(pokemon.level()) + "보다 높습니다");
+                add(report, Severity::Warning, searchedGameName + "에서 " + std::string(Trainer::getSpeciesName(species)) + "의 최저 레벨은 " + Utils::withKoreanParticle(std::to_string(state.bestLevelMin), Utils::KoreanParticle::Direction) + ", 이 포켓몬의 레벨 " + std::to_string(pokemon.level()) + "보다 높습니다");
                 break;
             }
-            add(report, Severity::Warning, locationText(locationNameVersion, metLocation) + "에서 " + std::string(Trainer::getSpeciesName(species)) + "을(를) 레벨 " + std::to_string(pokemon.metLevel()) + "로 만나는 인카운터가 없습니다 (가장 가까운 레벨: " + band + ")");
+            add(report, Severity::Warning, locationText(locationNameVersion, metLocation) + "에서 " + Utils::withKoreanParticle(Trainer::getSpeciesName(species), Utils::KoreanParticle::Object) + " " + Utils::withKoreanParticle("레벨 " + std::to_string(pokemon.metLevel()), Utils::KoreanParticle::Direction) + " 만나는 인카운터가 없습니다 (가장 가까운 레벨: " + band + ")");
             break;
         }
         case STAGE_FULL:

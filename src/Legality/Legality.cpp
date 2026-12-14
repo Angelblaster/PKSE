@@ -20,6 +20,7 @@
 #include "Trainer/Trainer.h" // Trainer::getSpeciesName / getItemName (name-table sentinels)
 #include "Names/MoveNames.h" // Names::getMoveName
 #include "Names/ItemNames.h" // Names::getItemNameG3 (Gen 3 item id space)
+#include "Utils/HangulText.h" // withKoreanParticle -> 을/를, 은/는 agree with the name in the message
 
 namespace Legality
 {
@@ -274,7 +275,7 @@ namespace Legality
                         which += ", ";
                     which += std::string(statName(index)) + " " + std::to_string(evValue[index]);
                 }
-                add(report, Severity::Warning, "Let's Go에는 노력치가 없는데 이 포켓몬에는 " + which + "이(가) 들어 있습니다 -- Let's Go의 능력 단련은 각성치이며, 이 값은 아무 영향도 주지 않습니다");
+                add(report, Severity::Warning, "Let's Go에는 노력치가 없는데 이 포켓몬에는 " + Utils::withKoreanParticle(which, Utils::KoreanParticle::Subject) + " 들어 있습니다 -- Let's Go의 능력 단련은 각성치이며, 이 값은 아무 영향도 주지 않습니다");
             }
         }
         else if (pokemon.maxEV() > 255)
@@ -388,12 +389,12 @@ namespace Legality
         if (expLevel < 1 || expLevel > 100)
             add(report, Severity::Invalid, "경험치가 잘못된 레벨에 해당함 (" + std::to_string(expLevel) + ")");
         if (pokemon.level() != 0 && pokemon.level() != expLevel)
-            add(report, Severity::Invalid, "레벨 " + std::to_string(pokemon.level()) + "이(가) 경험치와 맞지 않음 (예상 레벨 " + std::to_string(expLevel) + ")");
+            add(report, Severity::Invalid, Utils::withKoreanParticle("레벨 " + std::to_string(pokemon.level()), Utils::KoreanParticle::Subject) + " 경험치와 맞지 않음 (예상 레벨 " + std::to_string(expLevel) + ")");
 
         {
             const uint8_t effLevel = pokemon.level() != 0 ? pokemon.level() : expLevel;
             if (pokemon.metLevel() != 0 && pokemon.metLevel() > effLevel)
-                add(report, Severity::Invalid, "만난 레벨 " + std::to_string(pokemon.metLevel()) + "이(가) 현재 레벨 " + std::to_string(effLevel) + "보다 높음");
+                add(report, Severity::Invalid, Utils::withKoreanParticle("만난 레벨 " + std::to_string(pokemon.metLevel()), Utils::KoreanParticle::Subject) + " 현재 레벨 " + std::to_string(effLevel) + "보다 높음");
         }
 
         {
@@ -411,7 +412,7 @@ namespace Legality
                 if (genderValue > 1)
                     add(report, Severity::Invalid, "성별이 있는 포켓몬이 성별 없음으로 지정됨");
                 else if ((pokemon.form() & 1) != genderValue)
-                    add(report, Severity::Invalid, "폼 " + std::to_string(pokemon.form()) + "은(는) " + ((pokemon.form() & 1) ? "암컷" : "수컷") + " 폼인데 성별이 " + (genderValue ? "암컷" : "수컷") + "임");
+                    add(report, Severity::Invalid, Utils::withKoreanParticle("폼 " + std::to_string(pokemon.form()), Utils::KoreanParticle::Topic) + " " + ((pokemon.form() & 1) ? "암컷" : "수컷") + " 폼인데 성별이 " + (genderValue ? "암컷" : "수컷") + "임");
             }
             else if (genderRatio == 255)
             {

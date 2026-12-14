@@ -78,6 +78,7 @@
 #include "Pokemon/PersonalInfo7USUM.h"
 #include "Conversion/Convert.h"
 #include "Utils/StringHelpers.h"
+#include "Utils/HangulText.h" // withKoreanParticle -> 을/를, 은/는 agree with the name in the message
 
 namespace UI
 {
@@ -1763,7 +1764,7 @@ namespace UI
         // the save leaves unnamed, and persisting those would invent names the player never set.
         trainer.markBoxNameDirty(static_cast<size_t>(boxIndex));
         hasUnsavedChanges = true;
-        storageStatus = promptResult.text.empty() ? "박스 이름을 지웠습니다." : ("박스 이름을 \"" + promptResult.text + "\"(으)로 바꿨습니다.");
+        storageStatus = promptResult.text.empty() ? "박스 이름을 지웠습니다." : ("박스 이름을 \"" + promptResult.text + "\"" + Utils::koreanParticleFor(promptResult.text, Utils::KoreanParticle::Direction) + " 바꿨습니다.");
         storageStatusFrames = 180;
     }
 
@@ -1787,7 +1788,7 @@ namespace UI
         // storage view now raises the Save/Discard prompt just like a deposit does. (Not tied to the
         // trainer's hasUnsavedChanges, which is the save file's dirty flag.)
         Utils::logTest("BANKBOXNAME  box=" + std::to_string(box + 1) + " new=\"" + promptResult.text + "\" result=OK");
-        storageStatus = promptResult.text.empty() ? "뱅크 박스 이름을 기본값으로 되돌렸습니다." : ("뱅크 박스 이름을 \"" + promptResult.text + "\"(으)로 바꿨습니다.");
+        storageStatus = promptResult.text.empty() ? "뱅크 박스 이름을 기본값으로 되돌렸습니다." : ("뱅크 박스 이름을 \"" + promptResult.text + "\"" + Utils::koreanParticleFor(promptResult.text, Utils::KoreanParticle::Direction) + " 바꿨습니다.");
         storageStatusFrames = 180;
     }
 
@@ -2452,7 +2453,7 @@ namespace UI
         {
             // Without this the failure is INDISTINGUISHABLE from a successful save. It cannot claim
             // nothing was written: the files go to the folder first, and only then into the game.
-            postStatus(injectToTitle ? ("저장 실패 - 게임 세이브가 갱신되지 않았을 수 있습니다. 편집 내용은 아직 열려 있으며, 폴더 \"" + leafName(destDir) + "\"에는 일부만 기록되었을 수 있습니다.") : ("저장 실패 - 편집 내용은 아직 열려 있습니다. 백업 \"" + leafName(destDir) + "\"은(는) 불완전할 수 있습니다."), 480);
+            postStatus(injectToTitle ? ("저장 실패 - 게임 세이브가 갱신되지 않았을 수 있습니다. 편집 내용은 아직 열려 있으며, 폴더 \"" + leafName(destDir) + "\"에는 일부만 기록되었을 수 있습니다.") : ("저장 실패 - 편집 내용은 아직 열려 있습니다. 백업 \"" + leafName(destDir) + "\"" + Utils::koreanParticleFor(leafName(destDir), Utils::KoreanParticle::Topic) + " 불완전할 수 있습니다."), 480);
             hasUnsavedChanges = true;
         }
     }
@@ -6035,7 +6036,7 @@ namespace UI
                             error = POKEMON_EXPORT_DIRECTORY + "에 사용할 수 있는 파일 이름이 없습니다";
                         if (!path.empty() && Trainer::PokemonFile::write(*source, path, &error))
                         {
-                            postStatus(leafName(path) + "을(를) " + POKEMON_EXPORT_DIRECTORY + "에 내보냈습니다.", 360);
+                            postStatus(Utils::withKoreanParticle(leafName(path), Utils::KoreanParticle::Object) + " " + POKEMON_EXPORT_DIRECTORY + "에 내보냈습니다.", 360);
                             if (g_debugLogging)
                             {
                                 Utils::logEventToFile("POKEMONFILE action=EXPORT result=OK " + Utils::logField("file", leafName(path)) + " " + Utils::logSlot("from", menuPane, menuBox, menuSlot) + " " + Utils::briefPokemon(*source));
@@ -6935,7 +6936,7 @@ namespace UI
                         // settings screen operable without opening anything.
                         const size_t nextLanguage = (Names::displayLanguageIndex() + 1) % Names::LANGUAGE_COUNT;
                         Names::setDisplayLanguage(nextLanguage);
-                        postStatus(std::string("이제 이름을 ") + Names::nameLanguageLabel(nextLanguage) + "(으)로 표시합니다.", 240);
+                        postStatus("이제 이름을 " + Utils::withKoreanParticle(Names::nameLanguageLabel(nextLanguage), Utils::KoreanParticle::Direction) + " 표시합니다.", 240);
                     }
                     Utils::saveSettings(); // persist the change to settings.cfg
                 }

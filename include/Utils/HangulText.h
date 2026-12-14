@@ -15,6 +15,11 @@
  *     whose last syllable is still being composed ("핔" on the way to "피카"). hangulSearchContains()
  *     is that rule; ASCII still matches case-insensitively, so a query in English keeps working.
  *
+ *  3. KOREAN PARTICLES (조사). A message that names a Pokemon, a place or a file has to pick 을 or 를,
+ *     은 or 는, 이 or 가 by how the name ENDS -- 피카츄를 but 리자몽을. koreanParticleFor() reads the
+ *     name's last syllable (or digit, or letter, as Korean reads it aloud) and answers the one that
+ *     agrees, so the translated messages read as written Korean rather than "피카츄을(를)".
+ *
  * Everything works in UTF-16 code units. Every Hangul syllable and compatibility jamo is in the BMP,
  * so a unit IS a character for everything this file looks at, and Utils::utf8ToUtf16 is the one
  * conversion the callers need.
@@ -26,7 +31,10 @@
 #define UTILS_HANGULTEXT_H
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
+
+#include "Utils/StringHelpers.h" // utf8ToUtf16 -- the particle helpers take the UTF-8 every message is built in
 
 namespace Utils
 {
@@ -334,6 +342,123 @@ namespace Utils
                 return true;
         }
         return false;
+    }
+}
+
+namespace Utils
+{
+    /// The particle pairs the messages use. Each picks its first form after a final consonant and
+    /// its second after a vowel: 을/를, 은/는, 이/가, 과/와, and (으)로 -- which takes 로 after ㄹ too.
+    enum class KoreanParticle : uint8_t
+    {
+        Object,    // 을 / 를
+        Topic,     // 은 / 는
+        Subject,   // 이 / 가
+        Companion, // 과 / 와
+        Direction  // 으로 / 로
+    };
+
+    namespace KoreanParticleDetail
+    {
+        enum class WordEnding : uint8_t
+        {
+            FinalConsonant,
+            FinalRieul, // ㄹ: a final consonant, but (으)로 treats it as a vowel
+            Vowel,
+            Unknown
+        };
+
+        /// How a word ends when it is READ ALOUD in Korean -- which is what a particle agrees with.
+        /// A digit ends as its Korean name does (일, 삼, 육, 칠, 팔 end in a consonant), and a Latin
+        /// letter as its Korean letter name (엘, 엠, 엔, 알); punctuation that closes a word is
+        /// skipped. Anything else is Unknown, and gets the "을(를)" form that is right either way.
+        inline WordEnding wordEnding(const std::u16string &word) noexcept
+        {
+            size_t characterIndex = word.size();
+            while (characterIndex > 0)
+            {
+                const char16_t character = word[characterIndex - 1];
+                // A parenthetical is read past, not into: "태초마을 (88)" takes the particle of 태초마을.
+                if (character == u')')
+                {
+                    const size_t openIndex = word.rfind(u'(', characterIndex - 1);
+                    if (openIndex != std::u16string::npos && openIndex > 0)
+                    {
+                        characterIndex = openIndex;
+                        continue;
+                    }
+                }
+                if (character == u' ' || character == u'"' || character == u'\'' || character == u')' || character == u']' || character == u'.')
+                {
+                    --characterIndex;
+                    continue;
+                }
+                if (isHangulSyllable(character))
+                {
+                    const int finalIndex = splitHangulSyllable(character).finalIndex;
+                    if (finalIndex == 0)
+                        return WordEnding::Vowel;
+                    return HANGUL_FINAL_JAMO[finalIndex] == u'ㄹ' ? WordEnding::FinalRieul : WordEnding::FinalConsonant;
+                }
+                if (isHangulConsonantJamo(character))
+                    return character == u'ㄹ' ? WordEnding::FinalRieul : WordEnding::FinalConsonant;
+                if (isHangulVowelJamo(character))
+                    return WordEnding::Vowel;
+                if (character >= u'0' && character <= u'9')
+                {
+                    // 영 일 이 삼 사 오 육 칠 팔 구
+                    constexpr WordEnding digitEndings[10] = {WordEnding::FinalConsonant, WordEnding::FinalRieul, WordEnding::Vowel, WordEnding::FinalConsonant, WordEnding::Vowel, WordEnding::Vowel, WordEnding::FinalConsonant, WordEnding::FinalRieul, WordEnding::FinalRieul, WordEnding::Vowel};
+                    return digitEndings[character - u'0'];
+                }
+                const char16_t upperLetter = (character >= u'a' && character <= u'z') ? static_cast<char16_t>(character - u'a' + u'A') : character;
+                if (upperLetter >= u'A' && upperLetter <= u'Z')
+                {
+                    // 엘 알 end in ㄹ, 엠 엔 in another consonant; every other letter name ends in a vowel.
+                    if (upperLetter == u'L' || upperLetter == u'R')
+                        return WordEnding::FinalRieul;
+                    if (upperLetter == u'M' || upperLetter == u'N')
+                        return WordEnding::FinalConsonant;
+                    return WordEnding::Vowel;
+                }
+                return WordEnding::Unknown;
+            }
+            return WordEnding::Unknown;
+        }
+    }
+
+    /// The particle that agrees with `word`, ready to append: koreanParticleFor("피카츄", Object) is
+    /// "를", koreanParticleFor("리자몽", Object) is "을". `word` is UTF-8, as every message is built.
+    inline const char *koreanParticleFor(const std::u16string &word, KoreanParticle particle) noexcept
+    {
+        using KoreanParticleDetail::WordEnding;
+        const WordEnding ending = KoreanParticleDetail::wordEnding(word);
+        const bool hasFinal = ending == WordEnding::FinalConsonant || ending == WordEnding::FinalRieul;
+        const bool unknown = ending == WordEnding::Unknown;
+        switch (particle)
+        {
+        case KoreanParticle::Object:
+            return unknown ? "을(를)" : hasFinal ? "을" : "를";
+        case KoreanParticle::Topic:
+            return unknown ? "은(는)" : hasFinal ? "은" : "는";
+        case KoreanParticle::Subject:
+            return unknown ? "이(가)" : hasFinal ? "이" : "가";
+        case KoreanParticle::Companion:
+            return unknown ? "과(와)" : hasFinal ? "과" : "와";
+        case KoreanParticle::Direction:
+            return unknown ? "(으)로" : ending == WordEnding::FinalConsonant ? "으로" : "로";
+        }
+        return "";
+    }
+
+    inline const char *koreanParticleFor(const std::string &word, KoreanParticle particle)
+    {
+        return koreanParticleFor(utf8ToUtf16(word), particle);
+    }
+
+    /// `word` with its agreeing particle appended: withKoreanParticle("피카츄", Object) is "피카츄를".
+    inline std::string withKoreanParticle(const std::string &word, KoreanParticle particle)
+    {
+        return word + koreanParticleFor(word, particle);
     }
 }
 

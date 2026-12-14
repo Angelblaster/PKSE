@@ -195,7 +195,7 @@ namespace UI
                 const char *glyph;
                 int menuIndex;
             };
-            Icon icons[3] = {{"도구", "I", 3}, {"트레이너", "T", 4}, {"설정", "S", 5}};
+            Icon icons[3] = {{"가방", "I", 3}, {"트레이너", "T", 4}, {"설정", "S", 5}};
             const int iconR = 42;
             const int slot = rW / 3;
             const int iconTop = panelY + 22;

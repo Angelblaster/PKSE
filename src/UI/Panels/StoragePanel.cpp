@@ -21,6 +21,7 @@
 #include "Trainer/Bank.h"
 #include "Pokemon/Pokemon.h"
 #include "Pokemon/Evolution.h" // getTradeEvolutionOffer -- the trade-evolve destination choice
+#include "Utils/HangulText.h" // withKoreanParticle -> 을/를, 은/는 agree with the name in the message
 
 using namespace Trainer;
 
@@ -530,7 +531,7 @@ namespace UI
             {
                 const Pokemon::Pokemon *pokemon = screen.storageSlot(screen.releasePane, screen.releaseBox, screen.releaseSlot).get();
                 const std::string subjectName = (pokemon && pokemon->speciesID() != 0) ? Names::getDisplayName(pokemon->speciesID(), pokemon->form(), pokemon->species(), pokemon->getGameGroup()) : "이 포켓몬";
-                message = subjectName + "을(를) 놓아줄까요?";
+                message = Utils::withKoreanParticle(subjectName, Utils::KoreanParticle::Object) + " 놓아줄까요?";
             }
             constexpr int dialogWidth = 540, h = 226;
             const int dialogX = (framebuffer.getWidth() - dialogWidth) / 2;
@@ -783,7 +784,7 @@ namespace UI
                 // nothing else in PKSE will ever be able to tell them.
                 const std::string originName = Enums::getGameVersionDisplayName(screen.pendingTransferOriginVersion());
                 framebuffer.drawText(dialogX + 28, centerY, "어느 타이틀에서 왔는지 기록이 없어서", Colors::Warning);
-                framebuffer.drawText(dialogX + 28, centerY + 28, "만난 게임을 " + originName + "(으)로 설정합니다.", Colors::Warning);
+                framebuffer.drawText(dialogX + 28, centerY + 28, "만난 게임을 " + Utils::withKoreanParticle(originName, Utils::KoreanParticle::Direction) + " 설정합니다.", Colors::Warning);
                 centerY += 62;
             }
             framebuffer.drawText(dialogX + 28, centerY, "이대로 옮길까요?", Colors::TextDim, TextStyle::Caption);
