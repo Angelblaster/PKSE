@@ -46,10 +46,15 @@ PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 def upstream_file_names():
     """Every PNG in the upstream ribbon folder, by name."""
-    request = urllib.request.Request(LISTING_URL, headers={
+    headers = {
         "User-Agent": USER_AGENT,
         "Accept": "application/vnd.github+json",
-    })
+    }
+    # A GitHub API call: 60 an hour per IP unauthenticated, and CI runners share IPs. A token in
+    # GITHUB_TOKEN (Actions provides one) lifts the limit; locally the variable is simply unset.
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    request = urllib.request.Request(LISTING_URL, headers=headers)
     with urllib.request.urlopen(request, timeout=60) as response:
         entries = json.loads(response.read().decode("utf-8"))
     names = sorted(entry["name"] for entry in entries

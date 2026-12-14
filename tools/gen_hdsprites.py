@@ -75,6 +75,11 @@ def _get(url, accept=None):
     headers = {"User-Agent": "pkse-gen-hdsprites"}
     if accept:
         headers["Accept"] = accept
+    # The tree listing is a GitHub API call, which allows an UNAUTHENTICATED caller 60 an hour per
+    # IP -- and CI runners share their IPs, so a workflow run can find the hour already spent. A
+    # token in GITHUB_TOKEN (Actions provides one) lifts that; locally the variable is simply unset.
+    if "api.github.com" in url and os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:

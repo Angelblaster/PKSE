@@ -36,6 +36,10 @@ jobs:
           key: romfs-${{ hashFiles('tools/gen_fonts.py', 'tools/gen_typeicons.py', 'tools/gen_marks.py', 'tools/gen_ribbons.py', 'tools/gen_hdsprites.py', 'tools/asset_fetch.py') }}
 
       - name: Fetch romfs assets
+        env:
+          # The sprite and ribbon fetchers list their upstream folders through the GitHub API; the
+          # workflow's own token keeps them clear of the shared unauthenticated rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 tools/gen_fonts.py
           python3 tools/gen_typeicons.py
