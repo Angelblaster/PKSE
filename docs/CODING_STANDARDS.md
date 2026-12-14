@@ -372,6 +372,8 @@ Maintained here. When you coin a term that will appear in more than one file, ad
 | Encryption constant | `encryptionConstant` (`hasEncryptionConstant`, `rerollEncryptionConstant`) | `ec`, `encryptionKey` |
 | Base-16 text and input | `hexadecimal` (`promptHexadecimal`, `KeyboardPage::HexadecimalDigits`) | `hex` (on the details page that is the hexagon: `hexMode`) |
 | An encounter the creator can build from | `CreatableEncounter` (`listCreatableEncounters`, `applyCreatableEncounter`) | `EncounterOption`, `encounterChoice` |
+| One Gen 3/4 wild slot, unmerged | `ClassicWildSlot` (`getClassicWildSlotTable`), its `slotNumber`, `slotType`, `areaRate` | `WildSlot34`, `slotIndex` (that is a box slot) |
+| What a Gen 4 Pokemon stood on when met (PK4 0x85) | `groundTile` (`hasGroundTile`, `setGroundTile`) | `encounterType` (PKHeX's old name), `terrain` |
 | Trainer identifiers | `trainerId` (`TID`), `secretId` (`SID`) | `tid`, `sid` lowercase |
 | Original trainer | `originalTrainerName` / `OT…` | `otName` in new code |
 | Met data | `metLocation`, `metLevel`, `metDate` | `caughtAt` |

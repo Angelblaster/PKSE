@@ -10,7 +10,8 @@
 #include "Names/LocationNames.h"
 #include "Pokemon/EvolutionTable.h" // EVO_MAX_CHAIN
 #include "Pokemon/FormInfo.h"       // getGenderRatio, correctEncryptionConstantForForm, isFormChangeable
-#include "Pokemon/PIDSearch.h"      // findPID -- the Gen 5 PID rules
+#include "Pokemon/PIDSearch.h"      // findPID -- the Gen 5 PID rules; the Wurmple line
+#include "Pokemon/Pokemon3FRLG.h"    // unownFormFromPID -- a Gen 3 Unown's letter is its PID's
 #include "Pokemon/Pokemon.h"
 #include "Pokemon/PokemonTypes.h" // getPokemonTypes -- Scarlet/Violet's Tera type
 #include "Trainer/Trainer.h"      // getSpeciesName
@@ -93,9 +94,10 @@ namespace Legality
             const int generation = generationOf(group);
             if (generation == 3 || generation == 4)
             {
-                // Method 1 for the fixed encounters; a wild slot is Method H/J/K, which needs the slot
-                // number the merged table does not keep. Gen 3 roamers carry truncated IVs.
-                if (row.kind == ENCOUNTER_KIND_WILD || row.location == ENCOUNTER_LOCATION_ROAMER3 || row.location == pokewalkerLocation)
+                // Method 1 for the fixed encounters and Method H/J/K for a wild slot (the listing
+                // checks a slot exists to draw from). Gen 3 roamers carry truncated IVs, and the
+                // Pokewalker has an RNG of its own.
+                if (row.location == ENCOUNTER_LOCATION_ROAMER3 || row.location == pokewalkerLocation)
                 {
                     return EncounterFidelity::RandomSeed;
                 }
@@ -143,10 +145,10 @@ namespace Legality
             return seed >> 16;
         }
 
-        bool isShinyClassic(uint32_t trainerID32, uint32_t pidValue)
+        bool isShinyClassic(uint32_t trainerID32, uint32_t currentPID)
         {
             constexpr uint32_t classicShinyThreshold = 8;
-            return (((trainerID32 >> 16) ^ (trainerID32 & 0xFFFF)) ^ ((pidValue >> 16) ^ (pidValue & 0xFFFF))) < classicShinyThreshold;
+            return (((trainerID32 >> 16) ^ (trainerID32 & 0xFFFF)) ^ ((currentPID >> 16) ^ (currentPID & 0xFFFF))) < classicShinyThreshold;
         }
 
         /**
@@ -154,7 +156,7 @@ namespace Legality
          * first) and the next two the IVs. Draws seeds until the spread meets what the encounter
          * fixes -- shininess, gender, nature -- exactly as PKHeX's generator does.
          */
-        bool generateMethod1(const EncounterRow &row, uint32_t trainerID32, uint8_t genderRatio, uint32_t &pidValue, uint32_t &ivValue)
+        bool generateMethod1(const EncounterRow &row, uint32_t trainerID32, uint8_t genderRatio, uint32_t &newPID, uint32_t &ivValue)
         {
             constexpr uint32_t attemptLimit = 50000000;
             const bool wantShiny = row.shiny == ENCOUNTER_SHINY_ALWAYS;
@@ -178,7 +180,7 @@ namespace Legality
                 }
                 const uint32_t firstIVs = nextHigh16(seed) & 0x7FFF;
                 const uint32_t secondIVs = nextHigh16(seed) & 0x7FFF;
-                pidValue = candidatePID;
+                newPID = candidatePID;
                 ivValue = (secondIVs << 15) | firstIVs;
                 return true;
             }
@@ -216,31 +218,583 @@ namespace Legality
             }
         }
 
-        void applyClassicPID(Pokemon::Pokemon &pokemon, const CreatableEncounter &encounter, uint8_t genderRatio)
+        // ---- Gen 3 and 4 wild slots: PKHeX GenerateMethodH / J / K, with no lead ----------------
+        //
+        // A wild Pokemon of these games is drawn from one unbroken run of RNG calls -- whether the
+        // encounter happens at all, which slot of the area, the level, the nature, then PID pairs
+        // until one has that nature, then the IVs -- and PKHeX walks that run BACKWARDS from the PID
+        // to the slot (MethodH/J/K.GetSeed). So the creator draws the run forwards exactly as the
+        // game does. Where PKHeX's own generator and its checker read a slot or a frame differently,
+        // the checker is followed: it is what reports the Pokemon.
+
+        constexpr uint32_t LCRNG_REVERSE_MULTIPLIER = 0xEEB9EB65;
+        constexpr uint32_t LCRNG_REVERSE_INCREMENT = 0x0A3561A1;
+        constexpr uint32_t CLASSIC_WILD_ATTEMPT_LIMIT = 20000000;
+
+        uint32_t previousSeed(uint32_t seed)
         {
-            const EncounterRow &row = *encounter.row;
-            const uint32_t trainerID32 = pokemon.id32();
-            uint32_t pidValue = 0;
-            uint32_t ivValue = 0;
-            if (!generateMethod1(row, trainerID32, genderRatio, pidValue, ivValue))
+            return seed * LCRNG_REVERSE_MULTIPLIER + LCRNG_REVERSE_INCREMENT;
+        }
+
+        uint32_t advanceSeed(uint32_t seed)
+        {
+            return seed * LCRNG_MULTIPLIER + LCRNG_INCREMENT;
+        }
+
+        enum class ClassicWildMethod : uint8_t
+        {
+            MethodH, ///< Ruby/Sapphire/Emerald and FireRed/LeafGreen
+            MethodJ, ///< Diamond/Pearl and Platinum
+            MethodK, ///< HeartGold/SoulSilver
+        };
+
+        ClassicWildMethod classicWildMethodOf(Enums::GameVersion group)
+        {
+            if (generationOf(group) == 3)
             {
-                Utils::logErrorToFile("applyCreatableEncounter: no Method 1 spread meets the encounter; the creator's PID is kept");
-                return;
+                return ClassicWildMethod::MethodH;
             }
-            pokemon.setPID(pidValue);
+            return group == Enums::GameVersion::HGSS ? ClassicWildMethod::MethodK : ClassicWildMethod::MethodJ;
+        }
+
+        constexpr uint8_t SLOT_ROLL_INVALID = 0xFF;
+
+        /// SlotMethodH/J.GetRegular: the twelve-slot grass table, from a 0-99 roll.
+        uint8_t regularSlotFromRoll(uint32_t roll)
+        {
+            constexpr uint8_t upperBounds[12] = {20, 40, 50, 60, 70, 80, 85, 90, 94, 98, 99, 100};
+            for (uint8_t slotNumber = 0; slotNumber < 12; ++slotNumber)
+            {
+                if (roll < upperBounds[slotNumber])
+                {
+                    return slotNumber;
+                }
+            }
+            return SLOT_ROLL_INVALID;
+        }
+
+        /// SlotMethodH.GetSurf: surfing, and Gen 3's Rock Smash.
+        uint8_t surfSlotFromRoll(uint32_t roll)
+        {
+            constexpr uint8_t upperBounds[5] = {60, 90, 95, 99, 100};
+            for (uint8_t slotNumber = 0; slotNumber < 5; ++slotNumber)
+            {
+                if (roll < upperBounds[slotNumber])
+                {
+                    return slotNumber;
+                }
+            }
+            return SLOT_ROLL_INVALID;
+        }
+
+        /// One slot table by its upper bounds (each slot covers the rolls below its bound).
+        uint8_t slotFromBounds(uint32_t roll, const uint8_t *upperBounds, uint8_t slotCount)
+        {
+            for (uint8_t slotNumber = 0; slotNumber < slotCount; ++slotNumber)
+            {
+                if (roll < upperBounds[slotNumber])
+                {
+                    return slotNumber;
+                }
+            }
+            return SLOT_ROLL_INVALID;
+        }
+
+        /// PKHeX SlotMethodH.GetSlot -- the slot a Gen 3 encounter-slot roll lands on.
+        uint8_t slotFromRollMethodH(uint8_t slotType, uint32_t slotRoll)
+        {
+            const uint32_t roll = slotRoll % 100;
+            constexpr uint8_t oldRodBounds[2] = {70, 100};
+            constexpr uint8_t goodRodBounds[3] = {60, 80, 100};
+            constexpr uint8_t superRodBounds[5] = {40, 80, 95, 99, 100};
+            switch (slotType)
+            {
+            case ENCOUNTER_SLOT3_GRASS:
+                return regularSlotFromRoll(roll);
+            case ENCOUNTER_SLOT3_SURF:
+            case ENCOUNTER_SLOT3_ROCK_SMASH:
+                return surfSlotFromRoll(roll);
+            case ENCOUNTER_SLOT3_OLD_ROD:
+                return slotFromBounds(roll, oldRodBounds, 2);
+            case ENCOUNTER_SLOT3_GOOD_ROD:
+                return slotFromBounds(roll, goodRodBounds, 3);
+            case ENCOUNTER_SLOT3_SUPER_ROD:
+                return slotFromBounds(roll, superRodBounds, 5);
+            case ENCOUNTER_SLOT3_SWARM_GRASS50:
+            case ENCOUNTER_SLOT3_SWARM_FISH50:
+                return roll < 50 ? 0 : SLOT_ROLL_INVALID;
+            default:
+                return SLOT_ROLL_INVALID;
+            }
+        }
+
+        /// PKHeX SlotMethodJ.GetSlot -- Diamond/Pearl/Platinum divide the roll by 656 rather than
+        /// take it mod 100, and their Old Rod shares the surfing table.
+        uint8_t slotFromRollMethodJ(uint8_t slotType, uint32_t slotRoll)
+        {
+            const uint32_t roll = slotRoll / 656;
+            constexpr uint8_t superRodBounds[5] = {40, 80, 95, 99, 100};
+            switch (slotType)
+            {
+            case ENCOUNTER_SLOT4_OLD_ROD:
+            case ENCOUNTER_SLOT4_SURF:
+                return surfSlotFromRoll(roll);
+            case ENCOUNTER_SLOT4_GOOD_ROD:
+            case ENCOUNTER_SLOT4_SUPER_ROD:
+                return slotFromBounds(roll, superRodBounds, 5);
+            case ENCOUNTER_SLOT4_HONEY_TREE:
+                return 0; // the tree's own roll picked it already; MethodJ.IsSlotValid accepts any
+            default:
+                return regularSlotFromRoll(roll);
+            }
+        }
+
+        bool isSafariSlotType4(uint8_t slotType)
+        {
+            return slotType >= ENCOUNTER_SLOT4_SAFARI_GRASS;
+        }
+
+        /// PKHeX SlotMethodK.GetSlot. HeartGold/SoulSilver's Safari Zone rolls mod 10 for one of its
+        /// ten slots; the Bug-Catching Contest's table counts down from its rarest slot.
+        uint8_t slotFromRollMethodK(uint8_t slotType, uint32_t slotRoll)
+        {
+            if (isSafariSlotType4(slotType))
+            {
+                return static_cast<uint8_t>(slotRoll % 10);
+            }
+            const uint32_t roll = slotRoll % 100;
+            constexpr uint8_t rodBounds[5] = {40, 70, 85, 95, 100};
+            constexpr uint8_t headbuttBounds[6] = {50, 65, 80, 90, 95, 100};
+            constexpr uint8_t bugContestBounds[10] = {5, 10, 15, 20, 30, 40, 50, 60, 80, 100};
+            switch (slotType)
+            {
+            case ENCOUNTER_SLOT4_GRASS:
+                return regularSlotFromRoll(roll);
+            case ENCOUNTER_SLOT4_SURF:
+                return surfSlotFromRoll(roll);
+            case ENCOUNTER_SLOT4_OLD_ROD:
+            case ENCOUNTER_SLOT4_GOOD_ROD:
+            case ENCOUNTER_SLOT4_SUPER_ROD:
+                return slotFromBounds(roll, rodBounds, 5);
+            case ENCOUNTER_SLOT4_ROCK_SMASH:
+                return roll >= 80 ? 1 : 0;
+            case ENCOUNTER_SLOT4_HEADBUTT:
+            case ENCOUNTER_SLOT4_HEADBUTT_SPECIAL:
+                return slotFromBounds(roll, headbuttBounds, 6);
+            case ENCOUNTER_SLOT4_BUG_CONTEST:
+            {
+                const uint8_t fromRarest = slotFromBounds(roll, bugContestBounds, 10);
+                return fromRarest == SLOT_ROLL_INVALID ? SLOT_ROLL_INVALID : static_cast<uint8_t>(9 - fromRarest);
+            }
+            default:
+                return SLOT_ROLL_INVALID;
+            }
+        }
+
+        uint8_t slotFromRoll(ClassicWildMethod method, uint8_t slotType, uint32_t slotRoll)
+        {
+            switch (method)
+            {
+            case ClassicWildMethod::MethodH:
+                return slotFromRollMethodH(slotType, slotRoll);
+            case ClassicWildMethod::MethodJ:
+                return slotFromRollMethodJ(slotType, slotRoll);
+            default:
+                return slotFromRollMethodK(slotType, slotRoll);
+            }
+        }
+
+        bool isFishingSlot(ClassicWildMethod method, uint8_t slotType)
+        {
+            if (method == ClassicWildMethod::MethodH)
+            {
+                return slotType == ENCOUNTER_SLOT3_OLD_ROD || slotType == ENCOUNTER_SLOT3_GOOD_ROD || slotType == ENCOUNTER_SLOT3_SUPER_ROD;
+            }
+            const bool rod = slotType == ENCOUNTER_SLOT4_OLD_ROD || slotType == ENCOUNTER_SLOT4_GOOD_ROD || slotType == ENCOUNTER_SLOT4_SUPER_ROD;
+            const bool safariRod = slotType == ENCOUNTER_SLOT4_SAFARI_OLD_ROD || slotType == ENCOUNTER_SLOT4_SAFARI_GOOD_ROD || slotType == ENCOUNTER_SLOT4_SAFARI_SUPER_ROD;
+            return rod || (method == ClassicWildMethod::MethodK && safariRod);
+        }
+
+        /// MethodJ/K.GetRodRate: the percentage a rod hooks at.
+        uint32_t rodRateOf(uint8_t slotType)
+        {
+            switch (slotType)
+            {
+            case ENCOUNTER_SLOT4_OLD_ROD:
+            case ENCOUNTER_SLOT4_SAFARI_OLD_ROD:
+                return 25;
+            case ENCOUNTER_SLOT4_GOOD_ROD:
+            case ENCOUNTER_SLOT4_SAFARI_GOOD_ROD:
+                return 50;
+            case ENCOUNTER_SLOT4_SUPER_ROD:
+            case ENCOUNTER_SLOT4_SAFARI_SUPER_ROD:
+                return 75;
+            default:
+                return 0;
+            }
+        }
+
+        /**
+         * Does the RNG call before the slot roll let the encounter happen? PKHeX
+         * MethodH/J/K.CheckEncounterActivation with no lead: Gen 3's Rock Smash against the area's
+         * rate (with the White Flute PKHeX assumes), Diamond/Pearl/Platinum's and HeartGold/
+         * SoulSilver's rods, HeartGold/SoulSilver's Rock Smash. Everything else is triggered by Sweet
+         * Scent and needs no call. Only the paths that need no lead are taken -- PKHeX also accepts
+         * a near miss with Suction Cups or Illuminate leading, which would make the Pokemon depend
+         * on a lead it cannot show.
+         */
+        bool passesEncounterActivation(ClassicWildMethod method, const ClassicWildSlot &slot, uint32_t seed)
+        {
+            constexpr uint8_t coronetFeebasAreaRate = 255; // EncounterArea4.IsCoronetFeebasArea
+            constexpr uint16_t feebasSpecies = 349;
+            const uint32_t roll = seed >> 16;
+            switch (method)
+            {
+            case ClassicWildMethod::MethodH:
+            {
+                if (slot.slotType != ENCOUNTER_SLOT3_ROCK_SMASH)
+                {
+                    return true;
+                }
+                constexpr uint32_t maximumEncounterRate = 2880;
+                uint32_t encounterRate = slot.areaRate * 16u;
+                encounterRate += encounterRate >> 1; // the White Flute PKHeX assumes
+                return roll % maximumEncounterRate < encounterRate;
+            }
+            case ClassicWildMethod::MethodJ:
+            {
+                if (!isFishingSlot(method, slot.slotType))
+                {
+                    return true;
+                }
+                uint32_t hookSeed = seed;
+                if (slot.areaRate == coronetFeebasAreaRate)
+                {
+                    // Mt. Coronet B1F rolls whether a Feebas tile replaces the slots between the hook
+                    // and the slot roll; Feebas needs that roll to pass (MethodJ.IsValidCoronetB1F).
+                    if (slot.species == feebasSpecies && (roll >> 15) != 1)
+                    {
+                        return false;
+                    }
+                    hookSeed = previousSeed(seed);
+                }
+                return (hookSeed >> 16) / 656 < rodRateOf(slot.slotType);
+            }
+            default:
+            {
+                if (isFishingSlot(method, slot.slotType))
+                {
+                    // A following Pokemon with high friendship adds 50, which PKHeX assumes.
+                    return roll % 100 < rodRateOf(slot.slotType) + 50;
+                }
+                if (slot.slotType == ENCOUNTER_SLOT4_ROCK_SMASH)
+                {
+                    return roll % 100 < slot.areaRate;
+                }
+                return true;
+            }
+            }
+        }
+
+        /// Is there a level roll? Gen 3 always rolls one; Gen 4 leaves grass at its slot's fixed level,
+        /// and HeartGold/SoulSilver the Safari Zone too (SlotType4 IsLevelRandDPPt / IsLevelRandHGSS).
+        bool rollsLevel(ClassicWildMethod method, uint8_t slotType)
+        {
+            switch (method)
+            {
+            case ClassicWildMethod::MethodH:
+                return true;
+            case ClassicWildMethod::MethodJ:
+                return slotType != ENCOUNTER_SLOT4_GRASS;
+            default:
+                return slotType != ENCOUNTER_SLOT4_GRASS && !isSafariSlotType4(slotType);
+            }
+        }
+
+        uint8_t levelFromRoll(ClassicWildMethod method, const ClassicWildSlot &slot, uint32_t levelRoll)
+        {
+            if (method == ClassicWildMethod::MethodJ && slot.slotType == ENCOUNTER_SLOT4_HONEY_TREE)
+            {
+                return static_cast<uint8_t>(5 + levelRoll / 0x1745); // MethodJ.GetHoneyTreeLevel: 5-15
+            }
+            const uint32_t levelSpan = 1u + slot.levelMax - slot.levelMin;
+            return static_cast<uint8_t>(slot.levelMin + levelRoll % levelSpan);
+        }
+
+        uint32_t natureFromRoll(ClassicWildMethod method, uint32_t natureRoll)
+        {
+            return method == ClassicWildMethod::MethodJ ? natureRoll / 0xA3E : natureRoll % 25;
+        }
+
+        /// MethodK.IsAny31: one of the three IVs in a 15-bit IV half is 31.
+        bool hasAny31(uint32_t ivHalf)
+        {
+            return (ivHalf & 0x1F) == 0x1F || ((ivHalf >> 5) & 0x1F) == 0x1F || ((ivHalf >> 10) & 0x1F) == 0x1F;
+        }
+
+        /// What one draw decides about the Pokemon.
+        struct ClassicWildDraw
+        {
+            uint32_t drawnPID = 0;
+            uint32_t drawnIV32 = 0;
+            uint8_t metLevel = 0;
+            int drawnForm = -1; ///< a form the draw settles (Gen 4 Unown), -1 when it settles none
+        };
+
+        /**
+         * PKHeX GenerateMethodH.SetRandom / GenerateMethodJ.SetRandomJ / GenerateMethodK.SetRandomK,
+         * with no lead and no criteria but a non-shiny result and, for the Wurmple line, the line the
+         * picked species needs.
+         *
+         * One departure, deliberately: once a PID pair has the rolled nature, anything else it fails
+         * sends the draw back to a new slot roll rather than on to the next pair. PKHeX's Method H
+         * skips a pair for being shiny BEFORE testing its nature, and a skipped pair that had the
+         * nature ends the window its own checker walks back through -- so that Pokemon would be
+         * reported. Here every pair between the nature roll and the PID lacks the nature.
+         */
+        bool drawClassicWildRegular(ClassicWildMethod method, const ClassicWildSlot &slot, uint32_t trainerID32, int wantWurmpleEvolution, ClassicWildDraw &draw)
+        {
+            constexpr uint8_t hoennSafariZoneLocation = 57; // PKHeX Locations.SafariLocation_RSE
+            constexpr uint8_t johtoSafariZoneLocation = 202; // PKHeX Locations4.SafariLocation_HGSS
+            constexpr uint16_t unownSpecies = 201;
+            constexpr uint8_t solaceonUnownForm = 8; // GenerateMethodJ: the I that one of the rooms always holds
+            // Ruby/Sapphire/Emerald's Safari Zone makes one more call between the level and the nature
+            // when no Pokeblock is set (MethodH.TryGetMatchNoLead).
+            const bool hoennSafari = method == ClassicWildMethod::MethodH && slot.location == hoennSafariZoneLocation;
+            // HeartGold/SoulSilver redraw a Bug-Catching Contest or Safari Zone Pokemon, up to four
+            // times, until one of its IVs is 31 (EncounterSlot4.IsRerollMinimum31).
+            const bool rerollsForA31 = method == ClassicWildMethod::MethodK && (slot.slotType == ENCOUNTER_SLOT4_BUG_CONTEST || slot.location == johtoSafariZoneLocation);
+            const bool levelRolled = rollsLevel(method, slot.slotType);
+
+            uint32_t seed = Utils::rand32();
+            for (uint32_t attemptIndex = 0; attemptIndex < CLASSIC_WILD_ATTEMPT_LIMIT; ++attemptIndex)
+            {
+                if (!passesEncounterActivation(method, slot, seed))
+                {
+                    seed = advanceSeed(seed);
+                    continue;
+                }
+                if (slotFromRoll(method, slot.slotType, nextHigh16(seed)) != slot.slotNumber)
+                {
+                    continue;
+                }
+                const uint32_t levelRoll = levelRolled ? nextHigh16(seed) : 0;
+                if (hoennSafari)
+                {
+                    nextHigh16(seed);
+                }
+                const uint32_t nature = natureFromRoll(method, nextHigh16(seed));
+                uint32_t candidatePID = 0;
+                do
+                {
+                    const uint32_t lowHalf = nextHigh16(seed);
+                    const uint32_t highHalf = nextHigh16(seed);
+                    candidatePID = (highHalf << 16) | lowHalf;
+                }
+                while (candidatePID % 25 != nature);
+                if (isShinyClassic(trainerID32, candidatePID))
+                {
+                    continue;
+                }
+                if (wantWurmpleEvolution >= 0 && Pokemon::wurmpleEvolutionFromPID(candidatePID) != wantWurmpleEvolution)
+                {
+                    continue;
+                }
+                const uint32_t firstIVs = nextHigh16(seed) & 0x7FFF;
+                const uint32_t secondIVs = nextHigh16(seed) & 0x7FFF;
+                if (rerollsForA31 && !hasAny31(firstIVs) && !hasAny31(secondIVs))
+                {
+                    continue;
+                }
+                draw.drawnPID = candidatePID;
+                draw.drawnIV32 = (secondIVs << 15) | firstIVs;
+                draw.metLevel = levelRolled ? levelFromRoll(method, slot, levelRoll) : slot.levelMin;
+                draw.drawnForm = -1;
+                if (slot.species == unownSpecies && method == ClassicWildMethod::MethodJ)
+                {
+                    draw.drawnForm = solaceonUnownForm;
+                }
+                else if (slot.species == unownSpecies && method == ClassicWildMethod::MethodK)
+                {
+                    // RuinsOfAlph4.GetEntranceForm on the call after the IVs: ! or ?
+                    draw.drawnForm = static_cast<int>(26 + ((advanceSeed(seed) >> 16) & 1));
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /**
+         * PKHeX GenerateMethodH.SetRandomUnown: FireRed/LeafGreen's Tanoby Chambers. No nature roll;
+         * the level call is made and ignored (the chambers' slots have one level), and the PID --
+         * high half FIRST, unlike every other Method 1 relative -- is redrawn until its letter is the
+         * slot's.
+         */
+        bool drawClassicWildUnown(const ClassicWildSlot &slot, ClassicWildDraw &draw)
+        {
+            uint32_t seed = Utils::rand32();
+            for (uint32_t attemptIndex = 0; attemptIndex < CLASSIC_WILD_ATTEMPT_LIMIT; ++attemptIndex)
+            {
+                if (regularSlotFromRoll(nextHigh16(seed) % 100) != slot.slotNumber)
+                {
+                    continue;
+                }
+                nextHigh16(seed);
+                uint32_t candidatePID = 0;
+                do
+                {
+                    const uint32_t highHalf = nextHigh16(seed);
+                    const uint32_t lowHalf = nextHigh16(seed);
+                    candidatePID = (highHalf << 16) | lowHalf;
+                }
+                while (Pokemon::unownFormFromPID(candidatePID) != slot.form);
+                const uint32_t firstIVs = nextHigh16(seed) & 0x7FFF;
+                const uint32_t secondIVs = nextHigh16(seed) & 0x7FFF;
+                draw.drawnPID = candidatePID;
+                draw.drawnIV32 = (secondIVs << 15) | firstIVs;
+                draw.metLevel = slot.levelMin;
+                draw.drawnForm = -1;
+                return true;
+            }
+            return false;
+        }
+
+        /// The met location of each of Sinnoh's 21 honey trees (PKHeX EncounterArea4.LocationID_HoneyTree).
+        constexpr uint8_t HONEY_TREE_LOCATIONS[21] = {20, 20, 21, 22, 23, 24, 25, 25, 26, 27, 27, 28, 29, 30, 33, 36, 37, 47, 48, 49, 58};
+
+        /**
+         * Can this trainer meet Munchlax at a honey tree here? Only the three or four trees the
+         * trainer's ids pick can hold it (PKHeX HoneyTreeUtil.CalculateMunchlaxTrees: each byte of the
+         * big-endian ID32 mod 21, a repeat bumped to the next tree).
+         */
+        bool isMunchlaxTree(uint32_t trainerID32, uint8_t location)
+        {
+            constexpr uint8_t honeyTreeCount = 21;
+            uint8_t trees[4] = {static_cast<uint8_t>((trainerID32 >> 24) % honeyTreeCount), static_cast<uint8_t>(((trainerID32 >> 16) & 0xFF) % honeyTreeCount), static_cast<uint8_t>(((trainerID32 >> 8) & 0xFF) % honeyTreeCount), static_cast<uint8_t>((trainerID32 & 0xFF) % honeyTreeCount)};
+            for (int treeIndex = 1; treeIndex < 4; ++treeIndex)
+            {
+                for (int earlierIndex = 0; earlierIndex < treeIndex; ++earlierIndex)
+                {
+                    if (trees[treeIndex] != trees[earlierIndex])
+                    {
+                        continue;
+                    }
+                    trees[treeIndex] = static_cast<uint8_t>((trees[treeIndex] + 1) % honeyTreeCount);
+                }
+            }
+            for (uint8_t tree : trees)
+            {
+                if (HONEY_TREE_LOCATIONS[tree] == location)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// Can this trainer have met this slot's Pokemon at all? Every slot but a honey tree's Munchlax.
+        bool isSlotOpenToTrainer(const ClassicWildSlot &slot, Enums::GameVersion group, uint32_t trainerID32)
+        {
+            constexpr uint16_t munchlaxSpecies = 446;
+            const bool honeyTree = generationOf(group) == 4 && slot.slotType == ENCOUNTER_SLOT4_HONEY_TREE;
+            return !(honeyTree && slot.species == munchlaxSpecies && !isMunchlaxTree(trainerID32, slot.location));
+        }
+
+        /// The slots a wild row of a Gen 3/4 group was merged from, in the game it is placed in.
+        std::vector<const ClassicWildSlot *> classicWildSlotsFor(const EncounterRow &row, uint16_t metSpecies, uint16_t metLocation, Enums::GameVersion version, Enums::GameVersion group)
+        {
+            std::vector<const ClassicWildSlot *> slots;
+            const ClassicWildSlotTable *slotTable = getClassicWildSlotTable(group);
+            const uint8_t versionBit = encounterVersionBit(version);
+            if (slotTable == nullptr || row.kind != ENCOUNTER_KIND_WILD || versionBit == 0)
+            {
+                return slots;
+            }
+            const ClassicWildSlot *tableEnd = slotTable->slots + slotTable->slotCount;
+            const ClassicWildSlot *firstOfSpecies = std::lower_bound(slotTable->slots, tableEnd, metSpecies, [](const ClassicWildSlot &slot, uint16_t speciesId) { return slot.species < speciesId; });
+            for (const ClassicWildSlot *slot = firstOfSpecies; slot != tableEnd && slot->species == metSpecies; ++slot)
+            {
+                if (slot->location == metLocation && slot->form == row.form && (slot->versions & versionBit) != 0)
+                {
+                    slots.push_back(slot);
+                }
+            }
+            return slots;
+        }
+
+        /// The slots of `encounter` this trainer can draw from.
+        std::vector<const ClassicWildSlot *> openClassicWildSlots(const CreatableEncounter &encounter, Enums::GameVersion group, uint32_t trainerID32)
+        {
+            std::vector<const ClassicWildSlot *> slots = classicWildSlotsFor(*encounter.row, encounter.metSpecies, encounter.metLocation, encounter.version, group);
+            slots.erase(std::remove_if(slots.begin(), slots.end(), [group, trainerID32](const ClassicWildSlot *slot) { return !isSlotOpenToTrainer(*slot, group, trainerID32); }), slots.end());
+            return slots;
+        }
+
+        /// Write a Gen 3/4 PID and IV32 the RNG drew, with what the PID decides: the stored gender
+        /// (Gen 4) and the ability slot.
+        void applyClassicSpread(Pokemon::Pokemon &pokemon, uint32_t newPID, uint32_t ivValue, uint8_t genderRatio)
+        {
+            pokemon.setPID(newPID);
             applyIV32(pokemon, ivValue);
             // Gen 4 stores the gender beside the PID; the PID already gives it, so this only writes
             // the stored bits. Gen 3 reads it off the PID, and its setter would draw a new PID.
             if (!Enums::isGen3Group(pokemon.getGameGroup()))
             {
-                pokemon.setGender(Pokemon::genderFromPID(pidValue, genderRatio));
+                pokemon.setGender(Pokemon::genderFromPID(newPID, genderRatio));
             }
             // The ability slot is the PID's low bit; setting the slot the PID already names writes
             // the ability (Gen 4) or the slot bit (Gen 3) without touching the PID.
             if (pokemon.hasAbility())
             {
-                pokemon.setAbilityNumber(static_cast<uint8_t>((pidValue & 1) + 1));
+                pokemon.setAbilityNumber(static_cast<uint8_t>((newPID & 1) + 1));
             }
+        }
+
+        void applyClassicPID(Pokemon::Pokemon &pokemon, const CreatableEncounter &encounter, uint8_t genderRatio)
+        {
+            const EncounterRow &row = *encounter.row;
+            uint32_t newPID = 0;
+            uint32_t ivValue = 0;
+            if (!generateMethod1(row, pokemon.id32(), genderRatio, newPID, ivValue))
+            {
+                Utils::logErrorToFile("applyCreatableEncounter: no Method 1 spread meets the encounter; the creator's PID is kept");
+                return;
+            }
+            applyClassicSpread(pokemon, newPID, ivValue, genderRatio);
+        }
+
+        /// The Wurmple line the picked species needs from its PID, or -1 (PIDSearch's rule, but only
+        /// for the four evolved species: a Wurmple may carry either).
+        int wurmpleLineFor(uint16_t speciesId)
+        {
+            constexpr uint16_t wurmpleSpecies = 265;
+            return speciesId == wurmpleSpecies ? -1 : Pokemon::wurmpleEvolutionToHold(speciesId, 0);
+        }
+
+        /**
+         * Pick one of the slots a Gen 3/4 wild row was merged from -- at random among those open to
+         * this trainer -- and draw the Pokemon from it. nullptr, with a logged error, when there is
+         * no slot or no draw within the attempt limit; the caller then falls back to Method 1.
+         */
+        const ClassicWildSlot *drawFromClassicWildSlot(const Pokemon::Pokemon &pokemon, const CreatableEncounter &encounter, Enums::GameVersion group, ClassicWildDraw &draw)
+        {
+            constexpr uint16_t unownSpecies = 201;
+            const std::vector<const ClassicWildSlot *> slots = openClassicWildSlots(encounter, group, pokemon.id32());
+            if (slots.empty())
+            {
+                Utils::logErrorToFile("applyCreatableEncounter: no wild slot behind the encounter row; falling back to Method 1");
+                return nullptr;
+            }
+            const ClassicWildSlot &slot = *slots[Utils::rand32() % slots.size()];
+            const ClassicWildMethod method = classicWildMethodOf(group);
+            const bool drawn = method == ClassicWildMethod::MethodH && slot.species == unownSpecies ? drawClassicWildUnown(slot, draw) : drawClassicWildRegular(method, slot, pokemon.id32(), wurmpleLineFor(pokemon.speciesID()), draw);
+            if (!drawn)
+            {
+                Utils::logErrorToFile("applyCreatableEncounter: no Method H/J/K draw within the attempt limit; falling back to Method 1");
+                return nullptr;
+            }
+            Utils::logEventToFile("CREATE wild slot type=" + std::to_string(slot.slotType) + " number=" + std::to_string(slot.slotNumber) + " location=" + std::to_string(slot.location) + " metLevel=" + std::to_string(draw.metLevel));
+            return &slot;
         }
 
         void applyGeneration5PID(Pokemon::Pokemon &pokemon, const CreatableEncounter &encounter, uint8_t genderRatio)
@@ -255,24 +809,24 @@ namespace Legality
             requirements.wantGender = row.gender != ENCOUNTER_GENDER_ANY ? row.gender : pokemon.gender();
             requirements.abilityBitIndex = 16;
             requirements.wantAbilityBit = pokemon.abilityNumber() == 2 ? 1 : 0;
-            requirements.wantWurmpleEvolution = -1;
+            requirements.wantWurmpleEvolution = wurmpleLineFor(pokemon.speciesID());
             // A wild Gen 5 PID ties its top bit to the trainer's ids (PKHeX MonochromeRNG, `wild`).
             if (row.kind == ENCOUNTER_KIND_WILD)
             {
                 requirements.wantCorrelationBit = static_cast<int>(((trainerID32 >> 16) ^ trainerID32) & 1);
             }
-            uint32_t pidValue = 0;
-            if (!Pokemon::findPID(requirements, pidValue))
+            uint32_t newPID = 0;
+            if (!Pokemon::findPID(requirements, newPID))
             {
                 Utils::logErrorToFile("applyCreatableEncounter: no Gen 5 PID meets the encounter; the creator's PID is kept");
                 return;
             }
-            pokemon.setPID(pidValue);
+            pokemon.setPID(newPID);
             pokemon.setGender(static_cast<uint8_t>(requirements.wantGender));
         }
     }
 
-    std::vector<CreatableEncounter> listCreatableEncounters(Enums::GameVersion group, uint16_t species, Enums::GameVersion saveVersion)
+    std::vector<CreatableEncounter> listCreatableEncounters(Enums::GameVersion group, uint16_t species, Enums::GameVersion saveVersion, uint32_t trainerID32)
     {
         std::vector<CreatableEncounter> encounters;
         const EncounterTable *table = getEncounterTable(group);
@@ -316,6 +870,20 @@ namespace Legality
                 encounter.metLocation = concreteLocation(row, encounter.version);
                 encounter.levelFloor = candidate.levelFloor;
                 encounter.fidelity = fidelityOf(row, group, candidate.species);
+                // A Gen 3/4 wild row is drawn from one of the slots it was merged from. None open to
+                // this trainer means it cannot have met it there at all (a honey tree whose Munchlax
+                // its ids rule out); none in the table is unexpected, and is offered as unverified.
+                if (getClassicWildSlotTable(group) != nullptr && row.kind == ENCOUNTER_KIND_WILD)
+                {
+                    if (classicWildSlotsFor(row, candidate.species, encounter.metLocation, encounter.version, group).empty())
+                    {
+                        encounter.fidelity = EncounterFidelity::RandomSeed;
+                    }
+                    else if (openClassicWildSlots(encounter, group, trainerID32).empty())
+                    {
+                        continue;
+                    }
+                }
                 encounters.push_back(encounter);
             }
         }
@@ -388,19 +956,29 @@ namespace Legality
         const uint8_t genderRatio = Pokemon::getGenderRatio(species, form, group);
 
         pokemon.setOriginGame(static_cast<uint8_t>(encounter.version));
+        const int generation = generationOf(group);
 
-        // Level first (it rewrites EXP and the stats), then the met level: met at the row's lowest
-        // level, and old enough to have evolved when it is an ancestor's row. A row the game records
-        // at met level 0 keeps that 0.
+        // A Gen 3/4 wild Pokemon is drawn first: the draw decides its met level along with its PID.
+        ClassicWildDraw draw;
+        const ClassicWildSlot *drawnSlot = nullptr;
+        if ((generation == 3 || generation == 4) && row.kind == ENCOUNTER_KIND_WILD)
+        {
+            drawnSlot = drawFromClassicWildSlot(pokemon, encounter, group, draw);
+        }
+
+        // Level first (it rewrites EXP and the stats), then the met level: met at the drawn level or
+        // the row's lowest, and old enough to have evolved when it is an ancestor's row. A row the
+        // game records at met level 0 keeps that 0.
         const bool metLevelZero = (row.flags & ENCOUNTER_FLAG_MET_LEVEL_ZERO) != 0;
-        const uint8_t level = std::min<uint8_t>(100, std::max<uint8_t>(std::max<uint8_t>(row.levelMin, encounter.levelFloor), 1));
+        const uint8_t encounterLevel = drawnSlot != nullptr ? draw.metLevel : row.levelMin;
+        const uint8_t level = std::min<uint8_t>(100, std::max<uint8_t>(std::max<uint8_t>(encounterLevel, encounter.levelFloor), 1));
         pokemon.setLevel(level);
         // Of the Game Boy games only Crystal records where and at what level a Pokemon was caught;
         // a Gold or Silver Pokemon carrying that data would claim to be Crystal's.
-        const bool versionRecordsMetData = generationOf(group) != 2 || encounter.version == Enums::GameVersion::C;
+        const bool versionRecordsMetData = generation != 2 || encounter.version == Enums::GameVersion::C;
         if (versionRecordsMetData)
         {
-            pokemon.setMetLevel(metLevelZero ? 0 : row.levelMin);
+            pokemon.setMetLevel(metLevelZero ? 0 : encounterLevel);
             pokemon.setMetLocation(encounter.metLocation);
         }
         else
@@ -411,8 +989,16 @@ namespace Legality
         pokemon.setFatefulEncounter((row.flags & ENCOUNTER_FLAG_FATEFUL) != 0);
         pokemon.setAlpha((row.flags & ENCOUNTER_FLAG_ALPHA) != 0);
 
-        const int generation = generationOf(group);
-        if (generation == 3 || generation == 4)
+        if (drawnSlot != nullptr)
+        {
+            // Nature, gender, shininess, ability and IVs all come out of the Method H/J/K draw.
+            applyClassicSpread(pokemon, draw.drawnPID, draw.drawnIV32, genderRatio);
+            if (draw.drawnForm >= 0)
+            {
+                pokemon.setForm(static_cast<uint8_t>(draw.drawnForm));
+            }
+        }
+        else if (generation == 3 || generation == 4)
         {
             // Nature, gender, shininess, ability and IVs all come out of the Method 1 spread.
             applyClassicPID(pokemon, encounter, genderRatio);
@@ -437,10 +1023,9 @@ namespace Legality
                 // From Gen 6 the PID decides shininess alone: a shiny-locked or random encounter is
                 // made non-shiny (PKHeX's generator does the same), a forced one shiny.
                 pokemon.setShiny(row.shiny == ENCOUNTER_SHINY_ALWAYS, pokemon.id32());
-                if (pokemon.encryptionConstant() == pokemon.pid())
-                {
-                    pokemon.setEncryptionConstant(Pokemon::correctEncryptionConstantForForm(species, form, Utils::rand32()));
-                }
+                // A fresh encryption constant that is not the PID and keeps what the constant decides:
+                // the Wurmple line a Beautifly or Dustox met as Wurmple needs, Maushold's family.
+                Pokemon::rerollEncryptionConstant(pokemon);
             }
             guaranteeFlawlessIVs(pokemon, row.flawlessIVs);
         }
@@ -454,9 +1039,17 @@ namespace Legality
             pokemon.setTeraTypeOverride(Pokemon::TERA_TYPE_OVERRIDE_NONE);
         }
 
+        // Gen 4 records what the player stood on; PKHeX requires the encounter's own tile.
+        if (pokemon.hasGroundTile())
+        {
+            pokemon.setGroundTile(drawnSlot != nullptr ? drawnSlot->groundTile : row.groundTile);
+        }
+
         // The ball LAST, as in the creator: HeartGold/SoulSilver write their second ball byte only
-        // once origin, met location and fateful encounter say it applies.
-        pokemon.setBall(row.fixedBall != 0 ? row.fixedBall : pokemon.ball());
+        // once origin, met location and fateful encounter say it applies. A Safari Zone or
+        // Bug-Catching Contest slot fixes it where the merged row cannot.
+        const uint8_t fixedBall = drawnSlot != nullptr && drawnSlot->fixedBall != 0 ? drawnSlot->fixedBall : row.fixedBall;
+        pokemon.setBall(fixedBall != 0 ? fixedBall : pokemon.ball());
         pokemon.recalculateStats();
         pokemon.setStatHPCurrent(pokemon.statHPMax());
         pokemon.refreshChecksum();

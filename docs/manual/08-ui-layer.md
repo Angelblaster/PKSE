@@ -709,7 +709,9 @@ Keep/Discard instead, because every field of it is "unsaved" by nature.
 game's encounter table opens a second picker (`PickerKind::Encounter`, identity-indexed: row 0 is
 "no encounter", row N is `creator.encounters[N - 1]`) before anything is built. `finishCreation`
 builds the creator's default Pokemon and, when a row was chosen, runs
-`Legality::applyCreatableEncounter` over it (see chapter 11). `B` there goes back to the species list
+`Legality::applyCreatableEncounter` over it (see chapter 11). The list is per trainer as well as per
+species -- `listCreatableEncounters` takes the save's ID32, because a honey tree holds Munchlax only
+for the trainer whose ids pick it. `B` there goes back to the species list
 on the species that was picked, not out of the creator. A species with no rows is built at once, as
 before.
 

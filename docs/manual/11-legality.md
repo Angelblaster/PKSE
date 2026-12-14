@@ -283,14 +283,45 @@ ancestor's evolution floor), form, fixed ball, gender, nature, shiny policy, gua
 fateful bit, and Scarlet/Violet's Tera type from its own types.
 
 Where PKHeX also ties PID and IVs to the game's RNG, the creator does what PKHeX's own generator does
-only where that is exact without data the table lacks: **Method 1** for the Gen 3 and 4 fixed
-encounters and gifts (PKHeX `EncounterStatic3/4.SetMethod1`), and the **Gen 5 PID rules** (gender and
-ability from the PID, the wild correlation bit). Every row whose generator needs more — Gen 3/4 wild
-slots (Method H/J/K needs the slot number the merged rows drop), Gen 3 roamers, the Pokewalker,
-Sword/Shield's overworld, Legends: Arceus, Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers
-— is still offered but marked `EncounterFidelity::RandomSeed`, sorted after the exact ones, and the
-list and a status line say PKHeX may object. In-game trades, Mystery Gift rows, raids and egg gifts
-are not offered: their OT, card or seed is not in the table.
+where it can be exact: **Method 1** for the Gen 3 and 4 fixed encounters and gifts (PKHeX
+`EncounterStatic3/4.SetMethod1`), **Method H/J/K** for Gen 3 and 4 wild slots, and the **Gen 5 PID
+rules** (gender and ability from the PID, the wild correlation bit). Every row whose generator needs
+more — Gen 3 roamers, the Pokewalker, Sword/Shield's overworld, Legends: Arceus, Legends: Z-A, the
+Brilliant Diamond/Shining Pearl roamers — is still offered but marked `EncounterFidelity::RandomSeed`,
+sorted after the exact ones, and the list and a status line say PKHeX may object. In-game trades
+(the My Pokemon Ranch gifts among them), Mystery Gift rows, raids and egg gifts are not offered: their
+OT, card or seed is not in the table.
+
+**Gen 3/4 wild slots.** A merged wild row has lost what the game's draw needs, so the generator also
+emits the slots unmerged (`ClassicWildSlot`: slot number, slot type, area rate, ground tile, the
+Safari / Sport Ball). The creator picks one of the row's slots at random and draws the run of RNG
+calls the game makes — encounter check, slot roll, level, nature, PID pairs until one has the nature,
+IVs — as PKHeX `GenerateMethodH/J/K` do with no lead. Where PKHeX's generator and its own checker read
+a frame differently, the **checker** is followed, because it is what reports the Pokemon:
+
+- the slot a roll lands on comes from `SlotMethodH/J/K.GetSlot`, not the generator's `GetRange`
+  (Gen 3's Super Rod ranges disagree between the two);
+- Ruby/Sapphire/Emerald's Safari Zone makes one more call between the level and the nature
+  (`MethodH.TryGetMatchNoLead`);
+- a PID pair that has the rolled nature but fails anything else sends the draw back to a new slot
+  roll — PKHeX's Method H skips a shiny pair before testing its nature, and such a pair ends the
+  window its checker walks back through;
+- the encounter checks take only their no-lead branch (no Suction Cups, no Illuminate).
+
+FireRed/LeafGreen's Unown draws its PID high half first until the letter is the slot's; Gen 4's
+Unown takes the letter PKHeX's generator gives it (I in the Solaceon Ruins, ! or ? in the Ruins of
+Alph). HeartGold/SoulSilver's Bug-Catching Contest and Safari Zone redraw until an IV is 31. A
+Wurmple line Pokemon met as Wurmple gets a PID (an encryption constant from Gen 6) for its own line.
+Munchlax rows are listed only at the honey trees the trainer's ids pick
+(`HoneyTreeUtil.CalculateMunchlaxTrees`), which is why `listCreatableEncounters` takes the ID32.
+
+**Gen 4 ground tile.** PKHeX `GroundTileVerifier` requires a Gen 4 Pokemon's tile (PK4 0x85) to be one
+its encounter permits, so the creator writes it: the slot's for a wild Pokemon, `EncounterRow.groundTile`
+for a static or gift (`Pokemon::setGroundTile`, a no-op outside Gen 4).
+
+The host check for all of this walks every created Pokemon back through a port of PKHeX's no-lead
+checker (`GetReversalWindow` + `GetOriginSeed`) against the slots PKHeX could match; the port itself
+reproduces PKHeX's `MethodJChecks` vectors and matches PKHeX's own legal `.pk4` test files.
 
 ## Where the report surfaces
 

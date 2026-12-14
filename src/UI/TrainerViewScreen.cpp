@@ -4123,7 +4123,7 @@ namespace UI
                     // A species this game has encounters for goes on to choose one; the first row
                     // keeps the plain creator. One without any is built straight away, as before.
                     creator.pickedSpecies = static_cast<uint16_t>(pickedSpecies);
-                    creator.encounters = Legality::listCreatableEncounters(trainer.getGameGroup(), creator.pickedSpecies, static_cast<Enums::GameVersion>(saveOriginVersion(trainer, titleId)));
+                    creator.encounters = Legality::listCreatableEncounters(trainer.getGameGroup(), creator.pickedSpecies, static_cast<Enums::GameVersion>(saveOriginVersion(trainer, titleId)), trainer.ID32);
                     if (!creator.encounters.empty())
                     {
                         pickerKind = Dialogs::PickerKind::Encounter;

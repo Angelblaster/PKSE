@@ -548,6 +548,17 @@ namespace Pokemon
         virtual bool isFatefulEncounter() const noexcept { return false; }
         virtual void setFatefulEncounter(bool value) noexcept { (void)value; }
 
+        /**
+         * Gen 4's "ground tile": what the player stood on when the Pokemon was met -- grass, water,
+         * a cave floor, a building (PKHeX GroundTileType). PKHeX GroundTileVerifier requires it to
+         * be one the encounter permits, `None` (0) for most statics, so a Gen 4 Pokemon built from
+         * an encounter has to carry the encounter's. Only the Gen 4 formats store it (PK4 0x85);
+         * everywhere else the getter answers 0 and the setter writes nothing.
+         */
+        virtual bool hasGroundTile() const noexcept { return false; }
+        virtual uint8_t groundTile() const noexcept { return 0; }
+        virtual void setGroundTile(uint8_t groundTileValue) noexcept { (void)groundTileValue; }
+
         /** Original Trainer name (UTF-16; empty if unwired). */
         virtual std::u16string otName() const { return std::u16string(); }
         virtual void setOTName(const std::u16string &value) noexcept { (void)value; }

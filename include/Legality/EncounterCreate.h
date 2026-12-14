@@ -7,18 +7,23 @@
  * Charmander met on its route. An encounter fills what the matcher checks -- origin game, met
  * location and level, form, ball, gender, nature, shiny policy, guaranteed IVs, alpha, the fateful
  * bit -- and, where PKHeX also ties the PID and IVs to the game's RNG in a way PKSE reproduces, the
- * PID and IVs as the game makes them (Method 1 for the Gen 3 and 4 fixed encounters, the Gen 5
- * PID rules).
+ * PID and IVs as the game makes them: Method 1 for the Gen 3 and 4 fixed encounters, Method H/J/K
+ * for their wild slots (drawn from one slot of the merged row, ClassicWildSlot), the Gen 5 PID
+ * rules. A Gen 4 Pokemon also gets its encounter's ground tile, and a Safari Zone or Bug-Catching
+ * Contest slot its ball.
  *
  * WHAT IS NOT OFFERED, AND WHY. In-game trades (the trade's OT, ID and nickname are not in the
  * table), Mystery Gift distributions (nor is the card), raids (their PID and IVs come from a den or
  * Tera seed) and encounters handed over as eggs.
  *
  * WHAT IS OFFERED WITH A WARNING. Encounters whose PID, encryption constant and IVs PKHeX traces
- * back to an RNG seed PKSE does not reproduce yet -- Gen 3 and 4 wild slots (Method H/J/K needs the
- * slot number), Sword/Shield's overworld, Legends: Arceus, Legends: Z-A, the Brilliant
- * Diamond/Shining Pearl roamers. Everything else about them is filled correctly; the list marks
- * them (EncounterFidelity::RandomSeed) so the user knows PKHeX may still object.
+ * back to an RNG seed PKSE does not reproduce yet -- the Gen 3 roamers and the Pokewalker,
+ * Sword/Shield's overworld, Legends: Arceus, Legends: Z-A, the Brilliant Diamond/Shining Pearl
+ * roamers. Everything else about them is filled correctly; the list marks them
+ * (EncounterFidelity::RandomSeed) so the user knows PKHeX may still object.
+ *
+ * WHAT DEPENDS ON THE TRAINER. A honey tree holds Munchlax only for the trees the trainer's ids
+ * pick, so the list leaves out the others' Munchlax rows for that trainer.
  */
 #ifndef LEGALITY_ENCOUNTER_CREATE_H
 #define LEGALITY_ENCOUNTER_CREATE_H
@@ -57,8 +62,9 @@ namespace Legality
 
     /// Every encounter in `group` that can build `species`, its own first and then its ancestors',
     /// each placed in `saveVersion` when the row exists there (the game whose save is open) and in
-    /// the first of its games otherwise. Empty when the game has no table or no row fits.
-    std::vector<CreatableEncounter> listCreatableEncounters(Enums::GameVersion group, uint16_t species, Enums::GameVersion saveVersion);
+    /// the first of its games otherwise, for the trainer whose ids are `trainerID32`. Empty when
+    /// the game has no table or no row fits.
+    std::vector<CreatableEncounter> listCreatableEncounters(Enums::GameVersion group, uint16_t species, Enums::GameVersion saveVersion, uint32_t trainerID32);
 
     /// The row's first line in the list: the place, and the ancestor it is met as when that is not
     /// the picked species ("29번도로 (치코리타)").

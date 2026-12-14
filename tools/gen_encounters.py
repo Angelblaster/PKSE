@@ -29,7 +29,9 @@ WHAT IS DELIBERATELY NOT MODELLED
 * Mystery Gift / event distributions. That is its own database (PKHeX's mgdb) and its
   own workstream; see docs/FUTURE_VERSIONS.md. The matcher compensates by softening its
   verdict for a Pokemon flagged as a fateful encounter.
-* Seed / PID correlations, marks, ribbons, relearn moves, HOME trackers.
+* Seed / PID correlations, marks, ribbons, relearn moves, HOME trackers. (The one concession is
+  ClassicWildSlot: the Gen 3/4 wild slots emitted a second time, unmerged, so the CREATOR can draw a
+  Method H/J/K spread. The matcher never reads them.)
 
 SOURCES (all PKHeX, pinned by tools/pkhex_source.py)
 ----------------------------------------------------
@@ -663,19 +665,57 @@ def flags_of(props, extra=0):
 # ---------------------------------------------------------------------------
 FIELDS = ("species", "location", "eggLocation", "form", "levelMin", "levelMax",
           "versions", "kind", "shiny", "gender", "fixedBall", "flawlessIVs",
-          "nature", "flags")
+          "nature", "flags", "groundTile")
 
 
 def row(species, location, form, level_min, level_max, versions, kind,
         shiny=0, gender=GENDER_ANY, ball=0, flawless=0, nature=NATURE_ANY,
-        flags=0, egg_location=0):
+        flags=0, egg_location=0, ground_tile=0):
     # PKHeX spells "no fixed gender" as both 3 (the Gender enum's Random) and 0xFF
     # (FixedGenderUtil.GenderRandom), and the raid blobs store gender biased by +1 so
     # that 0 can mean "any" -- which underflows to -1. One sentinel out the far side.
     if not 0 <= gender <= 2:
         gender = GENDER_ANY
     return (species, location, egg_location, form, level_min, level_max, versions,
-            KIND[kind], shiny, gender, ball, flawless, nature, flags)
+            KIND[kind], shiny, gender, ball, flawless, nature, flags, ground_tile)
+
+
+def load_ground_tiles():
+    """PKHeX GroundTileAllowed as {member: bit index}.
+
+    The members are FLAGS spelled `Name = 1 << NN`, which load_enum's `= n` pattern does not read,
+    and two names share a bit (Max_DP and Elite4_1 are both 1 << 12) -- harmless here, because a
+    template's tile is reduced to its lowest bit either way.
+    """
+    text = strip_comments(read_cs("Legality/Encounters/Templates/Gen4/GroundTileAllowed.cs"))
+    enum_match = re.search(r"enum\s+GroundTileAllowed\b[^{]*\{(.*?)\}", text, re.S)
+    if not enum_match:
+        raise SystemExit("enum GroundTileAllowed not found")
+    out = {}
+    for member in enum_match.group(1).split(","):
+        member = member.strip()
+        if not member:
+            continue
+        flag_match = re.fullmatch(r"([^\W\d]\w*)\s*=\s*1\s*<<\s*(\d+)", member)
+        if flag_match:
+            out[flag_match.group(1)] = int(flag_match.group(2))
+        elif re.fullmatch(r"Undefined\s*=\s*0", member):
+            continue
+        else:
+            raise SystemExit("GroundTileAllowed: cannot parse member %r" % member)
+    return out
+
+
+def ground_tile_index(expression):
+    """The PK4 GroundTile byte PKHeX's generator writes for a permitted set: its LOWEST flag
+    (GroundTileAllowedExtensions.GetIndex). A template that names none is `None`, index 0."""
+    if not expression:
+        return 0
+    bits = [GROUND_TILE[name.strip().split(".")[-1]] for name in expression.split("|")]
+    return min(bits)
+
+
+GROUND_TILE = load_ground_tiles()
 
 
 def wild_form(form):
@@ -707,7 +747,7 @@ def merge_rows(rows):
         fields = dict(zip(FIELDS, encounter_row))
         key = (fields["species"], fields["location"], fields["eggLocation"], fields["form"], fields["kind"],
                fields["shiny"], fields["gender"], fields["fixedBall"], fields["nature"], fields["flags"],
-               fields["versions"])
+               fields["groundTile"], fields["versions"])
         existing = merged.get(key)
         if existing is None:
             merged[key] = [fields["levelMin"], fields["levelMax"], fields["flawlessIVs"]]
@@ -725,9 +765,9 @@ def merge_rows(rows):
     out = list(plain)
     for key, version_bits in by_version.items():
         (species, location, egg_location, form, kind, shiny, gender, ball, nature,
-         flags, level_min, level_max, flawless) = key
+         flags, ground_tile, level_min, level_max, flawless) = key
         out.append((species, location, egg_location, form, level_min, level_max,
-                    version_bits, kind, shiny, gender, ball, flawless, nature, flags))
+                    version_bits, kind, shiny, gender, ball, flawless, nature, flags, ground_tile))
     out.sort()
     return out
 
@@ -875,32 +915,127 @@ def wild_gen34(generation, header_bytes, files):
             location, body = area[0], area[header_bytes:]
             for offset in range(0, len(body) - 9, 10):
                 species, form, _slot, level_min, level_max = struct.unpack_from("<HBBBB", body, offset)
-                out.append(row(species, location, form, level_min, level_max, version_bits, "wild"))
+                # Gen 4's Unown slots store FormRandom (31): the letter comes from the ruins, not the
+                # slot (EncounterSlot4.IsRandomUnspecificForm). Read literally it matched no Unown.
+                out.append(row(species, location, wild_form(form), level_min, level_max, version_bits, "wild"))
     return out
 
 
+# Each Gen 3/4 group's area binaries: (generation folder, area header length, ((file, version bit), ...)).
+# encounter_rse_swarm.pkl is deliberately not read: a swarm is a daily slot SUBSTITUTION, and PKHeX
+# models it as its own area whose species are already reachable by other means in the same games.
+# Skipping it can only narrow what the table accepts for four species.
+WILD_GEN34_FILES = {
+    "FRLG": ("Gen3", 4, (("encounter_fr.pkl", 1), ("encounter_lg.pkl", 2))),
+    "RSE":  ("Gen3", 4, (("encounter_r.pkl", 1), ("encounter_s.pkl", 2), ("encounter_e.pkl", 4))),
+    "DP":   ("Gen4", 6, (("encounter_d.pkl", 1), ("encounter_p.pkl", 2))),
+    "PT":   ("Gen4", 6, (("encounter_pt.pkl", 1),)),
+    "HGSS": ("Gen4", 6, (("encounter_hg.pkl", 1), ("encounter_ss.pkl", 2))),
+}
+
+
 def wild_frlg():
-    return wild_gen34("Gen3", 4, (("encounter_fr.pkl", 1), ("encounter_lg.pkl", 2)))
+    return wild_gen34(*WILD_GEN34_FILES["FRLG"])
 
 
 def wild_rse():
-    # encounter_rse_swarm.pkl is deliberately not read: a swarm is a daily slot SUBSTITUTION,
-    # and PKHeX models it as its own area whose species are already reachable by other means in
-    # the same games. Skipping it can only narrow what the table accepts for four species.
-    return wild_gen34("Gen3", 4, (("encounter_r.pkl", 1), ("encounter_s.pkl", 2),
-                                  ("encounter_e.pkl", 4)))
+    return wild_gen34(*WILD_GEN34_FILES["RSE"])
 
 
 def wild_dp():
-    return wild_gen34("Gen4", 6, (("encounter_d.pkl", 1), ("encounter_p.pkl", 2)))
+    return wild_gen34(*WILD_GEN34_FILES["DP"])
 
 
 def wild_pt():
-    return wild_gen34("Gen4", 6, (("encounter_pt.pkl", 1),))
+    return wild_gen34(*WILD_GEN34_FILES["PT"])
 
 
 def wild_hgss():
-    return wild_gen34("Gen4", 6, (("encounter_hg.pkl", 1), ("encounter_ss.pkl", 2)))
+    return wild_gen34(*WILD_GEN34_FILES["HGSS"])
+
+
+# ---------------------------------------------------------------------------
+# Gen 3/4 wild slots, UNMERGED -- the creator's Method H/J/K input
+# ---------------------------------------------------------------------------
+SLOT_TYPE3 = load_enum("Legality/Encounters/Templates/Gen3/EncounterArea3.cs", "SlotType3")
+SLOT_TYPE4 = load_enum("Legality/Encounters/Templates/Gen4/EncounterArea4.cs", "SlotType4")
+
+
+def _private_int_constant(relpath, name):
+    """`private const int Name = NN;` from a PKHeX source file."""
+    constant_match = re.search(r"const\s+int\s+" + name + r"\s*=\s*(\d+)\s*;", read_cs(relpath))
+    if not constant_match:
+        raise SystemExit("%s not found in %s" % (name, relpath))
+    return int(constant_match.group(1))
+
+
+# Where a wild slot fixes the ball: PKHeX EncounterSlot3.GetRequiredBall (Locations
+# .IsSafariZoneLocation3) and EncounterSlot4.GetRequiredBallValue (Locations4.IsSafariBallRequired,
+# and the Sport Ball for SlotType4.BugContest).
+SAFARI_LOCATIONS3 = (_private_int_constant("Game/Locations/Locations.cs", "SafariLocation_RSE"),
+                     _private_int_constant("Game/Locations/Locations.cs", "SafariLocation_FRLG"))
+SAFARI_LOCATIONS4 = (_private_int_constant("Game/Locations/Locations4.cs", "MarshLocation_DPPt"),
+                     _private_int_constant("Game/Locations/Locations4.cs", "SafariLocation_HGSS"))
+
+
+def classic_slot_ball(generation, location, slot_type):
+    if generation == "Gen3":
+        return BALL["Safari"] if location in SAFARI_LOCATIONS3 else 0
+    if slot_type == SLOT_TYPE4["BugContest"]:
+        return BALL["Sport"]
+    return BALL["Safari"] if location in SAFARI_LOCATIONS4 else 0
+
+
+def classic_wild_slots(game):
+    """Every slot of a Gen 3/4 group's areas, in the same reader as wild_gen34 but keeping what the
+    merge drops: the slot number, the area's slot type and rate, and (Gen 4) its ground tile.
+
+    PKHeX EncounterArea3 reads `Location = data[0]`, `Type = data[2]`, `Rate = data[3]`;
+    EncounterArea4 the same plus `GroundTile = u16 at data[4]`, whose generator writes the index of
+    the lowest permitted tile (GroundTileAllowed.GetIndex). Slots identical in everything but the
+    game they are in fold into one entry carrying both version bits.
+    """
+    generation, header_bytes, files = WILD_GEN34_FILES[game]
+    versions_by_slot = {}
+    for file_name, version_bits in files:
+        for area in split_blobs_uint32(_load(WILD(generation, file_name))):
+            location, slot_type, area_rate = area[0], area[2], area[3]
+            ground_tile = 0
+            if header_bytes == 6:
+                permitted = struct.unpack_from("<H", area, 4)[0]
+                ground_tile = (permitted & -permitted).bit_length() - 1 if permitted else 0
+            body = area[header_bytes:]
+            for offset in range(0, len(body) - 9, 10):
+                species, form, slot_number, level_min, level_max = struct.unpack_from("<HBBBB", body, offset)
+                key = (species, location, wild_form(form), level_min, level_max, slot_type, slot_number,
+                       area_rate, ground_tile, classic_slot_ball(generation, location, slot_type))
+                versions_by_slot[key] = versions_by_slot.get(key, 0) | version_bits
+    slots = []
+    for key, version_bits in versions_by_slot.items():
+        (species, location, form, level_min, level_max, slot_type, slot_number, area_rate,
+         ground_tile, ball) = key
+        slots.append((species, location, form, level_min, level_max, version_bits, slot_type,
+                      slot_number, area_rate, ground_tile, ball))
+    slots.sort()
+    return slots
+
+
+def _upper_snake(name):
+    """`Old_Rod` -> OLD_ROD, `BugContest` -> BUG_CONTEST, `SwarmGrass50` -> SWARM_GRASS50."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).replace("__", "_").upper()
+
+
+def slot_type_declarations():
+    lines = []
+    for enum_name, prefix, members in (("SlotType3", "ENCOUNTER_SLOT3_", SLOT_TYPE3),
+                                       ("SlotType4", "ENCOUNTER_SLOT4_", SLOT_TYPE4)):
+        lines.append('    /// PKHeX %s, the slot types a ClassicWildSlot.slotType holds.' % enum_name)
+        lines.append('    enum Encounter%s : uint8_t {' % enum_name)
+        for member_name, member_value in members.items():
+            lines.append('        %s%s = %d,' % (prefix, _upper_snake(member_name), member_value))
+        lines.append('    };')
+        lines.append('')
+    return "\n".join(lines).rstrip("\n")
 
 
 def wild_gen567(generation, files, flags_for_slot_type=None):
@@ -1168,7 +1303,8 @@ def named_static(entries, versions, kind, default_form=0, location_override=None
                        version_bits, row_kind, shiny=shiny_of(properties), gender=gender_of(properties),
                        ball=csharp_value(properties.get("FixedBall", "0")),
                        flawless=csharp_value(properties.get("FlawlessIVCount", "0")),
-                       nature=nature_of(properties), flags=flags, egg_location=egg_location))
+                       nature=nature_of(properties), flags=flags, egg_location=egg_location,
+                       ground_tile=ground_tile_index(properties.get("GroundTile", ""))))
     return out
 
 
@@ -1328,12 +1464,15 @@ def static_dppt(group):
     # My Pokemon Ranch gifts: Wii transfers stamped with Diamond as their origin, so Platinum
     # gets none. EncounterTrade4RanchGift(pid, species, metLevel, level) -- and a three-argument
     # form without the PID. The MET level is what a row's level span is compared against.
+    # They are TRADES, as PKHeX models them: each arrives with Hayley's OT and SID and, but for
+    # Mew, a fixed PID. Read as gifts they were offered to the creator, which can give them none
+    # of that.
     if group == "DP":
         for args, properties in parse_array(text, "RanchGifts"):
             species, met_level = (csharp_value(args[1]), csharp_value(args[2])) if len(args) >= 4 \
                 else (csharp_value(args[0]), csharp_value(args[1]))
             out.append(row(species, csharp_value(properties["Location"]), 0, met_level, met_level,
-                           version_mask(["D"], group), "gift",
+                           version_mask(["D"], group), "trade",
                            gender=gender_of(properties), flags=flags_of(properties)))
     out += trades_gen4(text, "TradeGift_DPPtIngame", group)
     return out
@@ -2379,6 +2518,13 @@ namespace Legality {
         uint8_t  flawlessIVs;  // guaranteed count of 31 IVs
         uint8_t  nature;       // ENCOUNTER_NATURE_ANY unless the template forces one
         uint8_t  flags;        // EncounterFlag bits
+        /// Gen 4 statics and gifts: the PK4 GroundTile byte PKHeX's generator writes, the lowest
+        /// tile the template permits (GroundTileAllowed.GetIndex) -- 0, `None`, when it names none.
+        /// PKHeX GroundTileVerifier requires a Gen 4 Pokemon's tile to be one its encounter allows,
+        /// so the creator has to write it. 0 for every other row: a wild slot's tile belongs to its
+        /// AREA, and a merged wild row can span a grass area and a water one, so wild slots carry
+        /// theirs in ClassicWildSlot instead.
+        uint8_t  groundTile;
     };
 
     /// Where a game's eggs come from and where they may hatch.
@@ -2442,6 +2588,42 @@ namespace Legality {
     /// True when a met location satisfies a row's location, resolving the region
     /// sentinels above.
     bool encounterLocationMatches(uint16_t rowLocation, uint16_t metLocation);
+
+    /**
+     * The Gen 3 and Gen 4 wild slots UNMERGED, one entry per slot of PKHeX's area binaries (equal
+     * slots of the group's games folded into one entry by their version bits).
+     *
+     * The merged rows above answer "could it have been met here"; this answers "how would the game
+     * have made it". PKHeX ties a Gen 3/4 wild Pokemon's PID and IVs to the RNG frames that picked
+     * its slot and level (Method H in Gen 3, J in Diamond/Pearl/Platinum, K in HeartGold/
+     * SoulSilver), so rebuilding one needs the slot NUMBER, the slot's type and its area's rate --
+     * none of which survives the merge. The creator reads them here.
+     */
+    struct ClassicWildSlot {
+        uint16_t species;
+        uint8_t  location;    // Gen 3 and 4 met locations all fit a byte (PKHeX EncounterArea3/4)
+        uint8_t  form;        // the slot's own form byte, as the merged rows keep it
+        uint8_t  levelMin;
+        uint8_t  levelMax;
+        uint8_t  versions;    // version bits, as in EncounterRow
+        uint8_t  slotType;    // ENCOUNTER_SLOT3_* in Gen 3, ENCOUNTER_SLOT4_* in Gen 4
+        uint8_t  slotNumber;  // which slot of its area the encounter-slot roll has to land on
+        uint8_t  areaRate;    // the area's encounter rate; 255 marks Mt. Coronet B1F's Feebas fishing
+        uint8_t  groundTile;  // Gen 4: the PK4 GroundTile byte, the area's lowest permitted tile
+        uint8_t  fixedBall;   // Safari Ball in a Safari Zone or the Great Marsh, Sport Ball in the
+                              // Bug-Catching Contest, 0 everywhere else
+    };
+
+%(slot_types)s
+
+    struct ClassicWildSlotTable {
+        const ClassicWildSlot* slots;  // sorted by species, then location
+        uint32_t slotCount;
+    };
+
+    /// The unmerged wild slots of a Gen 3 or Gen 4 group (or one of its games); nullptr for every
+    /// other group.
+    const ClassicWildSlotTable* getClassicWildSlotTable(Enums::GameVersion versionOrGroup);
 }
 
 #endif  // LEGALITY_ENCOUNTER_TABLE_H
@@ -2455,7 +2637,7 @@ def emit_bytes(lines, symbol_name, blob):
     lines.append('        };')
 
 
-def emit_cpp(tables, indices, breedable, hatch):
+def emit_cpp(tables, indices, breedable, hatch, classic_slots):
     lines = []
     lines.append('/**')
     lines.append(' * Auto-generated by tools/gen_encounters.py. DO NOT EDIT BY HAND.')
@@ -2469,7 +2651,7 @@ def emit_cpp(tables, indices, breedable, hatch):
         rows = tables[game]
         lines.append('        const EncounterRow ROWS_%s[%d] = {' % (game, len(rows)))
         for encounter_row in rows:
-            lines.append('            {%4d,%6d,%6d,%4d,%4d,%4d,%2d,%2d,%2d,%4d,%3d,%2d,%4d,%2d},'
+            lines.append('            {%4d,%6d,%6d,%4d,%4d,%4d,%2d,%2d,%2d,%4d,%3d,%2d,%4d,%2d,%3d},'
                      % encounter_row)
         lines.append('        };')
         lines.append('        const uint16_t IDX_%s[%d] = {' % (game, SPECIES_INDEX_LENGTH))
@@ -2503,6 +2685,17 @@ def emit_cpp(tables, indices, breedable, hatch):
                         hatch_level(game) if game in EGG_RULES else 0,
                         hatch_current_level(game) if game in EGG_RULES else 0, has_breeding))
         lines.append('        };')
+    for game in GAMES:
+        if game not in classic_slots:
+            continue
+        slots = classic_slots[game]
+        lines.append('')
+        lines.append('        const ClassicWildSlot CLASSIC_SLOTS_%s[%d] = {' % (game, len(slots)))
+        for slot in slots:
+            lines.append('            {%4d,%4d,%3d,%4d,%4d,%2d,%3d,%3d,%4d,%3d,%3d},' % slot)
+        lines.append('        };')
+        lines.append('        const ClassicWildSlotTable CLASSIC_TABLE_%s = { CLASSIC_SLOTS_%s, %d };'
+                     % (game, game, len(slots)))
     lines.append('    }')
     lines.append('')
     lines.append('    const EncounterTable* getEncounterTable(Enums::GameVersion versionOrGroup) {')
@@ -2560,6 +2753,20 @@ def emit_cpp(tables, indices, breedable, hatch):
     lines.append('                return rowLocation == metLocation;')
     lines.append('        }')
     lines.append('    }')
+    lines.append('')
+    lines.append('    const ClassicWildSlotTable* getClassicWildSlotTable(Enums::GameVersion versionOrGroup) {')
+    lines.append('        switch (versionOrGroup) {')
+    for game in GAMES:
+        if game not in classic_slots:
+            continue
+        names = [GROUP_ENUM[game]] + list(GROUP_VERSIONS[game])
+        for name in dict.fromkeys(names):
+            lines.append('            case Enums::GameVersion::%s:' % name)
+        lines.append('                return &CLASSIC_TABLE_%s;' % game)
+    lines.append('            default:')
+    lines.append('                return nullptr;')
+    lines.append('        }')
+    lines.append('    }')
     lines.append('}')
     lines.append('')
     return "\n".join(lines)
@@ -2609,19 +2816,23 @@ def main():
         print("  %-5s rows %6d   %s" % (game, len(rows), summary))
 
     with open(OUTPUT_HEADER, "w", encoding="utf-8", newline="\n") as output_file:
-        output_file.write(HEADER)
+        output_file.write(HEADER.replace("%(slot_types)s", slot_type_declarations()))
     print("Wrote", OUTPUT_HEADER)
+    classic_slots = {game: classic_wild_slots(game) for game in WILD_GEN34_FILES}
+    for game, slots in classic_slots.items():
+        print("  %-5s classic wild slots %5d" % (game, len(slots)))
     with open(OUTPUT_SOURCE, "w", encoding="utf-8", newline="\n") as output_file:
-        output_file.write(emit_cpp(tables, indices, breedable, hatch))
+        output_file.write(emit_cpp(tables, indices, breedable, hatch, classic_slots))
     print("Wrote", OUTPUT_SOURCE)
 
-    row_bytes = total * 16
+    row_bytes = total * 18  # sizeof(EncounterRow): three uint16 and twelve bytes
     index_bytes = len(GAMES) * SPECIES_INDEX_LENGTH * 2
     breed_bytes = sum(len(blob) for blob in breedable.values())
     hatch_bytes = sum(len(blob) for blob in hatch.values())
-    table_total = row_bytes + index_bytes + breed_bytes + hatch_bytes
-    print("  rows %d B  indices %d B  breedable %d B  hatch %d B"
-          % (row_bytes, index_bytes, breed_bytes, hatch_bytes))
+    classic_bytes = sum(len(slots) for slots in classic_slots.values()) * 12  # sizeof(ClassicWildSlot)
+    table_total = row_bytes + index_bytes + breed_bytes + hatch_bytes + classic_bytes
+    print("  rows %d B  indices %d B  breedable %d B  hatch %d B  classic wild slots %d B"
+          % (row_bytes, index_bytes, breed_bytes, hatch_bytes, classic_bytes))
     print("  TABLE TOTAL: %d B (%.1f KB)" % (table_total, table_total / 1024))
 
 

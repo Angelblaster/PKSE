@@ -106,6 +106,13 @@ namespace Legality {
         uint8_t  flawlessIVs;  // guaranteed count of 31 IVs
         uint8_t  nature;       // ENCOUNTER_NATURE_ANY unless the template forces one
         uint8_t  flags;        // EncounterFlag bits
+        /// Gen 4 statics and gifts: the PK4 GroundTile byte PKHeX's generator writes, the lowest
+        /// tile the template permits (GroundTileAllowed.GetIndex) -- 0, `None`, when it names none.
+        /// PKHeX GroundTileVerifier requires a Gen 4 Pokemon's tile to be one its encounter allows,
+        /// so the creator has to write it. 0 for every other row: a wild slot's tile belongs to its
+        /// AREA, and a merged wild row can span a grass area and a water one, so wild slots carry
+        /// theirs in ClassicWildSlot instead.
+        uint8_t  groundTile;
     };
 
     /// Where a game's eggs come from and where they may hatch.
@@ -169,6 +176,71 @@ namespace Legality {
     /// True when a met location satisfies a row's location, resolving the region
     /// sentinels above.
     bool encounterLocationMatches(uint16_t rowLocation, uint16_t metLocation);
+
+    /**
+     * The Gen 3 and Gen 4 wild slots UNMERGED, one entry per slot of PKHeX's area binaries (equal
+     * slots of the group's games folded into one entry by their version bits).
+     *
+     * The merged rows above answer "could it have been met here"; this answers "how would the game
+     * have made it". PKHeX ties a Gen 3/4 wild Pokemon's PID and IVs to the RNG frames that picked
+     * its slot and level (Method H in Gen 3, J in Diamond/Pearl/Platinum, K in HeartGold/
+     * SoulSilver), so rebuilding one needs the slot NUMBER, the slot's type and its area's rate --
+     * none of which survives the merge. The creator reads them here.
+     */
+    struct ClassicWildSlot {
+        uint16_t species;
+        uint8_t  location;    // Gen 3 and 4 met locations all fit a byte (PKHeX EncounterArea3/4)
+        uint8_t  form;        // the slot's own form byte, as the merged rows keep it
+        uint8_t  levelMin;
+        uint8_t  levelMax;
+        uint8_t  versions;    // version bits, as in EncounterRow
+        uint8_t  slotType;    // ENCOUNTER_SLOT3_* in Gen 3, ENCOUNTER_SLOT4_* in Gen 4
+        uint8_t  slotNumber;  // which slot of its area the encounter-slot roll has to land on
+        uint8_t  areaRate;    // the area's encounter rate; 255 marks Mt. Coronet B1F's Feebas fishing
+        uint8_t  groundTile;  // Gen 4: the PK4 GroundTile byte, the area's lowest permitted tile
+        uint8_t  fixedBall;   // Safari Ball in a Safari Zone or the Great Marsh, Sport Ball in the
+                              // Bug-Catching Contest, 0 everywhere else
+    };
+
+    /// PKHeX SlotType3, the slot types a ClassicWildSlot.slotType holds.
+    enum EncounterSlotType3 : uint8_t {
+        ENCOUNTER_SLOT3_GRASS = 0,
+        ENCOUNTER_SLOT3_SURF = 1,
+        ENCOUNTER_SLOT3_OLD_ROD = 2,
+        ENCOUNTER_SLOT3_GOOD_ROD = 3,
+        ENCOUNTER_SLOT3_SUPER_ROD = 4,
+        ENCOUNTER_SLOT3_ROCK_SMASH = 5,
+        ENCOUNTER_SLOT3_SWARM_GRASS50 = 6,
+        ENCOUNTER_SLOT3_SWARM_FISH50 = 7,
+    };
+
+    /// PKHeX SlotType4, the slot types a ClassicWildSlot.slotType holds.
+    enum EncounterSlotType4 : uint8_t {
+        ENCOUNTER_SLOT4_GRASS = 0,
+        ENCOUNTER_SLOT4_SURF = 1,
+        ENCOUNTER_SLOT4_OLD_ROD = 2,
+        ENCOUNTER_SLOT4_GOOD_ROD = 3,
+        ENCOUNTER_SLOT4_SUPER_ROD = 4,
+        ENCOUNTER_SLOT4_ROCK_SMASH = 5,
+        ENCOUNTER_SLOT4_HEADBUTT = 6,
+        ENCOUNTER_SLOT4_HEADBUTT_SPECIAL = 7,
+        ENCOUNTER_SLOT4_BUG_CONTEST = 8,
+        ENCOUNTER_SLOT4_HONEY_TREE = 9,
+        ENCOUNTER_SLOT4_SAFARI_GRASS = 10,
+        ENCOUNTER_SLOT4_SAFARI_SURF = 11,
+        ENCOUNTER_SLOT4_SAFARI_OLD_ROD = 12,
+        ENCOUNTER_SLOT4_SAFARI_GOOD_ROD = 13,
+        ENCOUNTER_SLOT4_SAFARI_SUPER_ROD = 14,
+    };
+
+    struct ClassicWildSlotTable {
+        const ClassicWildSlot* slots;  // sorted by species, then location
+        uint32_t slotCount;
+    };
+
+    /// The unmerged wild slots of a Gen 3 or Gen 4 group (or one of its games); nullptr for every
+    /// other group.
+    const ClassicWildSlotTable* getClassicWildSlotTable(Enums::GameVersion versionOrGroup);
 }
 
 #endif  // LEGALITY_ENCOUNTER_TABLE_H

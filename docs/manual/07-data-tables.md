@@ -279,9 +279,19 @@ struct EncounterRow {
     uint8_t  flawlessIVs;   // guaranteed count of 31 IVs
     uint8_t  nature;        // ENCOUNTER_NATURE_ANY unless forced
     uint8_t  flags;         // FATEFUL / ALPHA / BOOST60 / EGG / MET_LEVEL_ZERO / CATCH_COMBO
+    uint8_t  groundTile;    // Gen 4 statics and gifts: the PK4 GroundTile PKHeX writes; 0 elsewhere
 };
 
 const EncounterTable* getEncounterTable(Enums::GameVersion versionOrGroup);   // nullptr if none
+
+// Gen 3/4 wild slots UNMERGED, for the creator's Method H/J/K draw (chapter 11).
+struct ClassicWildSlot {
+    uint16_t species;
+    uint8_t  location, form, levelMin, levelMax, versions;
+    uint8_t  slotType;      // ENCOUNTER_SLOT3_* / ENCOUNTER_SLOT4_* (PKHeX SlotType3/4)
+    uint8_t  slotNumber, areaRate, groundTile, fixedBall;
+};
+const ClassicWildSlotTable* getClassicWildSlotTable(Enums::GameVersion versionOrGroup);  // nullptr outside Gen 3/4
 ```
 
 Design notes that matter if you extend it (the readers and the per-generation traps are in
@@ -295,6 +305,17 @@ chapter 11):
   the union and `flawlessIVs` takes the minimum. Merging is permissive by construction — it can
   widen what the table accepts, never narrow it. Static / gift / trade rows are **never** merged;
   each is a distinct template whose fixed data must stay exact.
+- **The merge drops what a Gen 3/4 wild draw needs** — the slot number, the slot type, the area's rate
+  and (Gen 4) its ground tile — so `classic_wild_slots()` emits those slots a second time, unmerged
+  (`ClassicWildSlot`), from the same area binaries `wild_gen34()` reads. Only the creator reads them;
+  the matcher stays on the merged rows. The ground tile is the index of the area's LOWEST permitted
+  tile (PKHeX `GroundTileAllowed.GetIndex`), the value PKHeX's generator writes.
+- **`groundTile` is set only for Gen 4 statics and gifts**, from the template's `GroundTile`
+  property. A merged wild row can span a grass area and a water one, so wild rows keep 0 and their
+  slots carry the tile.
+- **Gen 4's Unown slots store `FormRandom` (31)**: the letter comes from the ruins, not the slot.
+  `wild_gen34()` reads it through `wild_form()` like every other generation's wild reader; read
+  literally it matched no Unown at all.
 - **The ability slot is deliberately absent.** Ability Capsule and Ability Patch let a legitimate
   Pokémon hold a slot its encounter never offered, so the column would only enable a check that
   false-flags real saves. Layer 2 already verifies the ability against the species.

@@ -238,6 +238,9 @@ namespace Pokemon
         {
             wr8(0x40, static_cast<uint8_t>((rd8(0x40) & ~0x01) | (value ? 1 : 0)));
         }
+        bool hasGroundTile() const noexcept override { return true; }
+        uint8_t groundTile() const noexcept override { return rd8(0x85); }
+        void setGroundTile(uint8_t groundTileValue) noexcept override { wr8(0x85, groundTileValue); }
         uint8_t gender() const noexcept override { return (rd8(0x40) >> 1) & 0x03; }
         void setGender(uint8_t genderValue) noexcept override; // holds the PID to the new gender
         uint8_t formID() const noexcept override { return rd8(0x40) >> 3; }
