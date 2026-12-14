@@ -27,6 +27,9 @@
 #ifndef LEGALITY_ENCOUNTER_MATCH_H
 #define LEGALITY_ENCOUNTER_MATCH_H
 
+#include <cstdint>
+
+#include "Enums/GameVersion.h"
 #include "Legality/Legality.h"
 
 namespace Pokemon
@@ -45,6 +48,22 @@ namespace Legality
      * location was reachable.
      */
     void checkEncounter(const Pokemon::Pokemon &pokemon, Report &report);
+
+    /// One (species, form) a Pokemon could have been WHEN CAUGHT.
+    struct EncounterCandidate
+    {
+        uint16_t species;
+        uint8_t form;
+        /// Lowest CURRENT level the Pokemon in hand can be, having been OBTAINED as this
+        /// candidate — the highest evolution-level requirement between here and it. 0 for the
+        /// species itself, and for every chain whose evolutions are stones, trades or
+        /// friendship. See Pokemon::getEvolutionLevelFloor.
+        uint8_t levelFloor;
+    };
+
+    /// The Pokemon itself, then every ancestor it could have evolved from, nearest first; at most
+    /// `max` entries. The matcher sweeps these, and the creator offers their encounters.
+    int buildEncounterChain(Enums::GameVersion group, uint16_t species, uint8_t form, EncounterCandidate *out, int max);
 }
 
 #endif // LEGALITY_ENCOUNTER_MATCH_H

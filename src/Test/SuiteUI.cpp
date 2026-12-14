@@ -546,6 +546,22 @@ namespace Test
             checkCreatedFields(context, *created);
         }
         bool creatorEditing(const TrainerView &screen, const Trainer::Trainer &) { return screen.details.active && screen.creator.editing; }
+        /// A species with encounters in this game opens the encounter step first; one without is
+        /// created at once. Either is right -- which one depends on the species and the game.
+        void checkSpeciesPicked(Context &context, TrainerView &screen, Trainer::Trainer &trainer)
+        {
+            if (screen.pickerActive && screen.creator.active && screen.pickerKind == UI::Dialogs::PickerKind::Encounter)
+            {
+                context.check(screen.pickerCount == static_cast<int>(screen.creator.encounters.size()) + 1, "the encounter step's rows are not its encounters plus the plain creator", "rows=" + std::to_string(screen.pickerCount) + " encounters=" + std::to_string(screen.creator.encounters.size()));
+                context.check(screen.pickerSel == 0, "the encounter step does not open on the plain creator");
+                return;
+            }
+            checkCreated(context, screen, trainer);
+        }
+        bool encounterStepOpen(const TrainerView &screen, const Trainer::Trainer &)
+        {
+            return screen.pickerActive && screen.creator.active && screen.pickerKind == UI::Dialogs::PickerKind::Encounter;
+        }
         void checkKeepPrompt(Context &context, TrainerView &screen, Trainer::Trainer &)
         {
             context.check(screen.creator.keepConfirmActive, "closing a newly created Pokemon did not ask whether to keep it");
@@ -675,46 +691,31 @@ namespace Test
             // Everything from here to the end of the journey needs a Pokemon to open. On a save with
             // none, A opens the creator instead and the step after it would CREATE one -- see
             // anyBoxedPokemon().
-            {"boxes", "open the details modal", Button::BUTTON_A, 1, ALLOW_MODAL, prepareOccupied, checkDetailsOpen, nullptr,
-             anyBoxedPokemon},
-            {"boxes", "scroll the details modal", Button::DPAD_DOWN, 1, ALLOW_MODAL, nullptr, checkSpeciesRow, nullptr,
-             anyBoxedPokemon},
-            {"boxes", "open the species picker", Button::BUTTON_A, 1, ALLOW_MODAL, prepareSpeciesRow, checkSpeciesPicker,
-             nullptr, anyBoxedPokemon},
-            {"boxes", "close the species picker", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkSpeciesPickerClosed,
-             nullptr, anyBoxedPokemon},
+            {"boxes", "open the details modal", Button::BUTTON_A, 1, ALLOW_MODAL, prepareOccupied, checkDetailsOpen, nullptr, anyBoxedPokemon},
+            {"boxes", "scroll the details modal", Button::DPAD_DOWN, 1, ALLOW_MODAL, nullptr, checkSpeciesRow, nullptr, anyBoxedPokemon},
+            {"boxes", "open the species picker", Button::BUTTON_A, 1, ALLOW_MODAL, prepareSpeciesRow, checkSpeciesPicker, nullptr, anyBoxedPokemon},
+            {"boxes", "close the species picker", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkSpeciesPickerClosed, nullptr, anyBoxedPokemon},
             // Closing an UNEDITED page must not prompt -- checked before the destructive half
             // below, which necessarily does.
-            {"boxes", "close the details modal", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkDetailsClosed, nullptr,
-             anyBoxedPokemon},
+            {"boxes", "close the details modal", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkDetailsClosed, nullptr, anyBoxedPokemon},
 
             // Editing the species is DESTRUCTIVE, so it goes last in this journey and is undone
             // immediately: B raises the unsaved-changes prompt and Y discards, which rolls the
             // Pokemon back to the snapshot taken when the page opened. Nothing reaches the save.
-            {"boxes", "reopen the details modal", Button::BUTTON_A, 1, ALLOW_MODAL, prepareOccupied, checkDetailsOpen,
-             nullptr, anyBoxedPokemon},
-            {"boxes", "reopen the species picker", Button::BUTTON_A, 1, ALLOW_MODAL, prepareSpeciesRow, checkSpeciesPicker,
-             nullptr, anyBoxedPokemon},
-            {"boxes", "move to another species", Button::DPAD_DOWN, 1, ALLOW_MODAL, nullptr, nullptr, nullptr,
-             anyBoxedPokemon},
-            {"boxes", "apply the species change", Button::BUTTON_A, 1, ALLOW_MODAL | Allow::AllowData, prepareSpeciesApply,
-             checkSpeciesApplied, nullptr, anyBoxedPokemon},
-            {"boxes", "ask to close after editing", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkDiscardPrompt, nullptr,
-             anyBoxedPokemon},
-            {"boxes", "discard the species change", Button::BUTTON_Y, 1, ALLOW_MODAL | Allow::AllowData, nullptr,
-             checkSpeciesDiscarded, nullptr, anyBoxedPokemon},
+            {"boxes", "reopen the details modal", Button::BUTTON_A, 1, ALLOW_MODAL, prepareOccupied, checkDetailsOpen, nullptr, anyBoxedPokemon},
+            {"boxes", "reopen the species picker", Button::BUTTON_A, 1, ALLOW_MODAL, prepareSpeciesRow, checkSpeciesPicker, nullptr, anyBoxedPokemon},
+            {"boxes", "move to another species", Button::DPAD_DOWN, 1, ALLOW_MODAL, nullptr, nullptr, nullptr, anyBoxedPokemon},
+            {"boxes", "apply the species change", Button::BUTTON_A, 1, ALLOW_MODAL | Allow::AllowData, prepareSpeciesApply, checkSpeciesApplied, nullptr, anyBoxedPokemon},
+            {"boxes", "ask to close after editing", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkDiscardPrompt, nullptr, anyBoxedPokemon},
+            {"boxes", "discard the species change", Button::BUTTON_Y, 1, ALLOW_MODAL | Allow::AllowData, nullptr, checkSpeciesDiscarded, nullptr, anyBoxedPokemon},
             // The creator, undone like the species edit: Y discards the new Pokemon, then the test
             // puts the slot back exactly as it was (see restoreCreatorSlot).
-            {"creator", "open the creator on an empty slot", Button::BUTTON_A, 1, ALLOW_MODAL, prepareEmptySlot,
-             checkCreatorPicker, nullptr, anyEmptyBoxSlot, "this save has no empty box slot, so the creator was not walked"},
-            {"creator", "create the first species offered", Button::BUTTON_A, 1, ALLOW_MODAL | Allow::AllowBoxes | Allow::AllowUnsaved,
-             nullptr, checkCreated, nullptr, creatorPickerOpen, "the creator did not open, so no Pokemon was created"},
-            {"creator", "ask to close the new Pokemon", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkKeepPrompt, nullptr,
-             creatorEditing, "the creator did not open a new Pokemon, so there was nothing to close"},
-            {"creator", "discard the new Pokemon", Button::BUTTON_Y, 1, ALLOW_MODAL | Allow::AllowBoxes | Allow::AllowUnsaved,
-             nullptr, checkCreationDiscarded, nullptr, keepPromptOpen, "the keep prompt did not open, so nothing was discarded"},
-            {"creator", "(test) put the empty slot back", Button::NONE, 1, ALLOW_MODAL | Allow::AllowBoxes | Allow::AllowUnsaved,
-             restoreCreatorSlot, nullptr},
+            {"creator", "open the creator on an empty slot", Button::BUTTON_A, 1, ALLOW_MODAL, prepareEmptySlot, checkCreatorPicker, nullptr, anyEmptyBoxSlot, "this save has no empty box slot, so the creator was not walked"},
+            {"creator", "pick the first species offered", Button::BUTTON_A, 1, ALLOW_MODAL | Allow::AllowBoxes | Allow::AllowUnsaved, nullptr, checkSpeciesPicked, nullptr, creatorPickerOpen, "the creator did not open, so no Pokemon was created"},
+            {"creator", "create it without an encounter", Button::BUTTON_A, 1, ALLOW_MODAL | Allow::AllowBoxes | Allow::AllowUnsaved, nullptr, checkCreated, nullptr, encounterStepOpen, "the species has no encounter in this game, so it was created at the species pick"},
+            {"creator", "ask to close the new Pokemon", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkKeepPrompt, nullptr, creatorEditing, "the creator did not open a new Pokemon, so there was nothing to close"},
+            {"creator", "discard the new Pokemon", Button::BUTTON_Y, 1, ALLOW_MODAL | Allow::AllowBoxes | Allow::AllowUnsaved, nullptr, checkCreationDiscarded, nullptr, keepPromptOpen, "the keep prompt did not open, so nothing was discarded"},
+            {"creator", "(test) put the empty slot back", Button::NONE, 1, ALLOW_MODAL | Allow::AllowBoxes | Allow::AllowUnsaved, restoreCreatorSlot, nullptr},
             {"boxes", "leave the box view", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkLeft},
 
             {"party", "focus Party", Button::DPAD_DOWN, 1, ALLOW_NAVIGATION, nullptr, checkHome1},
@@ -723,10 +724,8 @@ namespace Test
             // steps below need a member and are gated on one.
             {"party", "move down the party", Button::DPAD_DOWN, 2, ALLOW_CURSOR, nullptr, nullptr},
             {"party", "move up the party", Button::DPAD_UP, 1, ALLOW_CURSOR, nullptr, nullptr},
-            {"party", "open the details modal", Button::BUTTON_A, 1, ALLOW_MODAL, prepareParty0, checkPartyDetailsOpen,
-             "detailsModal", anyPartyPokemon},
-            {"party", "close the details modal", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkDetailsClosed,
-             "detailsModal", anyPartyPokemon},
+            {"party", "open the details modal", Button::BUTTON_A, 1, ALLOW_MODAL, prepareParty0, checkPartyDetailsOpen, "detailsModal", anyPartyPokemon},
+            {"party", "close the details modal", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkDetailsClosed, "detailsModal", anyPartyPokemon},
             {"party", "leave the party view", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkLeft},
 
             // Items (no A: the quantity keypad is swkbd and would block the run)
@@ -739,19 +738,16 @@ namespace Test
             {"items", "previous pouch with L", Button::BUTTON_L, 1, ALLOW_CURSOR, nullptr, nullptr, "category"},
             {"items", "open the add-item picker", Button::MINUS, 1, ALLOW_MODAL, prepareAddItemPicker, checkAddItemPicker},
             // Gated: with the picker shut, A would open the quantity keypad instead.
-            {"items", "add the highlighted item", Button::BUTTON_A, 1, ALLOW_MODAL | Allow::AllowItems | Allow::AllowUnsaved,
-             nullptr, checkItemAdded, nullptr, addItemPickerOpen, "the add-item picker did not open, so no item was added"},
+            {"items", "add the highlighted item", Button::BUTTON_A, 1, ALLOW_MODAL | Allow::AllowItems | Allow::AllowUnsaved, nullptr, checkItemAdded, nullptr, addItemPickerOpen, "the add-item picker did not open, so no item was added"},
             // Puts the bag back (see restoreBag); a frame with no input, declared to change only that.
-            {"items", "(test) put the bag back", Button::NONE, 1, Allow::AllowItems | Allow::AllowUnsaved | ALLOW_MODAL,
-             restoreBag, nullptr},
+            {"items", "(test) put the bag back", Button::NONE, 1, Allow::AllowItems | Allow::AllowUnsaved | ALLOW_MODAL, restoreBag, nullptr},
             {"items", "leave the items view", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkLeft},
 
             // Storage (the bank pane; pointed at the run's scratch bank). L/R change the focused
             // pane's box; the D-pad crosses between the panes at their facing edges.
             {"storage", "return to the pill column", Button::DPAD_UP, 6, ALLOW_NAVIGATION, nullptr, checkHome0},
             {"storage", "focus Storage", Button::DPAD_DOWN, 2, ALLOW_NAVIGATION, nullptr, checkHome2},
-            {"storage", "open the storage view", Button::BUTTON_A, 1, ALLOW_NAVIGATION | ALLOW_STORAGE, nullptr,
-             checkEntered},
+            {"storage", "open the storage view", Button::BUTTON_A, 1, ALLOW_NAVIGATION | ALLOW_STORAGE, nullptr, checkEntered},
             {"storage", "move the cursor right", Button::DPAD_RIGHT, 1, ALLOW_STORAGE, nullptr, nullptr, "stSaveSlot"},
             {"storage", "move the cursor down", Button::DPAD_DOWN, 1, ALLOW_STORAGE, nullptr, nullptr, "stSaveSlot"},
             {"storage", "next box with R", Button::BUTTON_R, 1, ALLOW_STORAGE, nullptr, nullptr, "box"},
@@ -760,10 +756,8 @@ namespace Test
             // bank pane's own right edge goes nowhere, so the extra presses are harmless.
             {"storage", "cross to the bank pane", Button::DPAD_RIGHT, 10, ALLOW_STORAGE, nullptr, nullptr, "focusPane"},
             {"storage", "cross back to the save pane", Button::DPAD_LEFT, 10, ALLOW_STORAGE, nullptr, nullptr, "focusPane"},
-            {"storage", "cycle the cursor mode", Button::BUTTON_Y, 1, ALLOW_STORAGE | Allow::AllowSwap, nullptr,
-             checkCursorModeCycled},
-            {"storage", "cycle back to Menu mode", Button::BUTTON_Y, 2, ALLOW_STORAGE | Allow::AllowSwap, nullptr,
-             checkCursorModeIsMenu},
+            {"storage", "cycle the cursor mode", Button::BUTTON_Y, 1, ALLOW_STORAGE | Allow::AllowSwap, nullptr, checkCursorModeCycled},
+            {"storage", "cycle back to Menu mode", Button::BUTTON_Y, 2, ALLOW_STORAGE | Allow::AllowSwap, nullptr, checkCursorModeIsMenu},
             {"storage", "leave the storage view", Button::BUTTON_B, 1, ALLOW_MODAL | ALLOW_STORAGE, nullptr, checkLeft},
 
             // Trainer card (no A: rows 0 and 1 open the keyboard / keypad)
@@ -780,8 +774,7 @@ namespace Test
             {"settings", "move up the rows", Button::DPAD_UP, 1, ALLOW_CURSOR, nullptr, nullptr, "settingsRow"},
             {"settings", "leave settings", Button::BUTTON_B, 1, ALLOW_MODAL, nullptr, checkLeft},
 
-            {"exit", "press B on the HOME menu", Button::BUTTON_B, 1,
-             Allow::AllowExit | Allow::AllowModal | Allow::AllowView, nullptr, checkExit},
+            {"exit", "press B on the HOME menu", Button::BUTTON_B, 1, Allow::AllowExit | Allow::AllowModal | Allow::AllowView, nullptr, checkExit},
         };
         constexpr int JOURNEY_STEP_COUNT = (int)(sizeof(JOURNEY_SCRIPT) / sizeof(JOURNEY_SCRIPT[0]));
 

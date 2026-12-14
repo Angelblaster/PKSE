@@ -371,6 +371,7 @@ Maintained here. When you coin a term that will appear in more than one file, ad
 | Personality value | `PID`, `currentPID`, `newPID` | `personality`, `pidValue` |
 | Encryption constant | `encryptionConstant` (`hasEncryptionConstant`, `rerollEncryptionConstant`) | `ec`, `encryptionKey` |
 | Base-16 text and input | `hexadecimal` (`promptHexadecimal`, `KeyboardPage::HexadecimalDigits`) | `hex` (on the details page that is the hexagon: `hexMode`) |
+| An encounter the creator can build from | `CreatableEncounter` (`listCreatableEncounters`, `applyCreatableEncounter`) | `EncounterOption`, `encounterChoice` |
 | Trainer identifiers | `trainerId` (`TID`), `secretId` (`SID`) | `tid`, `sid` lowercase |
 | Original trainer | `originalTrainerName` / `OT…` | `otName` in new code |
 | Met data | `metLocation`, `metLevel`, `metDate` | `caughtAt` |

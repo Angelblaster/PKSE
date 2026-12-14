@@ -1004,6 +1004,10 @@ namespace UI
             return "Up/Down: 이동  |  A: 폴더로 가기  |  ZR: 즐겨찾기 해제  |  B: 뒤로";
         if (fileBrowser.active) // the PKSM bank picker -- no search here, unlike the save picker's
             return fileBrowser.isCurrentFolderFavorite() ? "Up/Down: 이동  |  L/R: 페이지  |  A: 열기  |  X: 모든 파일  |  ZL: 즐겨찾기  |  ZR: 즐겨찾기 해제  |  B: 위로 / 닫기" : "Up/Down: 이동  |  L/R: 페이지  |  A: 열기  |  X: 모든 파일  |  ZL: 즐겨찾기  |  ZR: 즐겨찾기 추가  |  B: 위로 / 닫기";
+        if (pickerActive && pickerKind == Dialogs::PickerKind::Encounter)
+        {
+            return "Up/Down: 이동  |  L/R: 페이지  |  A: 만들기  |  Y: 검색  |  B: 포켓몬 다시 고르기";
+        }
         if (pickerActive)
             return "Up/Down: 이동  |  L/R: 페이지  |  A: 선택  |  Y: 검색  |  B: 취소";
         // The save dialog's handler runs before the stat and item dialogs', and in exit mode A
@@ -1273,6 +1277,33 @@ namespace UI
     // This is a HARD rule -- "Allow illegal edits" does not offer the rest of the dex. A game that has
     // no entry for a species has no stats, no learnset and no name for it, so what would be created is
     // not an unusual pokemon but a broken one; that toggle is for values a game can hold but shouldn't.
+    void TrainerViewScreen::finishCreation(uint16_t species, const Legality::CreatableEncounter *encounter)
+    {
+        auto &createdSlot = storageSlot(creator.pane, creator.box, creator.slot);
+        createdSlot = buildDefaultMon(trainer, species, saveOriginVersion(trainer, titleId));
+        if (encounter != nullptr && createdSlot)
+        {
+            Legality::applyCreatableEncounter(*createdSlot, *encounter);
+            if (g_debugLogging)
+            {
+                Utils::logEventToFile("CREATE from encounter " + Legality::creatableEncounterTitle(*encounter, species) + " / " + Legality::creatableEncounterDetail(*encounter));
+            }
+        }
+        if (creator.pane == 0)
+        {
+            hasUnsavedChanges = true;
+        }
+        pickerActive = false;
+        creator.active = false;
+        creator.encounters.clear();
+        openStorageEditor(creator.pane, creator.box, creator.slot);
+        creator.editing = true; // modal now edits a fresh pokemon -> Keep/Discard prompt on exit
+        if (encounter != nullptr && encounter->fidelity == Legality::EncounterFidelity::RandomSeed)
+        {
+            postStatus("이 인카운터는 PKHeX가 시드까지 확인해서, PKHeX에서는 부적법으로 나올 수 있습니다", 300);
+        }
+    }
+
     void TrainerViewScreen::buildCreatorSpeciesOrder()
     {
         buildSpeciesPickerOrder(trainer.getGameGroup(), 0);
@@ -4053,6 +4084,20 @@ namespace UI
             if (pickerVisibleCount() == 0)
                 buttonsDown &= ~static_cast<u64>(HidNpadButton_A);
 
+            // B in the creator's encounter step goes back a step, to the species list, on the species
+            // that was picked -- not out of the creator altogether.
+            if ((buttonsDown & HidNpadButton_B) && creator.active && pickerKind == Dialogs::PickerKind::Encounter)
+            {
+                creator.encounters.clear();
+                pickerKind = Dialogs::PickerKind::Species;
+                buildCreatorSpeciesOrder();
+                pickerCount = static_cast<int>(pickerOrder.size());
+                clearPickerSearch();
+                const auto pickedRow = std::find(pickerOrder.begin(), pickerOrder.end(), static_cast<int>(creator.pickedSpecies));
+                pickerSel = pickedRow != pickerOrder.end() ? static_cast<int>(pickedRow - pickerOrder.begin()) : 0;
+                return;
+            }
+
             if (buttonsDown & HidNpadButton_B)
             {
                 pickerActive = false;
@@ -4075,18 +4120,39 @@ namespace UI
                 const int pickedSpecies = pickerSelectedValue();
                 if (pickedSpecies > 0)
                 {
-                    storageSlot(creator.pane, creator.box, creator.slot) = buildDefaultMon(trainer, static_cast<uint16_t>(pickedSpecies), saveOriginVersion(trainer, titleId));
-                    if (creator.pane == 0)
-                        hasUnsavedChanges = true;
-                    pickerActive = false;
-                    creator.active = false;
-                    openStorageEditor(creator.pane, creator.box, creator.slot);
-                    creator.editing = true; // modal now edits a fresh pokemon -> Keep/Discard prompt on exit
+                    // A species this game has encounters for goes on to choose one; the first row
+                    // keeps the plain creator. One without any is built straight away, as before.
+                    creator.pickedSpecies = static_cast<uint16_t>(pickedSpecies);
+                    creator.encounters = Legality::listCreatableEncounters(trainer.getGameGroup(), creator.pickedSpecies, static_cast<Enums::GameVersion>(saveOriginVersion(trainer, titleId)));
+                    if (!creator.encounters.empty())
+                    {
+                        pickerKind = Dialogs::PickerKind::Encounter;
+                        pickerOrder.clear();
+                        pickerCount = static_cast<int>(creator.encounters.size()) + 1;
+                        pickerSel = 0;
+                        clearPickerSearch();
+                        return;
+                    }
+                    finishCreation(creator.pickedSpecies, nullptr);
                 }
                 else
                 {
                     pickerActive = false;
                     creator.active = false; // "None" cancels
+                }
+                return;
+            }
+            if ((buttonsDown & HidNpadButton_A) && creator.active && pickerKind == Dialogs::PickerKind::Encounter)
+            {
+                const int encounterRow = pickerSelectedValue();
+                if (encounterRow >= 1 && encounterRow <= static_cast<int>(creator.encounters.size()))
+                {
+                    const Legality::CreatableEncounter chosenEncounter = creator.encounters[static_cast<size_t>(encounterRow - 1)];
+                    finishCreation(creator.pickedSpecies, &chosenEncounter);
+                }
+                else
+                {
+                    finishCreation(creator.pickedSpecies, nullptr);
                 }
                 return;
             }
@@ -4355,6 +4421,8 @@ namespace UI
                 case Dialogs::PickerKind::PouchItemG2:
                 case Dialogs::PickerKind::PouchItemG3:
                     break; // handled above -- these edit the bag, not a Pokemon
+                case Dialogs::PickerKind::Encounter:
+                    break; // the creator's, handled above -- there is no Pokemon to edit yet
                 }
                 const bool statsChanged = pickerKind == Dialogs::PickerKind::Nature || pickerKind == Dialogs::PickerKind::StatNature || pickerKind == Dialogs::PickerKind::Level || pickerKind == Dialogs::PickerKind::Form || pickerKind == Dialogs::PickerKind::Species;
                 commitTargetEdit(statsChanged);

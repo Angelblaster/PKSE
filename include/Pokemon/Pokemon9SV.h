@@ -411,6 +411,16 @@ namespace Pokemon
         {
             return static_cast<uint8_t>(data[0x95]);
         }
+        void setTeraTypeOriginal(uint8_t teraTypeValue) noexcept override
+        {
+            data[0x94] = static_cast<std::byte>(teraTypeValue);
+            refreshChecksum();
+        }
+        void setTeraTypeOverride(uint8_t teraTypeValue) noexcept override
+        {
+            data[0x95] = static_cast<std::byte>(teraTypeValue);
+            refreshChecksum();
+        }
 
         std::u16string htName() const override
         {

@@ -701,6 +701,9 @@ namespace Pokemon
          * when it was never changed. Only meaningful when hasTeraType().
          */
         virtual uint8_t teraTypeOverride() const noexcept { return TERA_TYPE_OVERRIDE_NONE; }
+        /// Writers for the two bytes above; nothing where hasTeraType() is false.
+        virtual void setTeraTypeOriginal(uint8_t teraTypeValue) noexcept { (void)teraTypeValue; }
+        virtual void setTeraTypeOverride(uint8_t teraTypeValue) noexcept { (void)teraTypeValue; }
 
         /// Not virtual: every format that has one resolves it the same way, so a subclass overrides
         /// the two stored bytes instead.

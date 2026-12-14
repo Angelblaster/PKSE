@@ -42,7 +42,9 @@ namespace UI
             PouchItem,   // add-to-pouch list, modern item ids
             PouchItemG1, // add-to-pouch list, Gen 1 item ids (its TMs are ordinary bag items)
             PouchItemG3, // add-to-pouch list, Gen 3 item ids (all five GBA games)
-            PouchItemG2  // add-to-pouch list, Gen 2 item ids
+            PouchItemG2, // add-to-pouch list, Gen 2 item ids
+            Encounter    // creator: the encounters the picked species can be built from. Row 0 is
+                         //   "no encounter"; row N is creator.encounters[N - 1] (identity-indexed)
         };
 
         int pickerOptionCount(PickerKind kind);

@@ -705,6 +705,14 @@ void closeDetailsModal();    // reset all modal state and close
 `X` saves (re-snapshots), `B`/close discards after a confirmation. A brand-new creator mon asks
 Keep/Discard instead, because every field of it is "unsaved" by nature.
 
+**The creator has an encounter step.** After the species pick, a species with rows in the open
+game's encounter table opens a second picker (`PickerKind::Encounter`, identity-indexed: row 0 is
+"no encounter", row N is `creator.encounters[N - 1]`) before anything is built. `finishCreation`
+builds the creator's default Pokemon and, when a row was chosen, runs
+`Legality::applyCreatableEncounter` over it (see chapter 11). `B` there goes back to the species list
+on the species that was picked, not out of the creator. A species with no rows is built at once, as
+before.
+
 ## `TrainerViewScreen`'s state block
 
 The header carries a large flat block of **public** `bool` / `int` state that panels, dialogs and

@@ -32,6 +32,7 @@ namespace Names
 }
 #include "Dialogs/StatEditDialog.h"
 #include "Dialogs/PickerDialog.h"
+#include "Legality/EncounterCreate.h" // the creator's encounter step
 #include "Dialogs/FileBrowserDialog.h"
 #include "Dialogs/PKSMImportDialog.h"
 #include "Modals/PokemonDetailsModal.h"
@@ -94,6 +95,9 @@ namespace UI
         bool convertForPane(std::unique_ptr<Pokemon::Pokemon> &pokemon, int destPane);
         void buildAbilityPickerOrder(uint16_t species, uint8_t form, Enums::GameVersion group, uint16_t current); // the species' legal ability slots (all ids too, when illegal edits are allowed)
         void buildCreatorSpeciesOrder(); // creator: filter the species picker to the open game's dex
+        /// Creator: build the picked species into the target slot -- from `encounter` when one was
+        /// chosen -- and open the editor on it.
+        void finishCreation(uint16_t species, const Legality::CreatableEncounter *encounter);
         /// Species the given game has an entry for, with `current` pre-selected (0 for none).
         void buildSpeciesPickerOrder(Enums::GameVersion group, uint16_t current);
         // learnable moves first
@@ -623,6 +627,9 @@ namespace UI
             bool editing = false;            // details modal is on a just-created, not-yet-accepted pokemon
             bool keepConfirmActive = false;  // "Keep this new Pokemon?" prompt shown on exit
             int keepConfirmIndex = 1;        // cursor: 0 = Discard, 1 = Keep (default)
+            /// The second step, after a species is picked: which encounter to build it from.
+            uint16_t pickedSpecies = 0;
+            std::vector<Legality::CreatableEncounter> encounters; // the encounter picker's rows after "no encounter"
         };
         CreatorState creator;
         // Lossy-move acknowledgements. THREE independent warnings about three unrelated losses, kept

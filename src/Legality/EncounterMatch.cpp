@@ -276,71 +276,6 @@ namespace Legality
             return violations;
         }
 
-        /// One (species, form) the Pokemon could have been WHEN CAUGHT.
-        struct Candidate
-        {
-            uint16_t species;
-            uint8_t form;
-            /// Lowest CURRENT level the Pokemon in hand can be, having been OBTAINED as this
-            /// candidate — the highest evolution-level requirement between here and it. 0 for the
-            /// species itself, and for every chain whose evolutions are stones, trades or
-            /// friendship. See Pokemon::getEvolutionLevelFloor.
-            uint8_t levelFloor;
-        };
-
-        /**
-         * The Pokemon itself, then every ancestor it could have evolved from.
-         *
-         * The form fallback matters: PKHeX's lineage keys an edge on the destination
-         * form, and cosmetic forms decide after the evolution have no edge of their
-         * own — an Alcremie-5 has no ancestor row, only Alcremie-0 does. Retrying at
-         * form 0 finds Micery instead of concluding the species is unobtainable. It
-         * cannot mislead for regional variants, which all carry their own edge case.
-         */
-        int buildChain(Enums::GameVersion group, uint16_t species, uint8_t form, Candidate *out, int max)
-        {
-            int chainLength = 0;
-            out[chainLength++] = Candidate{species, form, 0};
-            uint16_t currentSpecies = species;
-            uint8_t currentForm = form;
-            uint8_t levelFloor = 0;
-            while (chainLength < max)
-            {
-                uint16_t pSpecies;
-                uint8_t pForm;
-                // THE POKEMON'S OWN FORM IS ASKED FIRST and form 0 is the fallback. Passing 0 for both
-                // resolves an Alolan Raichu to a KANTONIAN Pichu. Which form answered is remembered,
-                // because the level floor has to be read off the same edge.
-                uint8_t edgeForm = currentForm;
-                if (!Pokemon::getPreEvolution(group, currentSpecies, edgeForm, pSpecies, pForm))
-                {
-                    if (currentForm == 0)
-                        break;
-                    edgeForm = 0;
-                    if (!Pokemon::getPreEvolution(group, currentSpecies, edgeForm, pSpecies, pForm))
-                        break;
-                }
-                bool seen = false;
-                for (int chainIndex = 0; chainIndex < chainLength && !seen; ++chainIndex)
-                {
-                    seen = (out[chainIndex].species == pSpecies && out[chainIndex].form == pForm);
-                }
-                if (seen)
-                    break;
-                // The floor ACCUMULATES down the chain: a Venusaur that started as a Bulbasaur had
-                // to pass 16 and then 32, so the binding number is the highest edge walked, not the
-                // nearest one. getEvolutionLevelFloor answers that for a whole walk; asked one step
-                // at a time here, because the walk is already happening.
-                const uint8_t edgeFloor = Pokemon::getEvolutionLevelFloor(group, currentSpecies, edgeForm, 1);
-                if (edgeFloor > levelFloor)
-                    levelFloor = edgeFloor;
-                out[chainLength++] = Candidate{pSpecies, pForm, levelFloor};
-                currentSpecies = pSpecies;
-                currentForm = pForm;
-            }
-            return chainLength;
-        }
-
         /// Result of sweeping the tables for one Pokemon
         struct MatchState
         {
@@ -385,7 +320,7 @@ namespace Legality
          *   weaker than the met-level test it replaces; a record that cannot say where or when it
          *   was caught cannot be held to either.
          */
-        void sweep(const EncounterTable &table, const Candidate *chain, int chainLength, uint8_t versionBit, uint16_t metLocation, uint8_t metLevel, const Pokemon::Pokemon &pokemon, bool shiny, int flawless, MatchState &state, bool hasMetData)
+        void sweep(const EncounterTable &table, const EncounterCandidate *chain, int chainLength, uint8_t versionBit, uint16_t metLocation, uint8_t metLevel, const Pokemon::Pokemon &pokemon, bool shiny, int flawless, MatchState &state, bool hasMetData)
         {
             for (int chainIndex = 0; chainIndex < chainLength && !state.matched; ++chainIndex)
             {
@@ -506,7 +441,7 @@ namespace Legality
             Enums::GameVersion partnerGroup;
         };
 
-        TimeCapsuleScope getTimeCapsuleScope(Enums::GameVersion formatGroup, bool hasMetData, const Candidate *chain, int chainLength, uint8_t versionBit)
+        TimeCapsuleScope getTimeCapsuleScope(Enums::GameVersion formatGroup, bool hasMetData, const EncounterCandidate *chain, int chainLength, uint8_t versionBit)
         {
             TimeCapsuleScope scope{versionBit, nullptr, Enums::GameVersion::Invalid};
             if (formatGroup == Enums::GameVersion::GSC)
@@ -553,7 +488,7 @@ namespace Legality
          * instead turned "Butterfree at level 9 would have to evolve from Metapod at 10" into a
          * sentence about a Caterpie egg the record never mentioned.
          */
-        bool eggExplainsWithoutMetData(const EncounterTable &table, const Pokemon::Pokemon &pokemon, const Candidate *chain, int chainLength)
+        bool eggExplainsWithoutMetData(const EncounterTable &table, const Pokemon::Pokemon &pokemon, const EncounterCandidate *chain, int chainLength)
         {
             if (!table.egg.hasBreeding || !breedable(table, chain[chainLength - 1].species))
                 return false;
@@ -615,7 +550,7 @@ namespace Legality
          * all: the sweep skips every EGG row, and the first shape asks for a field the format does
          * not have.
          */
-        const EncounterRow *matchingGiftEgg(const EncounterTable &table, const Pokemon::Pokemon &pokemon, const Candidate *chain, int chainLength, uint8_t versionBit, uint16_t eggLocation)
+        const EncounterRow *matchingGiftEgg(const EncounterTable &table, const Pokemon::Pokemon &pokemon, const EncounterCandidate *chain, int chainLength, uint8_t versionBit, uint16_t eggLocation)
         {
             const bool formatCarriesEggLocation = pokemon.hasEggData();
             for (int chainIndex = 0; chainIndex < chainLength; ++chainIndex)
@@ -654,7 +589,7 @@ namespace Legality
          * the requirement that the bottom of its evolution chain is something the daycare
          * will actually produce.
          */
-        void checkEgg(const EncounterTable &table, const Pokemon::Pokemon &pokemon, Enums::GameVersion originGroup, uint8_t originVersion, uint8_t versionBit, const Candidate *chain, int chainLength, uint16_t eggLocation, Report &report)
+        void checkEgg(const EncounterTable &table, const Pokemon::Pokemon &pokemon, Enums::GameVersion originGroup, uint8_t originVersion, uint8_t versionBit, const EncounterCandidate *chain, int chainLength, uint16_t eggLocation, Report &report)
         {
             const EggRule &egg = table.egg;
             const uint16_t baseSpecies = chain[chainLength - 1].species;
@@ -892,6 +827,67 @@ namespace Legality
         }
     }
 
+    /**
+     * The Pokemon itself, then every ancestor it could have evolved from.
+     *
+     * The form fallback matters: PKHeX's lineage keys an edge on the destination
+     * form, and cosmetic forms decide after the evolution have no edge of their
+     * own — an Alcremie-5 has no ancestor row, only Alcremie-0 does. Retrying at
+     * form 0 finds Micery instead of concluding the species is unobtainable. It
+     * cannot mislead for regional variants, which all carry their own edge case.
+     */
+    int buildEncounterChain(Enums::GameVersion group, uint16_t species, uint8_t form, EncounterCandidate *out, int max)
+    {
+        int chainLength = 0;
+        out[chainLength++] = EncounterCandidate{species, form, 0};
+        uint16_t currentSpecies = species;
+        uint8_t currentForm = form;
+        uint8_t levelFloor = 0;
+        while (chainLength < max)
+        {
+            uint16_t pSpecies;
+            uint8_t pForm;
+            // THE POKEMON'S OWN FORM IS ASKED FIRST and form 0 is the fallback. Passing 0 for both
+            // resolves an Alolan Raichu to a KANTONIAN Pichu. Which form answered is remembered,
+            // because the level floor has to be read off the same edge.
+            uint8_t edgeForm = currentForm;
+            if (!Pokemon::getPreEvolution(group, currentSpecies, edgeForm, pSpecies, pForm))
+            {
+                if (currentForm == 0)
+                {
+                    break;
+                }
+                edgeForm = 0;
+                if (!Pokemon::getPreEvolution(group, currentSpecies, edgeForm, pSpecies, pForm))
+                {
+                    break;
+                }
+            }
+            bool seen = false;
+            for (int chainIndex = 0; chainIndex < chainLength && !seen; ++chainIndex)
+            {
+                seen = (out[chainIndex].species == pSpecies && out[chainIndex].form == pForm);
+            }
+            if (seen)
+            {
+                break;
+            }
+            // The floor ACCUMULATES down the chain: a Venusaur that started as a Bulbasaur had
+            // to pass 16 and then 32, so the binding number is the highest edge walked, not the
+            // nearest one. getEvolutionLevelFloor answers that for a whole walk; asked one step
+            // at a time here, because the walk is already happening.
+            const uint8_t edgeFloor = Pokemon::getEvolutionLevelFloor(group, currentSpecies, edgeForm, 1);
+            if (edgeFloor > levelFloor)
+            {
+                levelFloor = edgeFloor;
+            }
+            out[chainLength++] = EncounterCandidate{pSpecies, pForm, levelFloor};
+            currentSpecies = pSpecies;
+            currentForm = pForm;
+        }
+        return chainLength;
+    }
+
     void checkEncounter(const Pokemon::Pokemon &pokemon, Report &report)
     {
         const uint16_t species = pokemon.speciesID();
@@ -1006,15 +1002,15 @@ namespace Legality
         }
         const bool arrivedFromOutside = isExternalTransferLocation(originGroup, metLocation);
 
-        Candidate chain[Pokemon::EVO_MAX_CHAIN + 1];
-        const int chainLength = buildChain(originGroup, species, pokemon.form(), chain, Pokemon::EVO_MAX_CHAIN + 1);
+        EncounterCandidate chain[Pokemon::EVO_MAX_CHAIN + 1];
+        const int chainLength = buildEncounterChain(originGroup, species, pokemon.form(), chain, Pokemon::EVO_MAX_CHAIN + 1);
 
         // Gen 1 and Gen 2 records narrow which of their own games count, and may have to be asked of
         // the other generation as well -- see getTimeCapsuleScope. Every other format passes through.
         const bool hasMetData = pokemon.hasMetData();
         const TimeCapsuleScope capsule = originIsFormatGroup ? getTimeCapsuleScope(originGroup, hasMetData, chain, chainLength, versionBit) : TimeCapsuleScope{versionBit, nullptr, Enums::GameVersion::Invalid};
-        Candidate partnerChain[Pokemon::EVO_MAX_CHAIN + 1];
-        const int partnerChainLength = capsule.partnerTable != nullptr ? buildChain(capsule.partnerGroup, species, pokemon.form(), partnerChain, Pokemon::EVO_MAX_CHAIN + 1) : 0;
+        EncounterCandidate partnerChain[Pokemon::EVO_MAX_CHAIN + 1];
+        const int partnerChainLength = capsule.partnerTable != nullptr ? buildEncounterChain(capsule.partnerGroup, species, pokemon.form(), partnerChain, Pokemon::EVO_MAX_CHAIN + 1) : 0;
         const std::string searchedGameName = capsule.partnerTable != nullptr ? gameName + " 또는 " + Enums::getGameVersionDisplayName(capsule.partnerGroup) : gameName;
 
         // An egg location is definitive where the format has the field: Gen 3

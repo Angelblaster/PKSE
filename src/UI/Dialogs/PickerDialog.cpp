@@ -77,6 +77,7 @@ namespace UI
             case PickerKind::PouchItemG1:
             case PickerKind::PouchItemG2:
             case PickerKind::PouchItemG3:
+            case PickerKind::Encounter: // the creator sets the count from its encounter list
                 return 0;
             }
             return 0;
@@ -146,6 +147,8 @@ namespace UI
                 return ::Pokemon::getItemNameGen1(static_cast<uint8_t>(index));
             case PickerKind::PouchItemG2:
                 return ::Pokemon::getItemNameGen2(static_cast<uint8_t>(index));
+            case PickerKind::Encounter: // labelled through pickerRowLabel, which has the screen
+                return "";
             }
             return "?";
         }
@@ -187,6 +190,8 @@ namespace UI
                 return "능력 성격 선택 (민트)";
             case PickerKind::Species:
                 return "포켓몬 선택";
+            case PickerKind::Encounter:
+                return "어디서 만난 포켓몬으로 만들까요?";
             case PickerKind::PouchItem:
             case PickerKind::PouchItemG1:
             case PickerKind::PouchItemG2:
@@ -196,8 +201,31 @@ namespace UI
             return "선택";
         }
 
+        /// The encounter picker's two lines for a row, and whether PKSE reproduces it exactly.
+        static void encounterRowText(const TrainerViewScreen &screen, int value, std::string &title, std::string &detail, bool &exact)
+        {
+            exact = true;
+            if (value <= 0 || value > static_cast<int>(screen.creator.encounters.size()))
+            {
+                title = "인카운터 없이 만들기";
+                detail = "기존 생성기 그대로: 이 게임의 기본 장소·오늘 날짜·낮은 레벨";
+                return;
+            }
+            const Legality::CreatableEncounter &encounter = screen.creator.encounters[static_cast<size_t>(value - 1)];
+            title = Legality::creatableEncounterTitle(encounter, screen.creator.pickedSpecies);
+            detail = Legality::creatableEncounterDetail(encounter);
+            exact = encounter.fidelity == Legality::EncounterFidelity::Exact;
+        }
+
         std::string pickerRowLabel(const TrainerViewScreen &screen, PickerKind kind, int value)
         {
+            if (kind == PickerKind::Encounter)
+            {
+                std::string title, detail;
+                bool exact = true;
+                encounterRowText(screen, value, title, detail, exact);
+                return title + " " + detail;
+            }
             if (kind == PickerKind::MetLocation)
                 return Names::getMetLocationName(screen.pickerMetVersion, static_cast<uint16_t>(value));
             if (kind == PickerKind::Form)
@@ -254,7 +282,10 @@ namespace UI
 
             // Dim behind + centered panel.
             framebuffer.drawFilledRect(0, 0, screenWidth, H, Color(0, 0, 0, 150));
-            const int panelWidth = 560, ph = H - 120;
+            // The encounter step shows two lines a row -- the place, then how and in which game -- so
+            // it is wider and its rows taller.
+            const bool encounterList = kind == PickerKind::Encounter;
+            const int panelWidth = encounterList ? 1000 : 560, ph = H - 120;
             const int panelX = (screenWidth - panelWidth) / 2, py = 60;
             framebuffer.drawFilledRoundedRect(panelX, py, panelWidth, ph, 16, Colors::Panel);
             framebuffer.drawRoundedRect(panelX, py, panelWidth, ph, 16, Colors::Accent, 2);
@@ -274,7 +305,7 @@ namespace UI
             drawListSearchBox(framebuffer, panelX + 12, py + 60, panelWidth - 24, screen.pickerSearch, matchCount, screen.pickerCount);
 
             // Scrollable list window centered on the selection.
-            const int rowH = 40;
+            const int rowH = encounterList ? 64 : 40;
             constexpr int panelFooterHeight = 48;
             const int listTop = py + 60 + listSearchBoxHeight() + 4;
             int listBottom = py + ph - panelFooterHeight;
@@ -317,6 +348,16 @@ namespace UI
                 }
                 const bool legal = reorder && row < screen.pickerLegalCount;
                 const Color rowColor = legal ? Color(120, 210, 130) : (isSelected ? Colors::Text : Colors::TextDim);
+                if (encounterList)
+                {
+                    std::string title, detail;
+                    bool exact = true;
+                    encounterRowText(screen, value, title, detail, exact);
+                    framebuffer.drawText(panelX + 28, rectY + 6, title, isSelected ? Colors::Text : Colors::TextDim);
+                    framebuffer.drawText(panelX + 28, rectY + 34, detail, exact ? Colors::TextDim : Colors::Orange, TextStyle::Caption);
+                    screen.touchButtons.push_back({entryIndex, panelX + 12, rectY, panelWidth - 24, rowH - 4});
+                    continue;
+                }
                 const std::string label = pickerRowLabel(screen, kind, value);
                 framebuffer.drawText(panelX + 28, rectY + (rowH - 4 - framebuffer.lineHeight(TextStyle::Body)) / 2, label, rowColor);
                 // id = option row

@@ -273,6 +273,25 @@ legal — and the level 7 Mews in real Red, Blue, Silver and Crystal saves are e
 Invalid, as PKHeX calls them; the cost is that a genuine GF Mew is flagged too until rows can carry a
 trainer id.
 
+## The creator builds from the same tables
+
+`Legality/EncounterCreate` turns Layer 3 around: `listCreatableEncounters` walks the same rows for the
+picked species and its ancestors (`buildEncounterChain`, shared with the matcher), and
+`applyCreatableEncounter` fills a new Pokemon from one so it matches that row — origin game, met
+location (a region-wide row resolved to its first named place), met level and current level (the
+ancestor's evolution floor), form, fixed ball, gender, nature, shiny policy, guaranteed IVs, alpha,
+fateful bit, and Scarlet/Violet's Tera type from its own types.
+
+Where PKHeX also ties PID and IVs to the game's RNG, the creator does what PKHeX's own generator does
+only where that is exact without data the table lacks: **Method 1** for the Gen 3 and 4 fixed
+encounters and gifts (PKHeX `EncounterStatic3/4.SetMethod1`), and the **Gen 5 PID rules** (gender and
+ability from the PID, the wild correlation bit). Every row whose generator needs more — Gen 3/4 wild
+slots (Method H/J/K needs the slot number the merged rows drop), Gen 3 roamers, the Pokewalker,
+Sword/Shield's overworld, Legends: Arceus, Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers
+— is still offered but marked `EncounterFidelity::RandomSeed`, sorted after the exact ones, and the
+list and a status line say PKHeX may object. In-game trades, Mystery Gift rows, raids and egg gifts
+are not offered: their OT, card or seed is not in the table.
+
 ## Where the report surfaces
 
 **The details modal.** A one-line summary pinned below the scrolling info column; `R` or a tap
