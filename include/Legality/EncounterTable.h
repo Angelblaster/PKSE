@@ -44,7 +44,7 @@ namespace Legality {
         ENCOUNTER_SHINY_ALWAYS = 2,
     };
 
-    enum EncounterFlag : uint8_t {
+    enum EncounterFlag : uint16_t {
         ENCOUNTER_FLAG_FATEFUL = 1 << 0,  // sets the fateful-encounter (event) bit
         ENCOUNTER_FLAG_ALPHA   = 1 << 1,  // Legends Alpha (PLA / Z-A)
         ENCOUNTER_FLAG_BOOST60 = 1 << 2,  // SW/SH Wild Area: post-game boosts levels to 60
@@ -63,6 +63,16 @@ namespace Legality {
         /// ORAS DexNav: a chain raises the level by up to 29, on top of the Black Flute's 4
         /// (EncounterSlot6AO.DexNavBoost). Every ORAS slot but Rock Smash (CanDexNav).
         ENCOUNTER_FLAG_DEXNAV  = 1 << 7,
+        /// SW/SH: PKHeX requires this encounter's encryption constant, PID, IVs and size to come
+        /// from ONE Overworld8 seed -- the 32-bit seed it rebuilds from the encryption constant
+        /// (Overworld8RNG; the requirement is OverworldCorrelation8Requirement.MustHave). Symbol
+        /// slots, hidden slots outside shaking trees, and statics that are neither gifts nor
+        /// scripted (EncounterStatic8.IsOverworldCorrelation). Without it a row must NOT correlate.
+        ENCOUNTER_FLAG_OVERWORLD_SEED = 1 << 8,
+        /// SW/SH: met only by cooking curry -- the Galar Mines' hidden slots outside fishing, which
+        /// PKHeX accepts only with the Curry Mark (EncounterSlot8.GetMatchRating). PKSE writes no
+        /// marks, so the creator does not offer these.
+        ENCOUNTER_FLAG_CURRY_ONLY = 1 << 9,
     };
 
     constexpr uint8_t ENCOUNTER_FORM_ANY   = 0xFF;  // slot randomises the form
@@ -105,7 +115,7 @@ namespace Legality {
         uint8_t  fixedBall;    // 0 = the encounter does not fix the ball
         uint8_t  flawlessIVs;  // guaranteed count of 31 IVs
         uint8_t  nature;       // ENCOUNTER_NATURE_ANY unless the template forces one
-        uint8_t  flags;        // EncounterFlag bits
+        uint16_t flags;        // EncounterFlag bits
         /// Gen 4 statics and gifts: the PK4 GroundTile byte PKHeX's generator writes, the lowest
         /// tile the template permits (GroundTileAllowed.GetIndex) -- 0, `None`, when it names none.
         /// PKHeX GroundTileVerifier requires a Gen 4 Pokemon's tile to be one its encounter allows,

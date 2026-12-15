@@ -149,6 +149,7 @@ KIND = {"wild": 0, "static": 1, "gift": 2, "trade": 3, "raid": 4, "event": 5}
 SHINY = {"random": 0, "never": 1, "always": 2}
 FORM_ANY, GENDER_ANY, NATURE_ANY = 0xFF, 0xFF, 0xFF
 F_FATEFUL, F_ALPHA, F_BOOST60, F_EGG, F_MET_LEVEL_ZERO, F_CATCH_COMBO, F_FLUTE, F_DEXNAV = 1, 2, 4, 8, 16, 32, 64, 128
+F_OVERWORLD_SEED, F_CURRY_ONLY = 256, 512
 
 # Location sentinels for templates whose met location is a whole region rather than one
 # id. SW/SH distribution raids are the only case: the den is anonymous, so any Wild Area
@@ -680,17 +681,18 @@ def row(species, location, form, level_min, level_max, versions, kind,
             KIND[kind], shiny, gender, ball, flawless, nature, flags, ground_tile)
 
 
-def load_ground_tiles():
-    """PKHeX GroundTileAllowed as {member: bit index}.
+def load_flag_enum(relpath, enum_name):
+    """A PKHeX [Flags] enum as {member: value}, for the members that are ONE flag.
 
-    The members are FLAGS spelled `Name = 1 << NN`, which load_enum's `= n` pattern does not read,
-    and two names share a bit (Max_DP and Elite4_1 are both 1 << 12) -- harmless here, because a
-    template's tile is reduced to its lowest bit either way.
+    Flags are spelled `Name = 1 << NN`, which load_enum's `= n` pattern does not read. Members that
+    combine others (`All = Normal | Overcast | ...`) are left out: nothing here needs them, and their
+    flags are there by name. Two names may share a value (GroundTileAllowed's Max_DP and Elite4_1
+    are both 1 << 12).
     """
-    text = strip_comments(read_cs("Legality/Encounters/Templates/Gen4/GroundTileAllowed.cs"))
-    enum_match = re.search(r"enum\s+GroundTileAllowed\b[^{]*\{(.*?)\}", text, re.S)
+    text = strip_comments(read_cs(relpath))
+    enum_match = re.search(r"enum\s+" + enum_name + r"\b[^{]*\{(.*?)\}", text, re.S)
     if not enum_match:
-        raise SystemExit("enum GroundTileAllowed not found")
+        raise SystemExit("enum %s not found in %s" % (enum_name, relpath))
     out = {}
     for member in enum_match.group(1).split(","):
         member = member.strip()
@@ -698,11 +700,13 @@ def load_ground_tiles():
             continue
         flag_match = re.fullmatch(r"([^\W\d]\w*)\s*=\s*1\s*<<\s*(\d+)", member)
         if flag_match:
-            out[flag_match.group(1)] = int(flag_match.group(2))
-        elif re.fullmatch(r"Undefined\s*=\s*0", member):
-            continue
+            out[flag_match.group(1)] = 1 << int(flag_match.group(2))
+        elif re.fullmatch(r"[^\W\d]\w*\s*=\s*1", member):
+            out[member.split("=")[0].strip()] = 1
+        elif re.fullmatch(r"[^\W\d]\w*(\s*=\s*0)?", member) or "|" in member:
+            continue  # the empty member (Undefined, None) or a combination
         else:
-            raise SystemExit("GroundTileAllowed: cannot parse member %r" % member)
+            raise SystemExit("%s: cannot parse member %r" % (enum_name, member))
     return out
 
 
@@ -711,11 +715,11 @@ def ground_tile_index(expression):
     (GroundTileAllowedExtensions.GetIndex). A template that names none is `None`, index 0."""
     if not expression:
         return 0
-    bits = [GROUND_TILE[name.strip().split(".")[-1]] for name in expression.split("|")]
+    bits = [GROUND_TILE[name.strip().split(".")[-1]].bit_length() - 1 for name in expression.split("|")]
     return min(bits)
 
 
-GROUND_TILE = load_ground_tiles()
+GROUND_TILE = load_flag_enum("Legality/Encounters/Templates/Gen4/GroundTileAllowed.cs", "GroundTileAllowed")
 
 
 def wild_form(form):
@@ -1148,6 +1152,34 @@ def _swsh_wild_area(location):
     return (122 <= location <= 154) or (164 <= location <= 194) or (204 <= location <= 234 and location != 206)
 
 
+AREA_WEATHER8 = load_flag_enum("Legality/Encounters/Templates/Gen8/AreaWeather8.cs", "AreaWeather8")
+SLOT_TYPE8 = load_enum("Legality/Encounters/Templates/Gen8/SlotType8.cs", "SlotType8")
+GALAR_MINE_LOCATIONS = (30, 54)  # EncounterSlot8: Galar Mine, Galar Mine No. 2
+
+
+def _swsh_base_wild_area(location):
+    """EncounterArea8.IsWildArea8 -- the base game's Wild Area, where Heavy Fog is post-game."""
+    return 122 <= location <= 154
+
+
+def _swsh_slot_flags(home, weather, slot_type, symbol):
+    """What PKHeX's EncounterSlot8 asks of a slot's RNG and marks (GetRequirement, GetMatchRating).
+
+    A symbol slot must carry the Overworld8 correlation; so must a hidden one, except one met only
+    by shaking trees (generated from the global seed, MustNotHave). Trees sharing a slot with weather
+    can be either way, and the correlated way is the one the creator takes. The Galar Mines' hidden
+    slots are met only by curry outside fishing, and curry rules the correlation OUT.
+    """
+    if symbol:
+        return F_OVERWORLD_SEED
+    fishing = slot_type == SLOT_TYPE8["OnlyFishing"] or (weather & AREA_WEATHER8["Fishing"]) != 0
+    if home in GALAR_MINE_LOCATIONS and slot_type == SLOT_TYPE8["HiddenMain"] and not fishing:
+        return F_CURRY_ONLY
+    if weather == AREA_WEATHER8["Shaking_Trees"]:
+        return 0
+    return F_OVERWORLD_SEED
+
+
 def wild_swsh():
     text = strip_comments(read_cs("Legality/Encounters/Templates/Gen8/EncounterArea8.cs"))
     wander = _swsh_wander(text)
@@ -1162,16 +1194,25 @@ def wild_swsh():
             locations = [home] + (wander.get(home, []) if crossover else [])
             slot_count, offset, slots_read = area[1], 2, 0
             while slots_read != slot_count:
-                _weather, level_min, level_max, count, _type = struct.unpack_from("<HBBBB", area, offset)
+                weather, level_min, level_max, count, slot_type = struct.unpack_from("<HBBBB", area, offset)
                 offset += 6
+                slot_flags = _swsh_slot_flags(home, weather, slot_type, crossover)
+                # Heavy Fog in the base game's Wild Area is post-game, when every level there is 60:
+                # a fog-only slot is met at 60 and nothing else (EncounterSlot8.IsMatchExact). It
+                # gets a 60-60 row WITHOUT F_BOOST60 -- the flag would be redundant, and leaving it
+                # off keeps the row out of the merge, which would union 60 into the other weathers'
+                # span and accept every level between.
+                fog_only = weather == AREA_WEATHER8["Heavy_Fog"] and _swsh_base_wild_area(home)
+                if fog_only:
+                    level_min = level_max = 60
                 for _ in range(count):
                     packed = struct.unpack_from("<H", area, offset)[0]
                     offset += 2
                     slots_read += 1
                     for location in locations:
-                        flags = F_BOOST60 if _swsh_wild_area(location) else 0
+                        boost = F_BOOST60 if _swsh_wild_area(location) and not fog_only else 0
                         out.append(row(packed & 0x3FF, location, packed >> 11, level_min,
-                                       level_max, version_bits, "wild", flags=flags))
+                                       level_max, version_bits, "wild", flags=slot_flags | boost))
     return out
 
 
@@ -1267,7 +1308,7 @@ def wild_za():
 # Statics / gifts / trades, parsed from the C# tables
 # ---------------------------------------------------------------------------
 def named_static(entries, versions, kind, default_form=0, location_override=None,
-                 roamer_sentinels=None):
+                 roamer_sentinels=None, adjust=None):
     """Rows for a `new(Version) { Species = .., Level = .., Location = .. }` table.
 
     `roamer_sentinels` maps a roamer's template Location onto the sentinel standing for the route
@@ -1299,6 +1340,8 @@ def named_static(entries, versions, kind, default_form=0, location_override=None
             # row's location -- the sweep skips egg-flagged rows and matchesGiftEgg keys on
             # eggLocation -- so it was dead data either way, which is exactly why it survived.
             location = hatch_location("BDSP")    # the nursery's own map; a gift egg is met on hatching
+        if adjust:
+            level, level_max, flags = adjust(properties, row_kind, location, level, level_max, flags)
         out.append(row(species, location, csharp_value(properties.get("Form", str(default_form))), level, level_max,
                        version_bits, row_kind, shiny=shiny_of(properties), gender=gender_of(properties),
                        ball=csharp_value(properties.get("FixedBall", "0")),
@@ -1664,6 +1707,23 @@ def static_gg():
     return out
 
 
+def _swsh_static_adjust(properties, row_kind, location, level, level_max, flags):
+    """EncounterStatic8's level and RNG rules, applied to its row.
+
+    IsMatchLevel: below 60 in a Wild Area, the post-game boost also allows 60 (F_BOOST60). IsMatchExact:
+    a Heavy Fog static in the base game's Wild Area is post-game, so 60 is its only level.
+    IsOverworldCorrelation: one that is neither a gift nor scripted carries the Overworld8 seed.
+    """
+    weather = properties.get("Weather", "Normal").split(".")[-1]
+    if weather == "Heavy_Fog" and _swsh_base_wild_area(location):
+        level = level_max = 60
+    elif level < 60 and _swsh_wild_area(location):
+        flags |= F_BOOST60
+    if row_kind != "gift" and not csharp_value(properties.get("ScriptedNoMarks", "0")):
+        flags |= F_OVERWORLD_SEED
+    return level, level_max, flags
+
+
 def static_swsh():
     source_path = "Legality/Encounters/Data/Gen8/Encounters8.cs"
     text = strip_comments(read_cs(source_path))
@@ -1671,7 +1731,8 @@ def static_swsh():
                                  "TradeSWSH", "TradeSW", "TradeSH"])
     out = []
     for name, version_bits in (("StaticSWSH", BOTH), ("StaticSW", 1), ("StaticSH", 2)):
-        out += named_static(parse_array(text, name), lambda args, version_bits=version_bits: version_bits, "static")
+        out += named_static(parse_array(text, name), lambda args, version_bits=version_bits: version_bits, "static",
+                            adjust=_swsh_static_adjust)
     # Trades: the two overloads differ only in whether arg 0 is the shared name table.
     for name in ("TradeSWSH", "TradeSW", "TradeSH"):
         for args, properties in parse_array(text, name):
@@ -2456,7 +2517,7 @@ namespace Legality {
         ENCOUNTER_SHINY_ALWAYS = 2,
     };
 
-    enum EncounterFlag : uint8_t {
+    enum EncounterFlag : uint16_t {
         ENCOUNTER_FLAG_FATEFUL = 1 << 0,  // sets the fateful-encounter (event) bit
         ENCOUNTER_FLAG_ALPHA   = 1 << 1,  // Legends Alpha (PLA / Z-A)
         ENCOUNTER_FLAG_BOOST60 = 1 << 2,  // SW/SH Wild Area: post-game boosts levels to 60
@@ -2475,6 +2536,16 @@ namespace Legality {
         /// ORAS DexNav: a chain raises the level by up to 29, on top of the Black Flute's 4
         /// (EncounterSlot6AO.DexNavBoost). Every ORAS slot but Rock Smash (CanDexNav).
         ENCOUNTER_FLAG_DEXNAV  = 1 << 7,
+        /// SW/SH: PKHeX requires this encounter's encryption constant, PID, IVs and size to come
+        /// from ONE Overworld8 seed -- the 32-bit seed it rebuilds from the encryption constant
+        /// (Overworld8RNG; the requirement is OverworldCorrelation8Requirement.MustHave). Symbol
+        /// slots, hidden slots outside shaking trees, and statics that are neither gifts nor
+        /// scripted (EncounterStatic8.IsOverworldCorrelation). Without it a row must NOT correlate.
+        ENCOUNTER_FLAG_OVERWORLD_SEED = 1 << 8,
+        /// SW/SH: met only by cooking curry -- the Galar Mines' hidden slots outside fishing, which
+        /// PKHeX accepts only with the Curry Mark (EncounterSlot8.GetMatchRating). PKSE writes no
+        /// marks, so the creator does not offer these.
+        ENCOUNTER_FLAG_CURRY_ONLY = 1 << 9,
     };
 
     constexpr uint8_t ENCOUNTER_FORM_ANY   = 0xFF;  // slot randomises the form
@@ -2517,7 +2588,7 @@ namespace Legality {
         uint8_t  fixedBall;    // 0 = the encounter does not fix the ball
         uint8_t  flawlessIVs;  // guaranteed count of 31 IVs
         uint8_t  nature;       // ENCOUNTER_NATURE_ANY unless the template forces one
-        uint8_t  flags;        // EncounterFlag bits
+        uint16_t flags;        // EncounterFlag bits
         /// Gen 4 statics and gifts: the PK4 GroundTile byte PKHeX's generator writes, the lowest
         /// tile the template permits (GroundTileAllowed.GetIndex) -- 0, `None`, when it names none.
         /// PKHeX GroundTileVerifier requires a Gen 4 Pokemon's tile to be one its encounter allows,
@@ -2651,7 +2722,7 @@ def emit_cpp(tables, indices, breedable, hatch, classic_slots):
         rows = tables[game]
         lines.append('        const EncounterRow ROWS_%s[%d] = {' % (game, len(rows)))
         for encounter_row in rows:
-            lines.append('            {%4d,%6d,%6d,%4d,%4d,%4d,%2d,%2d,%2d,%4d,%3d,%2d,%4d,%2d,%3d},'
+            lines.append('            {%4d,%6d,%6d,%4d,%4d,%4d,%2d,%2d,%2d,%4d,%3d,%2d,%4d,%3d,%3d},'
                      % encounter_row)
         lines.append('        };')
         lines.append('        const uint16_t IDX_%s[%d] = {' % (game, SPECIES_INDEX_LENGTH))
@@ -2825,7 +2896,7 @@ def main():
         output_file.write(emit_cpp(tables, indices, breedable, hatch, classic_slots))
     print("Wrote", OUTPUT_SOURCE)
 
-    row_bytes = total * 18  # sizeof(EncounterRow): three uint16 and twelve bytes
+    row_bytes = total * 20  # sizeof(EncounterRow): four uint16 and eleven bytes, padded
     index_bytes = len(GAMES) * SPECIES_INDEX_LENGTH * 2
     breed_bytes = sum(len(blob) for blob in breedable.values())
     hatch_bytes = sum(len(blob) for blob in hatch.values())

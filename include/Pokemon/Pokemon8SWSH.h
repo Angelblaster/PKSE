@@ -538,6 +538,17 @@ namespace Pokemon
             refreshChecksum();
         }
 
+        /** Height and weight scalars (PKHeX G8PKM HeightScalar 0x50, WeightScalar 0x51). */
+        uint8_t heightScalar() const noexcept { return static_cast<uint8_t>(data[0x50]); }
+        uint8_t weightScalar() const noexcept { return static_cast<uint8_t>(data[0x51]); }
+        bool hasSizeScalars() const noexcept override { return true; }
+        void setSizeScalars(uint8_t heightScalarValue, uint8_t weightScalarValue) noexcept override
+        {
+            data[0x50] = static_cast<std::byte>(heightScalarValue);
+            data[0x51] = static_cast<std::byte>(weightScalarValue);
+            refreshChecksum();
+        }
+
         /** Fateful-encounter flag -- bit 0 of the gender byte at 0x22 (setGender leaves bit 0 alone). */
         bool isFatefulEncounter() const noexcept override { return (static_cast<uint8_t>(data[0x22]) & 0x01) != 0; }
         void setFatefulEncounter(bool value) noexcept override

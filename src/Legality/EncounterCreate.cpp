@@ -77,7 +77,7 @@ namespace Legality
         /// Can the creator build from this row at all? See the header for what is left out.
         bool isCreatable(const EncounterRow &row)
         {
-            if ((row.flags & ENCOUNTER_FLAG_EGG) != 0)
+            if ((row.flags & (ENCOUNTER_FLAG_EGG | ENCOUNTER_FLAG_CURRY_ONLY)) != 0)
             {
                 return false;
             }
@@ -105,9 +105,6 @@ namespace Legality
             }
             switch (group)
             {
-            case Enums::GameVersion::SWSH:
-                // Gifts may hold any seed; every other overworld Pokemon is Overworld8RNG's.
-                return row.kind == ENCOUNTER_KIND_GIFT ? EncounterFidelity::Exact : EncounterFidelity::RandomSeed;
             case Enums::GameVersion::BDSP:
                 // The two roamers are Roaming8bRNG's; the rest are not seed-checked.
                 return (metSpecies == mespritSpecies || metSpecies == cresseliaSpecies) && row.kind == ENCOUNTER_KIND_STATIC ? EncounterFidelity::RandomSeed : EncounterFidelity::Exact;
@@ -771,6 +768,145 @@ namespace Legality
             return speciesId == wurmpleSpecies ? -1 : Pokemon::wurmpleEvolutionToHold(speciesId, 0);
         }
 
+        // ---- Sword/Shield's overworld: PKHeX Overworld8RNG -----------------------------------------
+        //
+        // An overworld Pokemon's encryption constant, PID, IVs and size come from one Xoroshiro128+
+        // seeded with 32 bits, and PKHeX recovers those 32 bits from the encryption constant alone
+        // (Overworld8RNG.GetOriginalSeed) and replays them. The creator draws a seed the same way.
+
+        constexpr uint64_t XOROSHIRO_CONSTANT = 0x82A2B175229D6A5BULL; // PKHeX Xoroshiro128Plus.XOROSHIRO_CONST
+
+        /// PKHeX Xoroshiro128Plus, as Sword/Shield seeds it: the 32-bit seed and the fixed constant.
+        struct Xoroshiro128Plus
+        {
+            uint64_t firstState;
+            uint64_t secondState;
+
+            explicit Xoroshiro128Plus(uint32_t seed) : firstState(seed), secondState(XOROSHIRO_CONSTANT) {}
+
+            static uint64_t rotateLeft(uint64_t bits, int shift) { return (bits << shift) | (bits >> (64 - shift)); }
+
+            uint64_t next()
+            {
+                const uint64_t nextValue = firstState + secondState;
+                const uint64_t mixed = secondState ^ firstState;
+                firstState = rotateLeft(firstState, 24) ^ mixed ^ (mixed << 16);
+                secondState = rotateLeft(mixed, 37);
+                return nextValue;
+            }
+
+            /// NextInt: the next value masked to the bits `exclusiveMaximum - 1` needs, redrawn
+            /// until it falls below the maximum.
+            uint64_t nextBelow(uint64_t exclusiveMaximum)
+            {
+                const uint64_t largest = exclusiveMaximum - 1;
+                uint64_t mask = 0;
+                while (mask < largest)
+                {
+                    mask = (mask << 1) | 1;
+                }
+                while (true)
+                {
+                    const uint64_t maskedValue = next() & mask;
+                    if (maskedValue < exclusiveMaximum)
+                    {
+                        return maskedValue;
+                    }
+                }
+            }
+        };
+
+        /// What one Overworld8 seed decides.
+        struct Overworld8Draw
+        {
+            uint32_t encryptionConstant = 0;
+            uint32_t drawnPID = 0;
+            uint32_t drawnIV32 = 0;
+            uint8_t heightScalar = 0;
+            uint8_t weightScalar = 0;
+        };
+
+        /**
+         * Overworld8RNG.TryApplyFromSeed, redrawn until the result is what the row asks: shiny only
+         * when forced, the row's guaranteed-31 count (ApplyDetails' flawless; the wild slots have
+         * none -- Overworld8 only allows 2 or 3 at a slot's top level, and 0 always), and the
+         * Wurmple line a Silcoon/Beautifly/Cascoon/Dustox met as Wurmple needs from the constant.
+         * A seed whose first draw is rejected is skipped too: PKHeX would rebuild a different seed
+         * from that constant.
+         */
+        bool drawOverworld8(uint32_t trainerID32, int flawlessCount, bool wantShiny, int wantWurmpleEvolution, Overworld8Draw &draw)
+        {
+            constexpr uint32_t overworldAttemptLimit = 5000000;
+            constexpr uint32_t ivUnset = 0xFF;
+            constexpr uint32_t rareThreshold = 16; // Overworld8RNG.GetRareType: under 16 is shiny
+            const uint32_t trainerXor = (trainerID32 >> 16) ^ (trainerID32 & 0xFFFF);
+            for (uint32_t attemptIndex = 0; attemptIndex < overworldAttemptLimit; ++attemptIndex)
+            {
+                const uint32_t seed = Utils::rand32();
+                Xoroshiro128Plus xoroshiro(seed);
+                const uint32_t encryptionConstant = static_cast<uint32_t>(xoroshiro.nextBelow(0xFFFFFFFFULL));
+                if (encryptionConstant - static_cast<uint32_t>(XOROSHIRO_CONSTANT) != seed)
+                {
+                    continue;
+                }
+                const uint32_t candidatePID = static_cast<uint32_t>(xoroshiro.nextBelow(0xFFFFFFFFULL));
+                const bool shiny = (trainerXor ^ (candidatePID >> 16) ^ (candidatePID & 0xFFFF)) < rareThreshold;
+                if (shiny != wantShiny)
+                {
+                    continue;
+                }
+                if (wantWurmpleEvolution >= 0 && Pokemon::wurmpleEvolutionFromPID(encryptionConstant) != wantWurmpleEvolution)
+                {
+                    continue;
+                }
+                // HP, ATK, DEF, SPA, SPD, SPE -- the order the game draws them in.
+                uint32_t individualValues[6] = {ivUnset, ivUnset, ivUnset, ivUnset, ivUnset, ivUnset};
+                for (int flawlessIndex = 0; flawlessIndex < flawlessCount; ++flawlessIndex)
+                {
+                    uint32_t statIndex = 0;
+                    do
+                    {
+                        statIndex = static_cast<uint32_t>(xoroshiro.nextBelow(6));
+                    }
+                    while (individualValues[statIndex] != ivUnset);
+                    individualValues[statIndex] = 31;
+                }
+                for (uint32_t &individualValue : individualValues)
+                {
+                    if (individualValue == ivUnset)
+                    {
+                        individualValue = static_cast<uint32_t>(xoroshiro.nextBelow(32));
+                    }
+                }
+                draw.encryptionConstant = encryptionConstant;
+                draw.drawnPID = candidatePID;
+                // IV32 keeps Speed in the middle: HP, ATK, DEF, SPE, SPA, SPD.
+                draw.drawnIV32 = individualValues[0] | (individualValues[1] << 5) | (individualValues[2] << 10) | (individualValues[5] << 15) | (individualValues[3] << 20) | (individualValues[4] << 25);
+                draw.heightScalar = static_cast<uint8_t>(xoroshiro.nextBelow(0x81) + xoroshiro.nextBelow(0x80));
+                draw.weightScalar = static_cast<uint8_t>(xoroshiro.nextBelow(0x81) + xoroshiro.nextBelow(0x80));
+                return true;
+            }
+            return false;
+        }
+
+        /// Write an Overworld8 draw over the Pokemon. False, having written nothing, when no seed met
+        /// the row within the attempt limit.
+        bool applyOverworld8(Pokemon::Pokemon &pokemon, const EncounterRow &row)
+        {
+            Overworld8Draw draw;
+            const bool wantShiny = row.shiny == ENCOUNTER_SHINY_ALWAYS;
+            if (!drawOverworld8(pokemon.id32(), row.flawlessIVs, wantShiny, wurmpleLineFor(pokemon.speciesID()), draw))
+            {
+                Utils::logErrorToFile("applyCreatableEncounter: no Overworld8 seed meets the encounter; drawing without one");
+                return false;
+            }
+            pokemon.setEncryptionConstant(draw.encryptionConstant);
+            pokemon.setPID(draw.drawnPID);
+            applyIV32(pokemon, draw.drawnIV32);
+            pokemon.setSizeScalars(draw.heightScalar, draw.weightScalar);
+            return true;
+        }
+
         /**
          * Pick one of the slots a Gen 3/4 wild row was merged from -- at random among those open to
          * this trainer -- and draw the Pokemon from it. nullptr, with a logged error, when there is
@@ -1013,6 +1149,7 @@ namespace Legality
             if (generation == 5)
             {
                 applyGeneration5PID(pokemon, encounter, genderRatio);
+                guaranteeFlawlessIVs(pokemon, row.flawlessIVs);
             }
             else
             {
@@ -1020,14 +1157,20 @@ namespace Legality
                 {
                     pokemon.setGender(row.gender);
                 }
-                // From Gen 6 the PID decides shininess alone: a shiny-locked or random encounter is
-                // made non-shiny (PKHeX's generator does the same), a forced one shiny.
-                pokemon.setShiny(row.shiny == ENCOUNTER_SHINY_ALWAYS, pokemon.id32());
-                // A fresh encryption constant that is not the PID and keeps what the constant decides:
-                // the Wurmple line a Beautifly or Dustox met as Wurmple needs, Maushold's family.
-                Pokemon::rerollEncryptionConstant(pokemon);
+                // Sword/Shield's overworld: the constant, PID, IVs and size all come from one seed.
+                const bool overworldDrawn = (row.flags & ENCOUNTER_FLAG_OVERWORLD_SEED) != 0 && applyOverworld8(pokemon, row);
+                if (!overworldDrawn)
+                {
+                    // From Gen 6 the PID decides shininess alone: a shiny-locked or random encounter
+                    // is made non-shiny (PKHeX's generator does the same), a forced one shiny.
+                    pokemon.setShiny(row.shiny == ENCOUNTER_SHINY_ALWAYS, pokemon.id32());
+                    // A fresh encryption constant that is not the PID and keeps what the constant
+                    // decides: the Wurmple line a Beautifly or Dustox met as Wurmple needs,
+                    // Maushold's family.
+                    Pokemon::rerollEncryptionConstant(pokemon);
+                    guaranteeFlawlessIVs(pokemon, row.flawlessIVs);
+                }
             }
-            guaranteeFlawlessIVs(pokemon, row.flawlessIVs);
         }
 
         // Scarlet/Violet: the Tera type it is met with is one of its own types, never overridden.

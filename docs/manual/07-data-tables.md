@@ -278,7 +278,8 @@ struct EncounterRow {
     uint8_t  fixedBall;     // 0 = the encounter does not fix the ball
     uint8_t  flawlessIVs;   // guaranteed count of 31 IVs
     uint8_t  nature;        // ENCOUNTER_NATURE_ANY unless forced
-    uint8_t  flags;         // FATEFUL / ALPHA / BOOST60 / EGG / MET_LEVEL_ZERO / CATCH_COMBO
+    uint16_t flags;         // FATEFUL / ALPHA / BOOST60 / EGG / MET_LEVEL_ZERO / CATCH_COMBO /
+                            // FLUTE / DEXNAV / OVERWORLD_SEED / CURRY_ONLY
     uint8_t  groundTile;    // Gen 4 statics and gifts: the PK4 GroundTile PKHeX writes; 0 elsewhere
 };
 
@@ -310,6 +311,11 @@ chapter 11):
   (`ClassicWildSlot`), from the same area binaries `wild_gen34()` reads. Only the creator reads them;
   the matcher stays on the merged rows. The ground tile is the index of the area's LOWEST permitted
   tile (PKHeX `GroundTileAllowed.GetIndex`), the value PKHeX's generator writes.
+- **Sword/Shield's slot groups carry their weather and slot type**, read now rather than skipped:
+  they decide `ENCOUNTER_FLAG_OVERWORLD_SEED` / `ENCOUNTER_FLAG_CURRY_ONLY` (chapter 11) and the
+  post-game 60 of a fog-only slot in the base Wild Area. A flag is part of the merge key, so slots that
+  differ in it stay separate rows; the accepted levels of every (species, place, form, game) are
+  unchanged apart from the PKHeX fixes chapter 11 lists. `flags` is 16 bits since those two flags.
 - **`groundTile` is set only for Gen 4 statics and gifts**, from the template's `GroundTile`
   property. A merged wild row can span a grass area and a water one, so wild rows keep 0 and their
   slots carry the tile.

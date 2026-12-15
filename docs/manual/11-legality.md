@@ -284,10 +284,11 @@ fateful bit, and Scarlet/Violet's Tera type from its own types.
 
 Where PKHeX also ties PID and IVs to the game's RNG, the creator does what PKHeX's own generator does
 where it can be exact: **Method 1** for the Gen 3 and 4 fixed encounters and gifts (PKHeX
-`EncounterStatic3/4.SetMethod1`), **Method H/J/K** for Gen 3 and 4 wild slots, and the **Gen 5 PID
-rules** (gender and ability from the PID, the wild correlation bit). Every row whose generator needs
-more — Gen 3 roamers, the Pokewalker, Sword/Shield's overworld, Legends: Arceus, Legends: Z-A, the
-Brilliant Diamond/Shining Pearl roamers — is still offered but marked `EncounterFidelity::RandomSeed`,
+`EncounterStatic3/4.SetMethod1`), **Method H/J/K** for Gen 3 and 4 wild slots, the **Gen 5 PID
+rules** (gender and ability from the PID, the wild correlation bit), and Sword/Shield's **Overworld8**
+seed. Every row whose generator needs more — Gen 3 roamers, the Pokewalker, Legends: Arceus,
+Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers — is still offered but marked
+`EncounterFidelity::RandomSeed`,
 sorted after the exact ones, and the list and a status line say PKHeX may object. In-game trades
 (the My Pokemon Ranch gifts among them), Mystery Gift rows, raids and egg gifts are not offered: their
 OT, card or seed is not in the table.
@@ -314,6 +315,22 @@ Alph). HeartGold/SoulSilver's Bug-Catching Contest and Safari Zone redraw until 
 Wurmple line Pokemon met as Wurmple gets a PID (an encryption constant from Gen 6) for its own line.
 Munchlax rows are listed only at the honey trees the trainer's ids pick
 (`HoneyTreeUtil.CalculateMunchlaxTrees`), which is why `listCreatableEncounters` takes the ID32.
+
+**Sword/Shield's overworld.** PKHeX rebuilds a 32-bit Xoroshiro128+ seed from the encryption
+constant and replays it: constant, PID, IVs (with the encounter's guaranteed 31s placed first), then
+the height and weight scalars (`Overworld8RNG`). Whether a row MUST correlate or must NOT is PKHeX's
+`OverworldCorrelation8Requirement`, which the generator turns into `ENCOUNTER_FLAG_OVERWORLD_SEED`:
+symbol slots, hidden slots outside shaking trees, and statics that are neither gifts nor
+`ScriptedNoMarks`. The creator draws those from one seed (`drawOverworld8`, skipping a seed whose
+first draw the RNG rejects, since PKHeX would rebuild another seed from that constant) and writes the
+size scalars too (`Pokemon::setSizeScalars`); every other row keeps a random constant, which does not
+correlate. The Galar Mines' hidden slots outside fishing need the Curry Mark, which PKSE does not
+write, so they carry `ENCOUNTER_FLAG_CURRY_ONLY` and are not offered.
+
+The same pass made the SW/SH levels PKHeX's: a static below 60 in a Wild Area can also be met at 60
+(`EncounterStatic8.IsMatchLevel`, so its row carries `ENCOUNTER_FLAG_BOOST60`), and Heavy Fog in the
+base game's Wild Area is post-game, so a fog-only slot or static is met at 60 and nothing else — its
+row is 60-60, without the boost flag so the merge cannot union 60 into the other weathers' span.
 
 **Gen 4 ground tile.** PKHeX `GroundTileVerifier` requires a Gen 4 Pokemon's tile (PK4 0x85) to be one
 its encounter permits, so the creator writes it: the slot's for a wild Pokemon, `EncounterRow.groundTile`

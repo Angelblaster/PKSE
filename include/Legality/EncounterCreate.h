@@ -9,8 +9,9 @@
  * bit -- and, where PKHeX also ties the PID and IVs to the game's RNG in a way PKSE reproduces, the
  * PID and IVs as the game makes them: Method 1 for the Gen 3 and 4 fixed encounters, Method H/J/K
  * for their wild slots (drawn from one slot of the merged row, ClassicWildSlot), the Gen 5 PID
- * rules. A Gen 4 Pokemon also gets its encounter's ground tile, and a Safari Zone or Bug-Catching
- * Contest slot its ball.
+ * rules, and Sword/Shield's Overworld8 seed -- encryption constant, PID, IVs and size -- wherever
+ * PKHeX requires it (ENCOUNTER_FLAG_OVERWORLD_SEED). A Gen 4 Pokemon also gets its encounter's
+ * ground tile, and a Safari Zone or Bug-Catching Contest slot its ball.
  *
  * WHAT IS NOT OFFERED, AND WHY. In-game trades (the trade's OT, ID and nickname are not in the
  * table), Mystery Gift distributions (nor is the card), raids (their PID and IVs come from a den or
@@ -18,9 +19,12 @@
  *
  * WHAT IS OFFERED WITH A WARNING. Encounters whose PID, encryption constant and IVs PKHeX traces
  * back to an RNG seed PKSE does not reproduce yet -- the Gen 3 roamers and the Pokewalker,
- * Sword/Shield's overworld, Legends: Arceus, Legends: Z-A, the Brilliant Diamond/Shining Pearl
- * roamers. Everything else about them is filled correctly; the list marks them
- * (EncounterFidelity::RandomSeed) so the user knows PKHeX may still object.
+ * Legends: Arceus, Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers. Everything else about
+ * them is filled correctly; the list marks them (EncounterFidelity::RandomSeed) so the user knows
+ * PKHeX may still object.
+ *
+ * WHAT IS LEFT OUT, besides eggs, trades, events and raids: the Galar Mines' hidden slots outside
+ * fishing (ENCOUNTER_FLAG_CURRY_ONLY), which PKHeX accepts only with the Curry Mark PKSE cannot write.
  *
  * WHAT DEPENDS ON THE TRAINER. A honey tree holds Munchlax only for the trees the trainer's ids
  * pick, so the list leaves out the others' Munchlax rows for that trainer.

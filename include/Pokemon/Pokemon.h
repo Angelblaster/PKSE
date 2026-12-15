@@ -559,6 +559,19 @@ namespace Pokemon
         virtual uint8_t groundTile() const noexcept { return 0; }
         virtual void setGroundTile(uint8_t groundTileValue) noexcept { (void)groundTileValue; }
 
+        /**
+         * The height and weight scalars (0-255) a Pokemon is met with. Sword/Shield draws them from
+         * the same Overworld8 seed as its encryption constant, PID and IVs, and PKHeX replays that seed
+         * against them, so the creator has to write the drawn pair. Wired for the formats that need it
+         * (Sword/Shield's PK8 0x50/0x51); a no-op everywhere else.
+         */
+        virtual bool hasSizeScalars() const noexcept { return false; }
+        virtual void setSizeScalars(uint8_t heightScalarValue, uint8_t weightScalarValue) noexcept
+        {
+            (void)heightScalarValue;
+            (void)weightScalarValue;
+        }
+
         /** Original Trainer name (UTF-16; empty if unwired). */
         virtual std::u16string otName() const { return std::u16string(); }
         virtual void setOTName(const std::u16string &value) noexcept { (void)value; }
