@@ -149,7 +149,7 @@ KIND = {"wild": 0, "static": 1, "gift": 2, "trade": 3, "raid": 4, "event": 5}
 SHINY = {"random": 0, "never": 1, "always": 2}
 FORM_ANY, GENDER_ANY, NATURE_ANY = 0xFF, 0xFF, 0xFF
 F_FATEFUL, F_ALPHA, F_BOOST60, F_EGG, F_MET_LEVEL_ZERO, F_CATCH_COMBO, F_FLUTE, F_DEXNAV = 1, 2, 4, 8, 16, 32, 64, 128
-F_OVERWORLD_SEED, F_CURRY_ONLY = 256, 512
+F_OVERWORLD_SEED, F_CURRY_ONLY, F_ALPHA_NO_MOVE = 256, 512, 1024
 
 # Location sentinels for templates whose met location is a whole region rather than one
 # id. SW/SH distribution raids are the only case: the den is anonymous, so any Wild Area
@@ -1239,6 +1239,9 @@ def wild_bdsp():
     return out
 
 
+SLOT_TYPE8A = load_enum("Legality/Encounters/Templates/Gen8a/EncounterArea8a.cs", "SlotType8a")
+
+
 def wild_pla():
     out = []
     for area in split_blobs_uint32(_load(WILD("Gen8", "encounter_la.pkl"))):
@@ -1247,7 +1250,7 @@ def wild_pla():
         align = count + 1
         align += align & 1          # the slot block is 2-byte aligned
         slot_block = area[align:]
-        slot_count, body = slot_block[1], slot_block[2:]
+        slot_type, slot_count, body = slot_block[0], slot_block[1], slot_block[2:]
         for slot_index in range(slot_count):
             (species, form, alpha, level_min, level_max, gender,
              flawless) = struct.unpack_from("<HBBBBBB", body, slot_index * 8)
@@ -1259,6 +1262,8 @@ def wild_pla():
             if gender == 2:
                 gender = GENDER_ANY
             flags = F_ALPHA if alpha else 0
+            if alpha and slot_type == SLOT_TYPE8A["Landmark"]:
+                flags |= F_ALPHA_NO_MOVE
             for location in locations:
                 out.append(row(species, location, form, level_min, level_max, 1, "wild", gender=gender,
                                flawless=flawless, flags=flags))
@@ -1852,6 +1857,33 @@ def static_pla():
                        flawless=csharp_value(properties.get("FlawlessIVCount", "0")),
                        flags=flags_of(properties)))
     return out
+
+
+def legends_arceus_statics():
+    """What the creator needs of a Legends: Arceus static beyond its row.
+
+    EncounterStatic8a fixes things a row has no column for: the height and weight scalars it is met
+    with (`new(species, form, level, height, weight)`; 0 is PKHeX's NoScalar, drawn instead), the
+    moves it knows (`Moves = new(...)`, and an Alpha's first one is its Alpha move), and whether its
+    encryption constant comes from the global RNG instead of the entity seed (`Method = Fixed`).
+    IsMatchExact hard-matches the scalars and IsForcedMasteryCorrect replays the moves, so the
+    creator cannot draw them. Rows find theirs by species, form, location and level.
+    """
+    text = strip_comments(read_cs("Legality/Encounters/Data/Gen8/Encounters8a.cs"))
+    details = set()
+    for args, properties in parse_array(text, "StaticLA"):
+        species, form, level = csharp_value(args[0]), csharp_value(args[1]), csharp_value(args[2])
+        height = csharp_value(args[3]) if len(args) > 3 else 0
+        weight = csharp_value(args[4]) if len(args) > 4 else 0
+        level_max = csharp_value(properties.get("LevelMax", str(level)))
+        moves = [int(move) for move in re.findall(r"\d+", properties.get("Moves", ""))]
+        if len(moves) > 4:
+            raise SystemExit("StaticLA: more than four moves for species %d" % species)
+        moves += [0] * (4 - len(moves))
+        global_seed = 1 if properties.get("Method", "").split(".")[-1] == "Fixed" else 0
+        details.add((species, form, csharp_value(properties["Location"]), level, level_max, height, weight,
+                     global_seed) + tuple(moves))
+    return sorted(details)
 
 
 def static_sv():
@@ -2546,6 +2578,9 @@ namespace Legality {
         /// PKHeX accepts only with the Curry Mark (EncounterSlot8.GetMatchRating). PKSE writes no
         /// marks, so the creator does not offer these.
         ENCOUNTER_FLAG_CURRY_ONLY = 1 << 9,
+        /// Legends: Arceus: an Alpha met at a landmark (a shaking tree, an ore deposit), which has
+        /// no Alpha move (EncounterSlot8a.HasAlphaMove). Every other Alpha has one from its move shop.
+        ENCOUNTER_FLAG_ALPHA_NO_MOVE = 1 << 10,
     };
 
     constexpr uint8_t ENCOUNTER_FORM_ANY   = 0xFF;  // slot randomises the form
@@ -2687,6 +2722,22 @@ namespace Legality {
 
 %(slot_types)s
 
+    /// A Legends: Arceus static's own fixed values (gen_encounters.legends_arceus_statics()).
+    struct LegendsArceusStatic {
+        uint16_t species;
+        uint8_t  form;
+        uint8_t  location;
+        uint8_t  levelMin;
+        uint8_t  levelMax;
+        uint8_t  heightScalar;     // 0: drawn from the seed (PKHeX NoScalar)
+        uint8_t  weightScalar;     // 0: drawn from the seed
+        uint8_t  globalSeedConstant; // 1: the encryption constant comes from the global RNG (Method Fixed)
+        uint16_t moves[4];         // all 0 when the static knows its learnset's moves
+    };
+
+    /// Every Legends: Arceus static's fixed values; `staticCount` receives how many.
+    const LegendsArceusStatic* getLegendsArceusStatics(uint32_t& staticCount);
+
     struct ClassicWildSlotTable {
         const ClassicWildSlot* slots;  // sorted by species, then location
         uint32_t slotCount;
@@ -2823,6 +2874,19 @@ def emit_cpp(tables, indices, breedable, hatch, classic_slots):
     lines.append('            default:')
     lines.append('                return rowLocation == metLocation;')
     lines.append('        }')
+    lines.append('    }')
+    lines.append('')
+    statics_la = legends_arceus_statics()
+    lines.append('    namespace {')
+    lines.append('        const LegendsArceusStatic LEGENDS_ARCEUS_STATICS[%d] = {' % len(statics_la))
+    for detail in statics_la:
+        lines.append('            {%4d,%3d,%4d,%3d,%3d,%4d,%4d,%2d, {%4d,%4d,%4d,%4d}},' % detail)
+    lines.append('        };')
+    lines.append('    }')
+    lines.append('')
+    lines.append('    const LegendsArceusStatic* getLegendsArceusStatics(uint32_t& staticCount) {')
+    lines.append('        staticCount = %d;' % len(statics_la))
+    lines.append('        return LEGENDS_ARCEUS_STATICS;')
     lines.append('    }')
     lines.append('')
     lines.append('    const ClassicWildSlotTable* getClassicWildSlotTable(Enums::GameVersion versionOrGroup) {')

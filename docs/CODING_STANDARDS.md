@@ -374,6 +374,11 @@ Maintained here. When you coin a term that will appear in more than one file, ad
 | An encounter the creator can build from | `CreatableEncounter` (`listCreatableEncounters`, `applyCreatableEncounter`) | `EncounterOption`, `encounterChoice` |
 | One Gen 3/4 wild slot, unmerged | `ClassicWildSlot` (`getClassicWildSlotTable`), its `slotNumber`, `slotType`, `areaRate` | `WildSlot34`, `slotIndex` (that is a box slot) |
 | Height / weight scalar (0-255) a Pokemon is met with | `heightScalar`, `weightScalar` (`setSizeScalars`) | `height` alone (that is the absolute size), `sizeValue` |
+| Legends: Arceus level-up moves with levels, mastery levels, move shop | `Moveset8LA` (`getMoveset8LA`), `levelUpMoves`, `masteryMoves`, `moveShopBits`, `MOVE_SHOP_MOVES_8LA` | `learnset8a`, `tutorBits` |
+| A Legends: Arceus static's fixed data | `LegendsArceusStatic` (`getLegendsArceusStatics`), `globalSeedConstant` | `StaticLA`, `fixedEC` |
+| Legends: Arceus Alpha move (PA8 0x3E) | `alphaMove` (`setAlphaMove`, `alphaMoveFromSeed8LA`) | `alphaAttack` |
+| Move shop record flags (PA8 0x155 / 0x15D) | `moveShopPurchased`, `moveShopMastered` (`setMoveShopMastered`) | `purchasedFlag`, `masteredBit`, `tutorRecord` |
+| One Overworld8a draw | `drawOverworld8LAEntity`, `Overworld8LAParameters`, `Overworld8LAEntity` | `applyFromSeed`, `rngResult` |
 | What a Gen 4 Pokemon stood on when met (PK4 0x85) | `groundTile` (`hasGroundTile`, `setGroundTile`) | `encounterType` (PKHeX's old name), `terrain` |
 | Trainer identifiers | `trainerId` (`TID`), `secretId` (`SID`) | `tid`, `sid` lowercase |
 | Original trainer | `originalTrainerName` / `OT…` | `otName` in new code |

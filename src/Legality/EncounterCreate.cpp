@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -10,8 +11,13 @@
 #include "Names/LocationNames.h"
 #include "Pokemon/EvolutionTable.h" // EVO_MAX_CHAIN
 #include "Pokemon/FormInfo.h"       // getGenderRatio, correctEncryptionConstantForForm, isFormChangeable
+#include "Legality/OverworldSeed.h" // Xoroshiro128Plus, the Legends: Arceus entity draw
+#include "Pokemon/Moveset8LA.h"      // Legends: Arceus learnsets, mastery levels, move shops
 #include "Pokemon/PIDSearch.h"      // findPID -- the Gen 5 PID rules; the Wurmple line
+#include "Pokemon/AbilityInfo.h"     // getAbilitySlots -- Legends: Arceus draws the slot
 #include "Pokemon/Pokemon3FRLG.h"    // unownFormFromPID -- a Gen 3 Unown's letter is its PID's
+#include "Pokemon/Pokemon8LA.h"      // move shop records, Alpha move, size scalars
+#include "Names/MoveInfo.h"          // getMoveBasePP
 #include "Pokemon/Pokemon.h"
 #include "Pokemon/PokemonTypes.h" // getPokemonTypes -- Scarlet/Violet's Tera type
 #include "Trainer/Trainer.h"      // getSpeciesName
@@ -108,7 +114,6 @@ namespace Legality
             case Enums::GameVersion::BDSP:
                 // The two roamers are Roaming8bRNG's; the rest are not seed-checked.
                 return (metSpecies == mespritSpecies || metSpecies == cresseliaSpecies) && row.kind == ENCOUNTER_KIND_STATIC ? EncounterFidelity::RandomSeed : EncounterFidelity::Exact;
-            case Enums::GameVersion::PLA:
             case Enums::GameVersion::ZA:
                 return EncounterFidelity::RandomSeed; // every spawn traces back to a seed
             default:
@@ -774,48 +779,6 @@ namespace Legality
         // seeded with 32 bits, and PKHeX recovers those 32 bits from the encryption constant alone
         // (Overworld8RNG.GetOriginalSeed) and replays them. The creator draws a seed the same way.
 
-        constexpr uint64_t XOROSHIRO_CONSTANT = 0x82A2B175229D6A5BULL; // PKHeX Xoroshiro128Plus.XOROSHIRO_CONST
-
-        /// PKHeX Xoroshiro128Plus, as Sword/Shield seeds it: the 32-bit seed and the fixed constant.
-        struct Xoroshiro128Plus
-        {
-            uint64_t firstState;
-            uint64_t secondState;
-
-            explicit Xoroshiro128Plus(uint32_t seed) : firstState(seed), secondState(XOROSHIRO_CONSTANT) {}
-
-            static uint64_t rotateLeft(uint64_t bits, int shift) { return (bits << shift) | (bits >> (64 - shift)); }
-
-            uint64_t next()
-            {
-                const uint64_t nextValue = firstState + secondState;
-                const uint64_t mixed = secondState ^ firstState;
-                firstState = rotateLeft(firstState, 24) ^ mixed ^ (mixed << 16);
-                secondState = rotateLeft(mixed, 37);
-                return nextValue;
-            }
-
-            /// NextInt: the next value masked to the bits `exclusiveMaximum - 1` needs, redrawn
-            /// until it falls below the maximum.
-            uint64_t nextBelow(uint64_t exclusiveMaximum)
-            {
-                const uint64_t largest = exclusiveMaximum - 1;
-                uint64_t mask = 0;
-                while (mask < largest)
-                {
-                    mask = (mask << 1) | 1;
-                }
-                while (true)
-                {
-                    const uint64_t maskedValue = next() & mask;
-                    if (maskedValue < exclusiveMaximum)
-                    {
-                        return maskedValue;
-                    }
-                }
-            }
-        };
-
         /// What one Overworld8 seed decides.
         struct Overworld8Draw
         {
@@ -845,7 +808,7 @@ namespace Legality
                 const uint32_t seed = Utils::rand32();
                 Xoroshiro128Plus xoroshiro(seed);
                 const uint32_t encryptionConstant = static_cast<uint32_t>(xoroshiro.nextBelow(0xFFFFFFFFULL));
-                if (encryptionConstant - static_cast<uint32_t>(XOROSHIRO_CONSTANT) != seed)
+                if (encryptionConstant - static_cast<uint32_t>(Xoroshiro128Plus::XOROSHIRO_CONSTANT) != seed)
                 {
                     continue;
                 }
@@ -905,6 +868,394 @@ namespace Legality
             applyIV32(pokemon, draw.drawnIV32);
             pokemon.setSizeScalars(draw.heightScalar, draw.weightScalar);
             return true;
+        }
+
+        // ---- Legends: Arceus: Overworld8a, the starting moves and their mastery -------------------
+        //
+        // PKHeX does not REQUIRE a Legends: Arceus Pokemon's seed (TryGetSeed answers Success or
+        // Ignore, never Invalid), so the draw below is fidelity: PKHeX then shows the Xoroshiro
+        // correlation, and gender, nature, ability, IVs and size agree with it. What it does require
+        // is the moves: the four the learnset reaches at the met level (an Alpha's own move first),
+        // mastered where the met level reaches their mastery level (IsForcedMasteryCorrect), the
+        // move slots filled as far as that moveset goes (LegendsArceusVerifier.CheckLearnset), the
+        // Alpha move from the move shop, and the static encounters' fixed moves and sizes.
+
+        using MoveSlots = std::array<uint16_t, 4>;
+
+        bool slotsContain(const MoveSlots &moves, uint16_t moveId)
+        {
+            return std::find(moves.begin(), moves.end(), moveId) != moves.end();
+        }
+
+        int filledSlotCount(const MoveSlots &moves)
+        {
+            const auto firstEmpty = std::find(moves.begin(), moves.end(), static_cast<uint16_t>(0));
+            return static_cast<int>(firstEmpty - moves.begin());
+        }
+
+        /// Learnset.AddMoveShiftLater: a fifth move overwrites the oldest, as learning one does.
+        void addMoveShiftLater(MoveSlots &moves, int &moveCounter, uint16_t moveId)
+        {
+            if (!slotsContain(moves, moveId))
+            {
+                moves[static_cast<size_t>(moveCounter++) & 3] = moveId;
+            }
+        }
+
+        /// Learnset.RectifyOrderShift: put the overwritten slots back in learned order.
+        void rectifyOrderShift(MoveSlots &moves, int moveCounter)
+        {
+            if (moveCounter <= 4)
+            {
+                return;
+            }
+            const int rotation = moveCounter & 3;
+            for (int rotationIndex = 0; rotationIndex < rotation; ++rotationIndex)
+            {
+                std::rotate(moves.begin(), moves.begin() + 1, moves.end());
+            }
+        }
+
+        /// Learnset.SetEncounterMoves: every level-up move up to `level`, the last four kept.
+        void setEncounterMoves(const Pokemon::Moveset8LA &learnset, uint8_t level, MoveSlots &moves, int moveCounter)
+        {
+            for (uint16_t entryIndex = 0; entryIndex < learnset.levelUpCount; ++entryIndex)
+            {
+                const Pokemon::LevelledMove8LA &entry = learnset.levelUpMoves[entryIndex];
+                if (entry.level < 1)
+                {
+                    continue; // an evolution or reminder-only move
+                }
+                if (entry.level > level)
+                {
+                    break;
+                }
+                addMoveShiftLater(moves, moveCounter, entry.move);
+            }
+            rectifyOrderShift(moves, moveCounter);
+        }
+
+        /// Learnset.SetEncounterMovesBackwards: from `level` down, after the moves already placed
+        /// (an Alpha's move), the moves of one level in their listed order.
+        void setEncounterMovesBackwards(const Pokemon::Moveset8LA &learnset, uint8_t level, MoveSlots &moves, int moveCounter)
+        {
+            int lastIndex = -1;
+            for (int entryIndex = static_cast<int>(learnset.levelUpCount) - 1; entryIndex >= 0; --entryIndex)
+            {
+                if (learnset.levelUpMoves[entryIndex].level <= level)
+                {
+                    lastIndex = entryIndex;
+                    break;
+                }
+            }
+            while (lastIndex != -1)
+            {
+                int firstIndex = lastIndex;
+                while (firstIndex != 0 && learnset.levelUpMoves[firstIndex].level == learnset.levelUpMoves[firstIndex - 1].level)
+                {
+                    --firstIndex;
+                }
+                for (int entryIndex = firstIndex; entryIndex <= lastIndex; ++entryIndex)
+                {
+                    const Pokemon::LevelledMove8LA &entry = learnset.levelUpMoves[entryIndex];
+                    if (slotsContain(moves, entry.move))
+                    {
+                        continue;
+                    }
+                    if (entry.level == 0)
+                    {
+                        break; // not a level-up move
+                    }
+                    moves[static_cast<size_t>(moveCounter++)] = entry.move;
+                    if (moveCounter == 4)
+                    {
+                        return;
+                    }
+                }
+                lastIndex = firstIndex - 1;
+            }
+        }
+
+        /// Learnset.SetLevelUpMoves: the moves learned from `startLevel` through `endLevel`.
+        void setLevelUpMoves(const Pokemon::Moveset8LA &learnset, uint8_t startLevel, uint8_t endLevel, MoveSlots &moves, int moveCounter)
+        {
+            for (uint16_t entryIndex = 0; entryIndex < learnset.levelUpCount; ++entryIndex)
+            {
+                const Pokemon::LevelledMove8LA &entry = learnset.levelUpMoves[entryIndex];
+                if (entry.level >= startLevel && entry.level <= endLevel)
+                {
+                    addMoveShiftLater(moves, moveCounter, entry.move);
+                }
+            }
+            rectifyOrderShift(moves, moveCounter);
+        }
+
+        /// Learnset.SetEvolutionMoves: the level-0 moves at the head of an evolution's learnset.
+        void setEvolutionMoves(const Pokemon::Moveset8LA &learnset, MoveSlots &moves, int moveCounter)
+        {
+            for (uint16_t entryIndex = 0; entryIndex < learnset.levelUpCount; ++entryIndex)
+            {
+                if (learnset.levelUpMoves[entryIndex].level != 0)
+                {
+                    break;
+                }
+                addMoveShiftLater(moves, moveCounter, learnset.levelUpMoves[entryIndex].move);
+            }
+            rectifyOrderShift(moves, moveCounter);
+        }
+
+        /// Learnset.TryGetLevelLearnMove: the level of the move's first entry.
+        bool firstLevelOf(const Pokemon::LevelledMove8LA *entries, uint16_t entryCount, uint16_t moveId, uint8_t &level)
+        {
+            for (uint16_t entryIndex = 0; entryIndex < entryCount; ++entryIndex)
+            {
+                if (entries[entryIndex].move == moveId)
+                {
+                    level = entries[entryIndex].level;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        int moveShopIndexOf(uint16_t moveId)
+        {
+            for (size_t recordIndex = 0; recordIndex < Pokemon::MOVE_SHOP_COUNT_8LA; ++recordIndex)
+            {
+                if (Pokemon::MOVE_SHOP_MOVES_8LA[recordIndex] == moveId)
+                {
+                    return static_cast<int>(recordIndex);
+                }
+            }
+            return -1;
+        }
+
+        /// The static's own fixed values, or nullptr for a slot.
+        const LegendsArceusStatic *findLegendsArceusStatic(const EncounterRow &row)
+        {
+            if (row.kind != ENCOUNTER_KIND_STATIC && row.kind != ENCOUNTER_KIND_GIFT)
+            {
+                return nullptr;
+            }
+            uint32_t staticCount = 0;
+            const LegendsArceusStatic *statics = getLegendsArceusStatics(staticCount);
+            for (uint32_t staticIndex = 0; staticIndex < staticCount; ++staticIndex)
+            {
+                const LegendsArceusStatic &candidate = statics[staticIndex];
+                if (candidate.species == row.species && candidate.form == row.form && candidate.location == row.location && candidate.levelMin == row.levelMin)
+                {
+                    return &candidate;
+                }
+            }
+            return nullptr;
+        }
+
+        uint64_t randomSeed64()
+        {
+            return (static_cast<uint64_t>(Utils::rand32()) << 32) | Utils::rand32();
+        }
+
+        /**
+         * Can PKHeX rebuild this entity seed from the constant and the PID it gives? Its solver
+         * (XoroMachineSkip) takes the first draw as the constant and the third as the PID, so a draw
+         * NextInt rejected, or a PID the shiny rule then changed, would hide the seed. Such seeds are
+         * still legal -- PKHeX only reports no correlation -- but the creator prefers the others.
+         */
+        bool isRecoverableEntitySeed(uint64_t entitySeed, uint32_t trainerID32)
+        {
+            Xoroshiro128Plus xoroshiro(entitySeed);
+            for (int drawIndex = 0; drawIndex < 3; ++drawIndex)
+            {
+                const uint32_t drawnValue = static_cast<uint32_t>(xoroshiro.next());
+                if (drawnValue == 0xFFFFFFFFu)
+                {
+                    return false;
+                }
+                if (drawIndex == 2)
+                {
+                    const uint32_t component = drawnValue ^ trainerID32;
+                    return ((component ^ (component >> 16)) & 0xFFFF) >= 16;
+                }
+            }
+            return false;
+        }
+
+        void applyLegendsArceusEncounter(Pokemon::Pokemon8LA &pokemon, const CreatableEncounter &encounter)
+        {
+            constexpr int seedAttemptLimit = 64;
+            constexpr int genderAttemptLimit = 4096;
+            const EncounterRow &row = *encounter.row;
+            const uint16_t metSpecies = encounter.metSpecies;
+            const uint8_t metForm = row.form == ENCOUNTER_FORM_ANY ? pokemon.form() : row.form;
+            const LegendsArceusStatic *staticDetail = findLegendsArceusStatic(row);
+            const bool alpha = (row.flags & ENCOUNTER_FLAG_ALPHA) != 0;
+            const bool forceShiny = row.shiny == ENCOUNTER_SHINY_ALWAYS;
+
+            Overworld8LAParameters parameters;
+            parameters.flawlessIVs = row.flawlessIVs;
+            parameters.alpha = alpha;
+            parameters.forceShiny = forceShiny;
+            // A fixed gender stands in for the ratio, as PKHeX's GetParams does.
+            if (row.gender == 0)
+            {
+                parameters.genderRatio = 0;
+            }
+            else if (row.gender == 1)
+            {
+                parameters.genderRatio = 254;
+            }
+            else
+            {
+                parameters.genderRatio = Pokemon::getGenderRatio(metSpecies, metForm, Enums::GameVersion::PLA);
+            }
+
+            // The gender is drawn against the species it was met as, but the species it is now may
+            // only be one: a Gallade met as Kirlia is male, a Froslass met as Snorunt female, and
+            // Basculegion keeps its gender in the form's low bit. Draw until the two agree.
+            const uint8_t currentGenderRatio = Pokemon::getGenderRatio(pokemon.speciesID(), pokemon.form(), Enums::GameVersion::PLA);
+            int requiredGender = -1;
+            if (Pokemon::isFormGenderSpecific(pokemon.speciesID()))
+            {
+                requiredGender = pokemon.form() & 1;
+            }
+            else if (currentGenderRatio == 0)
+            {
+                requiredGender = 0;
+            }
+            else if (currentGenderRatio == 254)
+            {
+                requiredGender = 1;
+            }
+            else if (currentGenderRatio == 255)
+            {
+                requiredGender = 2;
+            }
+
+            // Overworld8aRNG.ApplyDetails: the group seed gives the slot seed and then the Alpha seed;
+            // the slot seed gives the slot roll and then the entity seed.
+            uint64_t entitySeed = 0;
+            uint64_t alphaSeed = 0;
+            Overworld8LAEntity entity;
+            for (int attemptIndex = 0; attemptIndex < genderAttemptLimit; ++attemptIndex)
+            {
+                Xoroshiro128Plus groupRandom(randomSeed64());
+                Xoroshiro128Plus slotRandom(groupRandom.next());
+                slotRandom.next();
+                entitySeed = slotRandom.next();
+                alphaSeed = groupRandom.next();
+                entity = drawOverworld8LAEntity(entitySeed, pokemon.id32(), parameters);
+                const bool genderFits = requiredGender < 0 || entity.gender == requiredGender;
+                const bool recoverable = forceShiny || isRecoverableEntitySeed(entitySeed, pokemon.id32());
+                if (genderFits && (recoverable || attemptIndex >= seedAttemptLimit))
+                {
+                    break;
+                }
+            }
+
+            // Method Fixed statics take their constant from the game's global RNG instead.
+            pokemon.setEncryptionConstant(staticDetail != nullptr && staticDetail->globalSeedConstant != 0 ? Utils::rand32() : entity.encryptionConstant);
+            pokemon.setPID(entity.drawnPID);
+            applyIV32(pokemon, entity.drawnIV32);
+            const Pokemon::AbilitySlots abilities = Pokemon::getAbilitySlots(pokemon.speciesID(), pokemon.form(), Enums::GameVersion::PLA);
+            pokemon.setAbility(abilities.slot[entity.abilityIndex]);
+            pokemon.setAbilityNumber(static_cast<uint8_t>(1u << entity.abilityIndex));
+            pokemon.setGender(entity.gender);
+            pokemon.setNature(entity.nature);
+            pokemon.setStatNature(entity.nature);
+            const uint8_t heightScalar = staticDetail != nullptr && staticDetail->heightScalar != 0 ? staticDetail->heightScalar : entity.heightScalar;
+            const uint8_t weightScalar = staticDetail != nullptr && staticDetail->weightScalar != 0 ? staticDetail->weightScalar : entity.weightScalar;
+            pokemon.setSizeScalars(heightScalar, weightScalar);
+
+            // The starting moves, from the species it was met as.
+            const Pokemon::Moveset8LA metLearnset = Pokemon::getMoveset8LA(metSpecies, metForm);
+            const Pokemon::Moveset8LA currentLearnset = Pokemon::getMoveset8LA(pokemon.speciesID(), pokemon.form());
+            const uint8_t metLevel = pokemon.metLevel();
+            MoveSlots moves = {0, 0, 0, 0};
+            uint16_t alphaMove = 0;
+            const bool staticMoves = staticDetail != nullptr && staticDetail->moves[0] != 0;
+            if (staticMoves)
+            {
+                std::copy(staticDetail->moves, staticDetail->moves + 4, moves.begin());
+                if (alpha)
+                {
+                    alphaMove = moves[0]; // EncounterStatic8a.LoadInitialMoveset
+                }
+            }
+            else
+            {
+                if (alpha && (row.flags & ENCOUNTER_FLAG_ALPHA_NO_MOVE) == 0)
+                {
+                    // One the met species' shop offers -- and, should it have evolved since, one the
+                    // current species' shop offers too, since PKHeX checks the Alpha move against that.
+                    for (int attemptIndex = 0; attemptIndex < seedAttemptLimit && alphaMove == 0; ++attemptIndex)
+                    {
+                        const uint16_t candidateMove = alphaMoveFromSeed8LA(alphaSeed, metSpecies, metForm);
+                        const int recordIndex = moveShopIndexOf(candidateMove);
+                        if (candidateMove != 0 && recordIndex >= 0 && ((currentLearnset.moveShopBits >> recordIndex) & 1) != 0)
+                        {
+                            alphaMove = candidateMove;
+                        }
+                        alphaSeed = randomSeed64();
+                    }
+                }
+                if (alphaMove != 0)
+                {
+                    moves[0] = alphaMove;
+                    setEncounterMovesBackwards(metLearnset, metLevel, moves, 1);
+                }
+                else
+                {
+                    setEncounterMoves(metLearnset, metLevel, moves, 0);
+                }
+            }
+            const MoveSlots startingMoves = moves;
+
+            // LoadBareMinimumMoveset: short of four, the moves learned since, then evolution moves.
+            if (filledSlotCount(moves) < 4 && pokemon.level() > metLevel)
+            {
+                setLevelUpMoves(metLearnset, metLevel, pokemon.level(), moves, filledSlotCount(moves));
+            }
+            if (filledSlotCount(moves) < 4 && pokemon.speciesID() != metSpecies)
+            {
+                EncounterCandidate chain[Pokemon::EVO_MAX_CHAIN];
+                const int chainLength = buildEncounterChain(Enums::GameVersion::PLA, pokemon.speciesID(), pokemon.form(), chain, Pokemon::EVO_MAX_CHAIN);
+                for (int chainIndex = 0; chainIndex < chainLength && filledSlotCount(moves) < 4; ++chainIndex)
+                {
+                    if (chain[chainIndex].species == metSpecies)
+                    {
+                        break;
+                    }
+                    setEvolutionMoves(Pokemon::getMoveset8LA(chain[chainIndex].species, chain[chainIndex].form), moves, filledSlotCount(moves));
+                }
+            }
+            for (int slotIndex = 0; slotIndex < 4; ++slotIndex)
+            {
+                pokemon.setMove(slotIndex, moves[static_cast<size_t>(slotIndex)]);
+                pokemon.setMovePP(slotIndex, moves[static_cast<size_t>(slotIndex)] != 0 ? Names::getMoveBasePP(moves[static_cast<size_t>(slotIndex)], Enums::GameVersion::PLA) : 0);
+                pokemon.setMovePPUps(slotIndex, 0);
+            }
+            pokemon.setAlphaMove(alphaMove);
+
+            // MoveShopRecordApplicator.SetEncounterMasteryFlags: a starting move the shop offers is
+            // mastered when the met level reaches its mastery level, or when it has none; so is the
+            // Alpha move.
+            for (uint16_t moveId : startingMoves)
+            {
+                const int recordIndex = moveShopIndexOf(moveId);
+                if (moveId == 0 || recordIndex < 0 || ((currentLearnset.moveShopBits >> recordIndex) & 1) == 0)
+                {
+                    continue;
+                }
+                uint8_t masteryLevel = 0;
+                if (!firstLevelOf(metLearnset.masteryMoves, metLearnset.masteryCount, moveId, masteryLevel) || metLevel >= masteryLevel)
+                {
+                    pokemon.setMoveShopMastered(static_cast<size_t>(recordIndex), true);
+                }
+            }
+            if (alphaMove != 0 && moveShopIndexOf(alphaMove) >= 0)
+            {
+                pokemon.setMoveShopMastered(static_cast<size_t>(moveShopIndexOf(alphaMove)), true);
+            }
         }
 
         /**
@@ -1088,6 +1439,17 @@ namespace Legality
             pokemon.setForm(encounter.targetForm);
             pokemon.setEncryptionConstant(Pokemon::correctEncryptionConstantForForm(species, encounter.targetForm, pokemon.encryptionConstant()));
         }
+        // Meowstic, Indeedee, Basculegion and Oinkologne keep their gender in the form's low bit.
+        // An encounter of one gender only decides the form (a female-only white-striped Basculin
+        // can only become a female Basculegion); otherwise the form decides the gender.
+        if (Pokemon::isFormGenderSpecific(species))
+        {
+            if (row.gender != ENCOUNTER_GENDER_ANY)
+            {
+                pokemon.setForm(Pokemon::genderLinkedForm(species, pokemon.form(), row.gender));
+            }
+            pokemon.setGender(static_cast<uint8_t>(pokemon.form() & 1));
+        }
         const uint8_t form = pokemon.form();
         const uint8_t genderRatio = Pokemon::getGenderRatio(species, form, group);
 
@@ -1157,8 +1519,14 @@ namespace Legality
                 {
                     pokemon.setGender(row.gender);
                 }
-                // Sword/Shield's overworld: the constant, PID, IVs and size all come from one seed.
-                const bool overworldDrawn = (row.flags & ENCOUNTER_FLAG_OVERWORLD_SEED) != 0 && applyOverworld8(pokemon, row);
+                // Sword/Shield's and Legends: Arceus's overworld: one seed gives the constant, PID,
+                // IVs and size -- and in Legends: Arceus ability, gender and nature, before the moves.
+                bool overworldDrawn = (row.flags & ENCOUNTER_FLAG_OVERWORLD_SEED) != 0 && applyOverworld8(pokemon, row);
+                if (group == Enums::GameVersion::PLA)
+                {
+                    applyLegendsArceusEncounter(static_cast<Pokemon::Pokemon8LA &>(pokemon), encounter);
+                    overworldDrawn = true;
+                }
                 if (!overworldDrawn)
                 {
                     // From Gen 6 the PID decides shininess alone: a shiny-locked or random encounter

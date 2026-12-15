@@ -280,14 +280,17 @@ picked species and its ancestors (`buildEncounterChain`, shared with the matcher
 `applyCreatableEncounter` fills a new Pokemon from one so it matches that row — origin game, met
 location (a region-wide row resolved to its first named place), met level and current level (the
 ancestor's evolution floor), form, fixed ball, gender, nature, shiny policy, guaranteed IVs, alpha,
-fateful bit, and Scarlet/Violet's Tera type from its own types.
+fateful bit, and Scarlet/Violet's Tera type from its own types. For Meowstic, Indeedee, Basculegion
+and Oinkologne, which keep their gender in the form's low bit, a one-gender encounter sets the form
+and otherwise the form sets the gender.
 
 Where PKHeX also ties PID and IVs to the game's RNG, the creator does what PKHeX's own generator does
 where it can be exact: **Method 1** for the Gen 3 and 4 fixed encounters and gifts (PKHeX
 `EncounterStatic3/4.SetMethod1`), **Method H/J/K** for Gen 3 and 4 wild slots, the **Gen 5 PID
-rules** (gender and ability from the PID, the wild correlation bit), and Sword/Shield's **Overworld8**
-seed. Every row whose generator needs more — Gen 3 roamers, the Pokewalker, Legends: Arceus,
-Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers — is still offered but marked
+rules** (gender and ability from the PID, the wild correlation bit), Sword/Shield's **Overworld8**
+seed and Legends: Arceus's **Overworld8a** seed with its moves. Every row whose generator needs
+more — Gen 3 roamers, the Pokewalker, Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers —
+is still offered but marked
 `EncounterFidelity::RandomSeed`,
 sorted after the exact ones, and the list and a status line say PKHeX may object. In-game trades
 (the My Pokemon Ranch gifts among them), Mystery Gift rows, raids and egg gifts are not offered: their
@@ -331,6 +334,40 @@ The same pass made the SW/SH levels PKHeX's: a static below 60 in a Wild Area ca
 (`EncounterStatic8.IsMatchLevel`, so its row carries `ENCOUNTER_FLAG_BOOST60`), and Heavy Fog in the
 base game's Wild Area is post-game, so a fog-only slot or static is met at 60 and nothing else — its
 row is 60-60, without the boost flag so the merge cannot union 60 into the other weathers' span.
+
+**Legends: Arceus.** PKHeX never calls a Legends: Arceus Pokemon invalid over its seed:
+`Overworld8aRNG`'s `TryGetSeed` rebuilds one from the constant and PID and answers Success or Ignore,
+never Invalid. What it does hold the Pokemon to is its MOVES, so that is most of what the creator
+does here (`applyLegendsArceusEncounter`):
+
+- **Spread.** One seed, as `Overworld8aRNG.ApplyDetails` derives it (group seed → slot seed, then
+  the Alpha seed; slot seed → slot roll, then the entity seed), drawn once
+  (`drawOverworld8LAEntity`): constant, a throwaway trainer id, PID (forced non-shiny against the
+  real one), guaranteed 31s then the IVs, ability, gender, nature, and the height and weight scalars
+  (255/255 for an Alpha). `Scale` is written equal to the height (`Pokemon8LA::setSizeScalars`),
+  as `CheckScalars` requires. A seed whose first draws the RNG would reject, or whose raw PID is
+  shiny, is skipped so the seed stays recoverable. The gender is drawn against the species it was
+  met as and redrawn until the current species can have it (a Gallade met as Kirlia). A
+  `Method Fixed` static takes its constant from the global RNG instead, as the game does.
+- **Moves.** The four its learnset reaches at the met level (`Learnset.SetEncounterMoves`), or a
+  static's fixed four. An Alpha's move is drawn from the Alpha seed over its species' move shop
+  (`ApplyRandomAlphaMove`, redrawn until the current species' shop permits it), goes first, and the
+  rest fill backwards (`SetEncounterMovesBackwards`); a static Alpha's is its first fixed move, and
+  a landmark Alpha has none (`ENCOUNTER_FLAG_ALPHA_NO_MOVE`, from `SlotType8a.Landmark*`). An
+  evolved Pokemon then learns what `CheckLearnset`'s bare minimum adds — level-up moves up to its
+  current level, then each evolution's level-0 moves.
+- **Mastery.** Each starting move its current species' shop permits is mastered when the met level
+  reaches its mastery level (or it has none), and the Alpha move always; nothing is purchased
+  (`IsForcedMasteryCorrect`, `IsValidPurchasedEncounter`).
+- **Statics.** Their fixed height and weight are written as fixed (`IsMatchExact`).
+
+The learnsets with their levels, the mastery levels and each species' move shop are
+`Pokemon/Moveset8LA` (`gen_moveset8la.py`); a static's fixed moves, sizes and constant source are
+`LegendsArceusStatic` (`getLegendsArceusStatics`). The host check ports `XoroMachineSkip` and
+`Overworld8aRNG.Verify` (every created Pokemon not on a global constant answers Success, and no
+spread with one changed IV or nature does) and the mastery, purchase, Alpha-move, scalar and
+bare-minimum learnset checks, over every Legends: Arceus row; the port reproduces PKHeX's
+`Wild8aRNGTests` (Zorua, Magby and Magby's Flamethrower).
 
 **Gen 4 ground tile.** PKHeX `GroundTileVerifier` requires a Gen 4 Pokemon's tile (PK4 0x85) to be one
 its encounter permits, so the creator writes it: the slot's for a wild Pokemon, `EncounterRow.groundTile`

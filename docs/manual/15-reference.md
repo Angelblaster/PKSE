@@ -357,6 +357,7 @@ pokemon.canStoreNickname(u16) / trainer.canStoreBoxName(u8)
 | `include/Trainer/Blocks5BW.h` … `Blocks7USUM.h` (6) | `gen_blocktables.py` |
 | `include/Utils/Gen2Text.h`, `Gen4Text.h` | `gen_gen2text.py`, `gen_gen4text.py` |
 | `src/Pokemon/DexTable8SWSH.cpp`, `DexTable9SV.cpp`, `DexTable8LA.cpp` | `gen_dextable8swsh.py`, `gen_dextable9sv.py`, `gen_dextable8la.py` |
+| `include/Pokemon/Moveset8LA.h`, `src/Pokemon/Moveset8LA.cpp` | `gen_moveset8la.py` |
 | `src/Pokemon/DexTable6XY.cpp`, `DexTable6ORAS.cpp`, `DexTable7SM.cpp`, `DexTable7USUM.cpp`, `DexTable7LGPE.cpp` | `gen_dexformtables.py` |
 | `romfs/sprites/pokemon_hd/` | `tools/gen_hdsprites.py` |
 | `romfs/sprites/types/` | `tools/gen_typeicons.py` |

@@ -657,6 +657,44 @@ namespace Pokemon
         void setAlpha(bool alpha) noexcept override;
 
         /**
+         * Height / weight scalars and the display scale (PA8 0x50 / 0x51 / 0x52). PKHeX requires the
+         * scale to equal the height scalar (LegendsArceusVerifier.CheckScalars), so the setter writes
+         * both, then the absolutes that follow from them.
+         */
+        uint8_t heightScalar() const noexcept { return static_cast<uint8_t>(data[0x50]); }
+        uint8_t weightScalar() const noexcept { return static_cast<uint8_t>(data[0x51]); }
+        uint8_t scale() const noexcept { return static_cast<uint8_t>(data[0x52]); }
+        bool hasSizeScalars() const noexcept override { return true; }
+        void setSizeScalars(uint8_t heightScalarValue, uint8_t weightScalarValue) noexcept override
+        {
+            data[0x50] = static_cast<std::byte>(heightScalarValue);
+            data[0x51] = static_cast<std::byte>(weightScalarValue);
+            data[0x52] = static_cast<std::byte>(heightScalarValue);
+            resetSizeAbsolutes();
+        }
+
+        /**
+         * The Alpha move (PA8 0x3E): the move shop move an Alpha is met knowing, already mastered.
+         * 0 for everything else, and for an Alpha met at a landmark.
+         */
+        uint16_t alphaMove() const noexcept { return readUInt16LittleEndian(reinterpret_cast<const uint8_t *>(data.data() + 0x3E)); }
+        void setAlphaMove(uint16_t moveId) noexcept
+        {
+            writeUInt16LittleEndian(reinterpret_cast<uint8_t *>(data.data() + 0x3E), moveId);
+            refreshChecksum();
+        }
+
+        /**
+         * Move shop records: whether each of the 61 move shop moves (Pokemon::MOVE_SHOP_MOVES_8LA,
+         * by record index) was bought (PA8 0x155, 8 bytes) and whether it is mastered (0x15D, 8
+         * bytes). A Pokemon is met with its starting moves mastered where its level reaches their
+         * mastery level (PKHeX MoveShopRecordApplicator.SetEncounterMasteryFlags).
+         */
+        bool moveShopPurchased(size_t recordIndex) const noexcept { return recordFlag(0x155, recordIndex); }
+        bool moveShopMastered(size_t recordIndex) const noexcept { return recordFlag(0x15D, recordIndex); }
+        void setMoveShopMastered(size_t recordIndex, bool mastered) noexcept { setRecordFlag(0x15D, recordIndex, mastered); }
+
+        /**
          * Absolute height / weight -- IEEE-754 floats at 0xAC / 0xB0 (PA8), in the game's own units.
          * These are the values the Pokedex keeps its per-species size records from, so they are read
          * as stored rather than recomputed from the scalars.
@@ -850,6 +888,29 @@ namespace Pokemon
         void regeneratePID(uint32_t trainerID32) noexcept override;
 
         void setShiny(bool makeShiny, uint32_t trainerID32) noexcept override;
+
+    private:
+        /// One bit of a 64-bit move shop record (PKHeX FlagUtil: byte index >> 3, bit index & 7).
+        bool recordFlag(size_t recordOffset, size_t recordIndex) const noexcept
+        {
+            if (recordIndex >= 64)
+            {
+                return false;
+            }
+            return ((static_cast<uint8_t>(data[recordOffset + (recordIndex >> 3)]) >> (recordIndex & 7)) & 1) != 0;
+        }
+        void setRecordFlag(size_t recordOffset, size_t recordIndex, bool flagValue) noexcept
+        {
+            if (recordIndex >= 64)
+            {
+                return;
+            }
+            const uint8_t bitMask = static_cast<uint8_t>(1u << (recordIndex & 7));
+            uint8_t recordByte = static_cast<uint8_t>(data[recordOffset + (recordIndex >> 3)]);
+            recordByte = flagValue ? static_cast<uint8_t>(recordByte | bitMask) : static_cast<uint8_t>(recordByte & ~bitMask);
+            data[recordOffset + (recordIndex >> 3)] = static_cast<std::byte>(recordByte);
+            refreshChecksum();
+        }
     };
 }
 

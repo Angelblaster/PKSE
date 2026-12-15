@@ -262,6 +262,7 @@ It finds every `tools/gen_*.py` by itself. By default it **also regenerates any 
 | `gen_dexformtables.py` | Pokedex form-index tables for X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon, Ultra Sun/Ultra Moon and Let's Go |
 | `gen_dextable8swsh.py` | which of Sword/Shield's three Pokedexes a species is in |
 | `gen_dextable8la.py` | Legends: Arceus's research-log lookup |
+| `gen_moveset8la.py` | Legends: Arceus's level-up moves with their levels, mastery levels and move shops (the encounter creator's moves) |
 | `gen_dextable9sv.py` | which Scarlet/Violet regional Pokedex a species and form is in |
 | `gen_gen2text.py` | the Gen 2 character tables |
 | `gen_gen4text.py` | the Gen 4 character tables |

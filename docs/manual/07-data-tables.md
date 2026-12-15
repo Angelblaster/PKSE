@@ -39,6 +39,7 @@ Rerun the generator.
 | `Pokemon/PersonalInfo1RBY.cpp` … `PersonalInfo9LZA.cpp` (19) | `gen_personaltables.py` | **Per-species data, one file per save-format group** — stats, types, abilities, gender ratio, friendship, growth rate, catch rate, forms |
 | `Pokemon/PersonalInfoTable.cpp` | `gen_personal.py` | The CROSS-GAME index only: per-game dex presence, base height/weight, the union form count |
 | `Pokemon/LearnsetTable.cpp` | `gen_learnsets.py` | Per-game learnable-move bitsets (~110 k lines) |
+| `Pokemon/Moveset8LA.cpp` (+ `.h`) | `gen_moveset8la.py` | Legends: Arceus only: level-up moves WITH levels, mastery levels, each species' move shop (the creator's moves, chapter 11) |
 | `Pokemon/Experience.cpp` | — (mirrors PKHeX `Experience.cs`) | The six growth-rate EXP tables |
 | `Pokemon/EvolutionTable.cpp` | `gen_evolutions.py` | Evolution chains (used to walk pre-evolutions) |
 | `Pokemon/DexTable8SWSH.cpp`, `DexTable9SV.cpp`, `DexTable8LA.cpp` | `gen_dextable8swsh.py`, `gen_dextable9sv.py`, `gen_dextable8la.py` | Whole-dex membership, for the games whose dex is not the National Dex |
@@ -279,7 +280,7 @@ struct EncounterRow {
     uint8_t  flawlessIVs;   // guaranteed count of 31 IVs
     uint8_t  nature;        // ENCOUNTER_NATURE_ANY unless forced
     uint16_t flags;         // FATEFUL / ALPHA / BOOST60 / EGG / MET_LEVEL_ZERO / CATCH_COMBO /
-                            // FLUTE / DEXNAV / OVERWORLD_SEED / CURRY_ONLY
+                            // FLUTE / DEXNAV / OVERWORLD_SEED / CURRY_ONLY / ALPHA_NO_MOVE
     uint8_t  groundTile;    // Gen 4 statics and gifts: the PK4 GroundTile PKHeX writes; 0 elsewhere
 };
 
@@ -316,6 +317,11 @@ chapter 11):
   post-game 60 of a fog-only slot in the base Wild Area. A flag is part of the merge key, so slots that
   differ in it stay separate rows; the accepted levels of every (species, place, form, game) are
   unchanged apart from the PKHeX fixes chapter 11 lists. `flags` is 16 bits since those two flags.
+- **Legends: Arceus's slots carry their slot type** (`SlotType8a`): a landmark Alpha has no Alpha
+  move, so its rows get `ENCOUNTER_FLAG_ALPHA_NO_MOVE` and stay separate from the other Alphas.
+  The statics' fixed moves, height, weight and constant source do not fit a row, so
+  `legends_arceus_statics()` emits them beside the table as `LegendsArceusStatic`, matched to their
+  row by species, form, location and level.
 - **`groundTile` is set only for Gen 4 statics and gifts**, from the template's `GroundTile`
   property. A merged wild row can span a grass area and a water one, so wild rows keep 0 and their
   slots carry the tile.

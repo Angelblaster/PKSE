@@ -11,7 +11,10 @@
  * for their wild slots (drawn from one slot of the merged row, ClassicWildSlot), the Gen 5 PID
  * rules, and Sword/Shield's Overworld8 seed -- encryption constant, PID, IVs and size -- wherever
  * PKHeX requires it (ENCOUNTER_FLAG_OVERWORLD_SEED). A Gen 4 Pokemon also gets its encounter's
- * ground tile, and a Safari Zone or Bug-Catching Contest slot its ball.
+ * ground tile, and a Safari Zone or Bug-Catching Contest slot its ball. A Legends: Arceus Pokemon
+ * is drawn from one Overworld8a seed (constant, PID, IVs, ability, gender, nature, size) and gets
+ * the moves PKHeX requires of it: the four its learnset reaches at the met level, an Alpha's move
+ * from the move shop, and the move shop's mastered flags for them.
  *
  * WHAT IS NOT OFFERED, AND WHY. In-game trades (the trade's OT, ID and nickname are not in the
  * table), Mystery Gift distributions (nor is the card), raids (their PID and IVs come from a den or
@@ -19,7 +22,7 @@
  *
  * WHAT IS OFFERED WITH A WARNING. Encounters whose PID, encryption constant and IVs PKHeX traces
  * back to an RNG seed PKSE does not reproduce yet -- the Gen 3 roamers and the Pokewalker,
- * Legends: Arceus, Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers. Everything else about
+ * Legends: Z-A, the Brilliant Diamond/Shining Pearl roamers. Everything else about
  * them is filled correctly; the list marks them (EncounterFidelity::RandomSeed) so the user knows
  * PKHeX may still object.
  *

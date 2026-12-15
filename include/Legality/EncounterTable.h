@@ -73,6 +73,9 @@ namespace Legality {
         /// PKHeX accepts only with the Curry Mark (EncounterSlot8.GetMatchRating). PKSE writes no
         /// marks, so the creator does not offer these.
         ENCOUNTER_FLAG_CURRY_ONLY = 1 << 9,
+        /// Legends: Arceus: an Alpha met at a landmark (a shaking tree, an ore deposit), which has
+        /// no Alpha move (EncounterSlot8a.HasAlphaMove). Every other Alpha has one from its move shop.
+        ENCOUNTER_FLAG_ALPHA_NO_MOVE = 1 << 10,
     };
 
     constexpr uint8_t ENCOUNTER_FORM_ANY   = 0xFF;  // slot randomises the form
@@ -242,6 +245,22 @@ namespace Legality {
         ENCOUNTER_SLOT4_SAFARI_GOOD_ROD = 13,
         ENCOUNTER_SLOT4_SAFARI_SUPER_ROD = 14,
     };
+
+    /// A Legends: Arceus static's own fixed values (gen_encounters.legends_arceus_statics()).
+    struct LegendsArceusStatic {
+        uint16_t species;
+        uint8_t  form;
+        uint8_t  location;
+        uint8_t  levelMin;
+        uint8_t  levelMax;
+        uint8_t  heightScalar;     // 0: drawn from the seed (PKHeX NoScalar)
+        uint8_t  weightScalar;     // 0: drawn from the seed
+        uint8_t  globalSeedConstant; // 1: the encryption constant comes from the global RNG (Method Fixed)
+        uint16_t moves[4];         // all 0 when the static knows its learnset's moves
+    };
+
+    /// Every Legends: Arceus static's fixed values; `staticCount` receives how many.
+    const LegendsArceusStatic* getLegendsArceusStatics(uint32_t& staticCount);
 
     struct ClassicWildSlotTable {
         const ClassicWildSlot* slots;  // sorted by species, then location
